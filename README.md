@@ -97,13 +97,12 @@ GPS is only as good as the phone's view of the sky. Inside buildings, a location
 
 1. **Home Assistant 2025.1 or newer.**
 2. **A way for phones to reach your Home Assistant from outside your home.** You need one of these:
-   - **Home Assistant Cloud (Nabu Casa).** This is the easiest: Clan Radar uses it automatically. Phones talk to it through private, random cloud addresses.
+   - **clanradar.net** (easiest). Make an account while adding Clan Radar. Nothing to set up on your router, and it can't read anyone's location: see [SECURITY.md](SECURITY.md#the-clanradarnet-connection).
+   - **Home Assistant Cloud (Nabu Casa).** If you have it, Clan Radar uses it automatically. Phones talk to it through private, random cloud addresses.
    - **A Cloudflare Tunnel** (free) with your own domain.
    - **Tailscale** (free VPN) using its secure ts.net address.
 
-   Step-by-step guides for all three: **[docs/remote-access.md](docs/remote-access.md)**.
-
-   Clan Radar refuses to install without one of these, because phones couldn't send locations otherwise.
+   Step-by-step guides for the last three: **[docs/remote-access.md](docs/remote-access.md)**.
 3. **The free OwnTracks app** on every phone you want to track ([iPhone](https://apps.apple.com/app/owntracks/id692424691), [Android](https://play.google.com/store/apps/details?id=org.owntracks.android)).
 4. **Recommended:** the **Home Assistant app** on each parent's phone, for alerts and the crash check. On every tracked phone, it also lets Clan Radar check whether a quiet phone is still on.
 
@@ -382,8 +381,8 @@ The map library (MapLibre) ships with the integration. The map uses free public 
 - **Per-person location sources** (Google Maps location sharing and the Home Assistant app as alternatives to
   OwnTracks) come from **Family Map** by [@woody4165](https://github.com/woody4165), a project derived from
   Clan Radar. Thank you for the idea, the approach and the collaboration!
-- The sidebar page and the first steps for new families were inspired by [Albert Taylor (Tasumin)](https://github.com/Tasumin)'s
-  version of this project.
+- [Albert Taylor (Tasumin)](https://github.com/Tasumin) built the clanradar.net connection. The sidebar page and the first
+  steps for new families come from his version of this project too.
 - Thanks to everyone who reported issues and suggested features: @iacsha, @rainman149, @HQOFIQ, @whistleon,
   @richsimpson, @xgfreon, @erhanmete (Turkish) and more.
 

@@ -2,18 +2,54 @@
   "config": {
     "step": {
       "user": {
+        "title": "Miten puhelimet yhdistetään?",
+        "description": "Puhelinten täytyy tavoittaa tämä Home Assistant myös kodin ulkopuolelta.",
+        "menu_options": {
+          "direct": "Käytä omaa etäyhteyttäni",
+          "relay_new": "Yhdistä clanradar.netin kautta (helpoin)",
+          "relay_existing": "Minulla on jo clanradar.net-tili"
+        }
+      },
+      "direct": {
         "title": "Clan Radar",
         "description": "Perheen puhelimet lähettävät sijaintinsa tähän Home Assistantiin reittiä: {via}.\n\nLisää asennuksen jälkeen henkilöt Clan Radar -kartalta ja lähetä jokaiselle oma asennuslinkki."
+      },
+      "relay_new": {
+        "title": "Luo tili",
+        "description": "Puhelimesi yhdistyvät clanradar.netin kautta, joten reitittimeen ei tarvitse tehdä muutoksia. Sijainnit salataan jokaisen puhelimen ja Home Assistantisi välillä, joten palvelu ei voi lukea niitä.\n\nSalasanaasi ei tallenneta Home Assistantiin.",
+        "data": {
+          "name": "Perheesi nimi",
+          "email": "Sähköpostiosoite",
+          "password": "Salasana (vähintään 12 merkkiä)"
+        }
+      },
+      "relay_existing": {
+        "title": "Yhdistä tilisi",
+        "description": "Kirjaudu osoitteessa {portal}, valitse Connect Home Assistant ja kirjoita koodi tähän. Jos tämä Home Assistant on ollut yhdistettynä aiemmin, jätä tyhjäksi.",
+        "data": {
+          "code": "Yhteyskoodi"
+        }
       }
     },
     "abort": {
       "already_configured": "Clan Radar on jo määritetty.",
       "no_remote_access": "Clan Radar vaatii, että Home Assistant on tavoitettavissa kodin ulkopuolelta, jotta mobiilidataa käyttävät puhelimet voivat lähettää sijaintinsa.\n\nHelpoin tapa: ota käyttöön Home Assistant Cloudin (Nabu Casa) etäkäyttö. Ilmaiset vaihtoehdot: Cloudflare Tunnel omalla verkkotunnuksella tai Tailscale. Katso asennusohje: {guide_url}\n\nLisää sitten Clan Radar uudelleen."
+    },
+    "error": {
+      "bad_registration": "Se ei onnistunut. Tarkista sähköposti, salasana (vähintään 12 merkkiä) ja internetyhteys. Jos sinulla on jo tili, palaa takaisin ja valitse se.",
+      "bad_code": "Se ei onnistunut. Tarkista koodi ja internetyhteys."
     }
   },
   "options": {
     "step": {
       "init": {
+        "title": "Clan Radarin asetukset",
+        "menu_options": {
+          "settings": "Seuranta ja hälytykset",
+          "connection": "Miten puhelimet yhdistetään"
+        }
+      },
+      "settings": {
         "title": "Clan Radarin asetukset",
         "data": {
           "retention_days": "Säilytä sijaintihistoria (päivää)",
@@ -21,7 +57,37 @@
           "crash_check": "Onnettomuustarkistus (kysyy ”Oletko kunnossa?” mahdollisen onnettomuuden jälkeen ja hälyttää sitten perheen)",
           "sidebar": "Näytä Clan Radar sivupalkissa"
         }
+      },
+      "connection": {
+        "title": "Miten puhelimet yhdistetään",
+        "description": "Jo käyttöön otetut puhelimet käyttävät edelleen nykyistä yhteyttään. Lähetä niille muutoksen jälkeen uusi asennuslinkki. Find My -kirjautumiset eivät koskaan kulje clanradar.netin kautta.",
+        "menu_options": {
+          "direct": "Käytä omaa etäyhteyttäni",
+          "relay_new": "Yhdistä clanradar.netin kautta (helpoin)",
+          "relay_existing": "Minulla on jo clanradar.net-tili",
+          "relay_on": "Ota clanradar.net taas käyttöön"
+        }
+      },
+      "relay_new": {
+        "title": "Luo tili",
+        "description": "Puhelimesi yhdistyvät clanradar.netin kautta, joten reitittimeen ei tarvitse tehdä muutoksia. Sijainnit salataan jokaisen puhelimen ja Home Assistantisi välillä, joten palvelu ei voi lukea niitä.\n\nSalasanaasi ei tallenneta Home Assistantiin.",
+        "data": {
+          "name": "Perheesi nimi",
+          "email": "Sähköpostiosoite",
+          "password": "Salasana (vähintään 12 merkkiä)"
+        }
+      },
+      "relay_existing": {
+        "title": "Yhdistä tilisi",
+        "description": "Kirjaudu osoitteessa {portal}, valitse Connect Home Assistant ja kirjoita koodi tähän. Jos tämä Home Assistant on ollut yhdistettynä aiemmin, jätä tyhjäksi.",
+        "data": {
+          "code": "Yhteyskoodi"
+        }
       }
+    },
+    "error": {
+      "bad_registration": "Se ei onnistunut. Tarkista sähköposti, salasana (vähintään 12 merkkiä) ja internetyhteys. Jos sinulla on jo tili, palaa takaisin ja valitse se.",
+      "bad_code": "Se ei onnistunut. Tarkista koodi ja internetyhteys."
     }
   },
   "services": {

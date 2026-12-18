@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.15
+- **No remote access? No problem.** New families can now connect their phones through **clanradar.net**: make an account
+  while adding Clan Radar, and there's nothing to set up on your router. By Albert Taylor (Tasumin).
+- **It can't read where anyone is.** Locations, saved places and the family's positions are encrypted between each phone
+  and your own Home Assistant. Anything that isn't encrypted is refused, and Apple sign-ins for Find My never go through
+  it. [What it can and can't see](https://github.com/hurrell87/clan-radar/blob/main/SECURITY.md#the-clanradarnet-connection).
+- **Already set up? Nothing changes.** Nabu Casa, Cloudflare and Tailscale work as before. To switch, go to **Settings →
+  Devices & services → Clan Radar → Configure → How phones connect**, then send each phone a new setup link.
+
 ## 0.8.14
 - **Clan Radar has its own page.** It's in your Home Assistant sidebar now, full screen, on phones, foldables and
   computers. No dashboard needed. Everyone still only sees what their login is allowed to see. Thanks to Albert Taylor

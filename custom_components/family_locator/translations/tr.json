@@ -2,18 +2,54 @@
   "config": {
     "step": {
       "user": {
+        "title": "Telefonlar nasıl bağlansın?",
+        "description": "Telefonların ev dışındayken de bu Home Assistant'a ulaşabilmesi gerekir.",
+        "menu_options": {
+          "direct": "Kendi uzaktan erişimimi kullan",
+          "relay_new": "clanradar.net üzerinden bağlan (en kolayı)",
+          "relay_existing": "Zaten bir clanradar.net hesabım var"
+        }
+      },
+      "direct": {
         "title": "Clan Radar",
         "description": "Aile telefonları konumlarını bu Home Assistant'a şu yolla gönderecek: {via}.\n\nKurulumdan sonra Clan Radar haritasından kişileri ekle ve her birine kurulum bağlantısını gönder."
+      },
+      "relay_new": {
+        "title": "Hesabını oluştur",
+        "description": "Telefonların clanradar.net üzerinden bağlanır, yönlendiricinde bir ayar yapman gerekmez. Konumlar her telefon ile Home Assistant'ın arasında şifrelenir, hizmet onları okuyamaz.\n\nŞifren Home Assistant'ta saklanmaz.",
+        "data": {
+          "name": "Ailen için bir ad",
+          "email": "E-posta adresi",
+          "password": "Şifre (en az 12 karakter)"
+        }
+      },
+      "relay_existing": {
+        "title": "Hesabını bağla",
+        "description": "{portal} adresinde oturum aç, Connect Home Assistant'ı seç ve kodu buraya yaz. Bu Home Assistant daha önce bağlandıysa boş bırak.",
+        "data": {
+          "code": "Bağlantı kodu"
+        }
       }
     },
     "abort": {
       "already_configured": "Clan Radar zaten kurulu.",
       "no_remote_access": "Clan Radar'ın çalışması için Home Assistant'ının evin dışından erişilebilir olması gerekir; böylece mobil veri kullanan telefonlar konumlarını gönderebilir.\n\nEn kolayı: Home Assistant Cloud (Nabu Casa) uzaktan erişimini aç. Ücretsiz alternatifler: kendi alan adınla bir Cloudflare Tunnel veya Tailscale. Kurulum kılavuzuna bak: {guide_url}\n\nSonra Clan Radar'ı tekrar ekle."
+    },
+    "error": {
+      "bad_registration": "Olmadı. E-postanı, şifreni (en az 12 karakter) ve internet bağlantını kontrol et. Zaten hesabın varsa geri dön ve onu seç.",
+      "bad_code": "Olmadı. Kodu ve internet bağlantını kontrol et."
     }
   },
   "options": {
     "step": {
       "init": {
+        "title": "Clan Radar ayarları",
+        "menu_options": {
+          "settings": "Takip ve uyarılar",
+          "connection": "Telefonlar nasıl bağlanıyor"
+        }
+      },
+      "settings": {
         "title": "Clan Radar seçenekleri",
         "data": {
           "retention_days": "Konum geçmişini sakla (gün)",
@@ -22,7 +58,37 @@
           "crash_check": "Kaza kontrolü (olası bir kazadan sonra \"İyi misin?\" diye sor, sonra aileyi uyar)",
           "sidebar": "Clan Radar'ı kenar çubuğunda göster"
         }
+      },
+      "connection": {
+        "title": "Telefonlar nasıl bağlanıyor",
+        "description": "Kurulmuş telefonlar mevcut bağlantılarını kullanmaya devam eder. Değişiklikten sonra onlara yeni bir kurulum bağlantısı gönder. Find My oturum açmaları asla clanradar.net üzerinden geçmez.",
+        "menu_options": {
+          "direct": "Kendi uzaktan erişimimi kullan",
+          "relay_new": "clanradar.net üzerinden bağlan (en kolayı)",
+          "relay_existing": "Zaten bir clanradar.net hesabım var",
+          "relay_on": "clanradar.net'i yeniden aç"
+        }
+      },
+      "relay_new": {
+        "title": "Hesabını oluştur",
+        "description": "Telefonların clanradar.net üzerinden bağlanır, yönlendiricinde bir ayar yapman gerekmez. Konumlar her telefon ile Home Assistant'ın arasında şifrelenir, hizmet onları okuyamaz.\n\nŞifren Home Assistant'ta saklanmaz.",
+        "data": {
+          "name": "Ailen için bir ad",
+          "email": "E-posta adresi",
+          "password": "Şifre (en az 12 karakter)"
+        }
+      },
+      "relay_existing": {
+        "title": "Hesabını bağla",
+        "description": "{portal} adresinde oturum aç, Connect Home Assistant'ı seç ve kodu buraya yaz. Bu Home Assistant daha önce bağlandıysa boş bırak.",
+        "data": {
+          "code": "Bağlantı kodu"
+        }
       }
+    },
+    "error": {
+      "bad_registration": "Olmadı. E-postanı, şifreni (en az 12 karakter) ve internet bağlantını kontrol et. Zaten hesabın varsa geri dön ve onu seç.",
+      "bad_code": "Olmadı. Kodu ve internet bağlantını kontrol et."
     }
   },
   "services": {

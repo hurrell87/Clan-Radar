@@ -1,4 +1,4 @@
-// Clan Radar card v2.25.0  https://github.com/hurrell87/clan-radar
+// Clan Radar card v2.26.0  https://github.com/hurrell87/clan-radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,8 +18,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/clan-radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/clan-radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/clan-radar/releases';
-  const NEW_VERSION = '0.8.14';
+  const NEW_VERSION = '0.8.15';
   const NEW_IN = [
+    'No remote access? New families can connect their phones through clanradar.net instead: nothing to set up on the router, and the service can\u2019t read anyone\u2019s location. By Albert Taylor (Tasumin).',
     'Clan Radar has its own full-screen page in the Home Assistant sidebar. Thanks to Albert Taylor (Tasumin) for the idea. Don\u2019t want it? Settings \u2192 Devices & services \u2192 Clan Radar \u2192 Configure.',
     'Choose 24h, 3d or 7d on a person\u2019s page, right above their trips. It starts at the last 24 hours each time you open someone.',
     'Family Locator is now called Clan Radar. Only the name changed: your people, history, alerts and setup links stay as they are.',
@@ -3098,7 +3099,7 @@
           const r = await h.callWS({ type: 'family_locator/add', name: f.name.trim(), kid: !!f.kid, person: f.person || null, findmy_backup: !!f.fmbackup });
           const note = f.person ? await this._flAttach(f.person, r.member.id) : null;
           this._flAt = 0;
-          this._form = { kind: 'fllink', note, name: r.member.name, url: r.invite.url, expires: r.invite.expires };
+          this._form = { kind: 'fllink', note, name: r.member.name, url: r.invite.url, expires: r.invite.expires, fmUrl: r.invite.findmy_url };
         } catch (e) { f.saving = false; f.err = tr("Couldn't create the link: {err}", { err: ((e && e.message) || e) }); }
         return this._showForm();
       }
@@ -3133,6 +3134,7 @@
         this._sig = '';
         return this._update();
       }
+      if (act === 'fm-copy' && f) { f.fmCopied = await copyText(f.fmUrl); return this._showForm(); }
       if (act === 'fl-copy' && f) {
         f.copied = await copyText(f.url);
         f.copyFailed = !f.copied;
@@ -3833,6 +3835,7 @@
         <input class="in" readonly value="${esc(f.url)}">
         ${f.copied ? `<div class="sub">${tr('Copied.')}</div>` : f.copyFailed ? `<div class="msg">${tr("Couldn't copy it here. Press and hold the link above to copy it, or use Share.")}</div>` : ''}
         <div class="row">${navigator.share ? `<button class="btn" data-act="fl-share">${tr('Share…')}</button>` : ''}<button class="btn ghost" data-act="fl-copy">${tr('Copy link')}</button></div>
+        ${f.fmUrl ? `<div class="sub">${tr('Find My backup: send them this link too. Apple sign-ins go straight to your Home Assistant, so it may only open on your home Wi-Fi.')}</div><input class="in" readonly value="${esc(f.fmUrl)}"><div class="row"><button class="btn ghost" data-act="fm-copy">${tr(f.fmCopied ? 'Copied.' : 'Copy link')}</button></div>` : ''}
         <div class="row"><button class="btn ghost" data-act="cancel">${tr('Done')}</button></div>
       </div>`;
     }

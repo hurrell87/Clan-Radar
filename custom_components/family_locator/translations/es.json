@@ -2,18 +2,54 @@
   "config": {
     "step": {
       "user": {
+        "title": "¿Cómo se conectan los móviles?",
+        "description": "Los móviles tienen que poder llegar a este Home Assistant cuando están fuera de casa.",
+        "menu_options": {
+          "direct": "Usar mi propio acceso remoto",
+          "relay_new": "Conectar a través de clanradar.net (lo más fácil)",
+          "relay_existing": "Ya tengo una cuenta en clanradar.net"
+        }
+      },
+      "direct": {
         "title": "Clan Radar",
         "description": "Los teléfonos de la familia enviarán su ubicación a este Home Assistant a través de: {via}.\n\nDespués de la configuración, añade personas desde el mapa de Clan Radar y envía a cada una su enlace de configuración."
+      },
+      "relay_new": {
+        "title": "Crea tu cuenta",
+        "description": "Tus móviles se conectan a través de clanradar.net, así que no tienes que configurar nada en el router. Las ubicaciones van cifradas entre cada móvil y tu Home Assistant, y el servicio no puede leerlas.\n\nTu contraseña no se guarda en Home Assistant.",
+        "data": {
+          "name": "Nombre para tu familia",
+          "email": "Correo electrónico",
+          "password": "Contraseña (al menos 12 caracteres)"
+        }
+      },
+      "relay_existing": {
+        "title": "Conecta tu cuenta",
+        "description": "Inicia sesión en {portal}, elige Connect Home Assistant y escribe el código aquí. Si este Home Assistant ya estuvo conectado, déjalo vacío.",
+        "data": {
+          "code": "Código de conexión"
+        }
       }
     },
     "abort": {
       "already_configured": "Clan Radar ya está configurado.",
       "no_remote_access": "Clan Radar necesita que tu Home Assistant sea accesible desde fuera de casa para que los teléfonos con datos móviles puedan enviar su ubicación.\n\nLo más fácil: activa el acceso remoto de Home Assistant Cloud (Nabu Casa). Alternativas gratuitas: un Cloudflare Tunnel con tu propio dominio, o Tailscale. Consulta la guía de configuración: {guide_url}\n\nLuego vuelve a añadir Clan Radar."
+    },
+    "error": {
+      "bad_registration": "No ha funcionado. Revisa el correo, la contraseña (al menos 12 caracteres) y la conexión a internet. Si ya tienes una cuenta, vuelve atrás y elige esa opción.",
+      "bad_code": "No ha funcionado. Revisa el código y la conexión a internet."
     }
   },
   "options": {
     "step": {
       "init": {
+        "title": "Ajustes de Clan Radar",
+        "menu_options": {
+          "settings": "Seguimiento y alertas",
+          "connection": "Cómo se conectan los móviles"
+        }
+      },
+      "settings": {
         "title": "Opciones de Clan Radar",
         "data": {
           "retention_days": "Conservar el historial de ubicaciones durante (días)",
@@ -21,7 +57,37 @@
           "crash_check": "Comprobación de accidente (pregunta «¿Estás bien?» tras un posible accidente y luego avisa a la familia)",
           "sidebar": "Mostrar Clan Radar en la barra lateral"
         }
+      },
+      "connection": {
+        "title": "Cómo se conectan los móviles",
+        "description": "Los móviles ya configurados siguen usando su conexión de siempre. Después de un cambio, envíales un nuevo enlace de configuración. Los inicios de sesión de Find My nunca pasan por clanradar.net.",
+        "menu_options": {
+          "direct": "Usar mi propio acceso remoto",
+          "relay_new": "Conectar a través de clanradar.net (lo más fácil)",
+          "relay_existing": "Ya tengo una cuenta en clanradar.net",
+          "relay_on": "Volver a activar clanradar.net"
+        }
+      },
+      "relay_new": {
+        "title": "Crea tu cuenta",
+        "description": "Tus móviles se conectan a través de clanradar.net, así que no tienes que configurar nada en el router. Las ubicaciones van cifradas entre cada móvil y tu Home Assistant, y el servicio no puede leerlas.\n\nTu contraseña no se guarda en Home Assistant.",
+        "data": {
+          "name": "Nombre para tu familia",
+          "email": "Correo electrónico",
+          "password": "Contraseña (al menos 12 caracteres)"
+        }
+      },
+      "relay_existing": {
+        "title": "Conecta tu cuenta",
+        "description": "Inicia sesión en {portal}, elige Connect Home Assistant y escribe el código aquí. Si este Home Assistant ya estuvo conectado, déjalo vacío.",
+        "data": {
+          "code": "Código de conexión"
+        }
       }
+    },
+    "error": {
+      "bad_registration": "No ha funcionado. Revisa el correo, la contraseña (al menos 12 caracteres) y la conexión a internet. Si ya tienes una cuenta, vuelve atrás y elige esa opción.",
+      "bad_code": "No ha funcionado. Revisa el código y la conexión a internet."
     }
   },
   "services": {

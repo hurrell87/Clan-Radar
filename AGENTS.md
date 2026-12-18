@@ -52,6 +52,8 @@ on the family's own Home Assistant.
   - `findmy_service.py`: the Find My setup link and polling.
   - `page.py`: the setup pages people open from their links.
   - `geocoder.py`: address lookups through the family's own server, when one is set.
+  - `relay.py`: the optional clanradar.net connection (Jonathan owns the domain). **Never let anything readable about
+    locations through it** (`via_relay`), and never Apple sign-ins. `tests/test_relay.py` checks both.
   - `crypto.py`: OwnTracks end-to-end encryption.
   - `i18n.py`: server-side translations.
   - `frontend/family-locator.js`: the whole map card, in one file. MapLibre is bundled next to it. At the top are
@@ -103,10 +105,14 @@ of the buttons as they appear in the card.
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
+- 2026-12-17 (Claude): 0.8.15 on branch v0.8.15 (built on v0.8.14, merge that first): Tasumin's connection service, rewritten
+  in `relay.py`. Left out on purpose: his web view (the server could read names and locations) and the trailvyu.com
+  fallback. Saved places go to the phone as an encrypted `setWaypoints` (`places_due`). Tested against a stand-in server,
+  NOT against the real clanradar.net: try it with a real account and a real phone before publishing.
 - 2026-12-17 (Claude): 0.8.14 on branch v0.8.14, with ideas from Tasumin's fork (github.com/Tasumin/family-locator): the
   sidebar page (`_async_add_page`, option `sidebar`), first steps (`_welcomeHtml`), removed people leave at once
   (`_flRev`). Tested in a real Home Assistant with Chrome. Home Assistant swaps `customElements` while loading, so don't
-  trust `customElements.get()` for the card. His hosted relay (clanradar.net) is NOT included: Jonathan decides.
+  trust `customElements.get()` for the card. His hosted relay came in 0.8.15.
 - 2026-12-17 (Claude): 0.8.13 on branch v0.8.13, for the HACS review (hacs/default#16159): `_flOwners` no longer calls
   `person/update` (it only merges the view), `_flAttach` links once when someone is added and waits for the new tracker,
   `kid-toggle` no longer touches `config/auth` (`_loadAdmins` reads who is an administrator, for a notice), and zones are

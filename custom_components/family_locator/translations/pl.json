@@ -2,18 +2,54 @@
   "config": {
     "step": {
       "user": {
+        "title": "Jak mają się łączyć telefony?",
+        "description": "Telefony muszą mieć dostęp do tego Home Assistanta także poza domem.",
+        "menu_options": {
+          "direct": "Użyj mojego zdalnego dostępu",
+          "relay_new": "Połącz przez clanradar.net (najłatwiej)",
+          "relay_existing": "Mam już konto clanradar.net"
+        }
+      },
+      "direct": {
         "title": "Clan Radar",
         "description": "Telefony rodziny będą wysyłać swoją lokalizację do tego Home Assistant przez: {via}.\n\nPo konfiguracji dodaj osoby na mapie Clan Radar i wyślij każdej z nich link konfiguracyjny."
+      },
+      "relay_new": {
+        "title": "Utwórz konto",
+        "description": "Twoje telefony łączą się przez clanradar.net, więc nie musisz nic ustawiać w routerze. Lokalizacje są szyfrowane między każdym telefonem a Twoim Home Assistantem, więc usługa nie może ich odczytać.\n\nHasło nie jest zapisywane w Home Assistant.",
+        "data": {
+          "name": "Nazwa dla Twojej rodziny",
+          "email": "Adres e-mail",
+          "password": "Hasło (co najmniej 12 znaków)"
+        }
+      },
+      "relay_existing": {
+        "title": "Połącz konto",
+        "description": "Zaloguj się na {portal}, wybierz Connect Home Assistant i wpisz tu kod. Jeśli ten Home Assistant był już połączony, zostaw puste.",
+        "data": {
+          "code": "Kod połączenia"
+        }
       }
     },
     "abort": {
       "already_configured": "Clan Radar jest już skonfigurowany.",
       "no_remote_access": "Clan Radar wymaga, aby Twój Home Assistant był dostępny spoza domu, żeby telefony korzystające z danych komórkowych mogły wysyłać lokalizację.\n\nNajprościej: włącz dostęp zdalny Home Assistant Cloud (Nabu Casa). Darmowe alternatywy: Cloudflare Tunnel z własną domeną albo Tailscale. Zobacz przewodnik konfiguracji: {guide_url}\n\nNastępnie dodaj Clan Radar ponownie."
+    },
+    "error": {
+      "bad_registration": "Nie udało się. Sprawdź e-mail, hasło (co najmniej 12 znaków) i połączenie z internetem. Jeśli masz już konto, wróć i wybierz tę opcję.",
+      "bad_code": "Nie udało się. Sprawdź kod i połączenie z internetem."
     }
   },
   "options": {
     "step": {
       "init": {
+        "title": "Ustawienia Clan Radar",
+        "menu_options": {
+          "settings": "Śledzenie i alerty",
+          "connection": "Jak łączą się telefony"
+        }
+      },
+      "settings": {
         "title": "Opcje Clan Radar",
         "data": {
           "retention_days": "Przechowuj historię lokalizacji przez (dni)",
@@ -21,7 +57,37 @@
           "crash_check": "Wykrywanie wypadku (pyta „Wszystko w porządku?” po możliwym wypadku, a potem powiadamia rodzinę)",
           "sidebar": "Pokaż Clan Radar na pasku bocznym"
         }
+      },
+      "connection": {
+        "title": "Jak łączą się telefony",
+        "description": "Skonfigurowane już telefony nadal używają dotychczasowego połączenia. Po zmianie wyślij im nowy link konfiguracyjny. Logowanie do Find My nigdy nie przechodzi przez clanradar.net.",
+        "menu_options": {
+          "direct": "Użyj mojego zdalnego dostępu",
+          "relay_new": "Połącz przez clanradar.net (najłatwiej)",
+          "relay_existing": "Mam już konto clanradar.net",
+          "relay_on": "Włącz ponownie clanradar.net"
+        }
+      },
+      "relay_new": {
+        "title": "Utwórz konto",
+        "description": "Twoje telefony łączą się przez clanradar.net, więc nie musisz nic ustawiać w routerze. Lokalizacje są szyfrowane między każdym telefonem a Twoim Home Assistantem, więc usługa nie może ich odczytać.\n\nHasło nie jest zapisywane w Home Assistant.",
+        "data": {
+          "name": "Nazwa dla Twojej rodziny",
+          "email": "Adres e-mail",
+          "password": "Hasło (co najmniej 12 znaków)"
+        }
+      },
+      "relay_existing": {
+        "title": "Połącz konto",
+        "description": "Zaloguj się na {portal}, wybierz Connect Home Assistant i wpisz tu kod. Jeśli ten Home Assistant był już połączony, zostaw puste.",
+        "data": {
+          "code": "Kod połączenia"
+        }
       }
+    },
+    "error": {
+      "bad_registration": "Nie udało się. Sprawdź e-mail, hasło (co najmniej 12 znaków) i połączenie z internetem. Jeśli masz już konto, wróć i wybierz tę opcję.",
+      "bad_code": "Nie udało się. Sprawdź kod i połączenie z internetem."
     }
   },
   "services": {

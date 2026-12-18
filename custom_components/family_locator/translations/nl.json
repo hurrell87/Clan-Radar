@@ -2,18 +2,54 @@
   "config": {
     "step": {
       "user": {
+        "title": "Hoe maken de telefoons verbinding?",
+        "description": "Telefoons moeten deze Home Assistant ook buitenshuis kunnen bereiken.",
+        "menu_options": {
+          "direct": "Mijn eigen externe toegang gebruiken",
+          "relay_new": "Verbinden via clanradar.net (het makkelijkst)",
+          "relay_existing": "Ik heb al een clanradar.net-account"
+        }
+      },
+      "direct": {
         "title": "Clan Radar",
         "description": "De telefoons van het gezin sturen hun locatie naar deze Home Assistant via: {via}.\n\nVoeg na de installatie mensen toe via de Clan Radar-kaart en stuur iedereen zijn eigen installatielink."
+      },
+      "relay_new": {
+        "title": "Maak je account aan",
+        "description": "Je telefoons verbinden via clanradar.net, dus je hoeft niets in te stellen op je router. Locaties zijn versleuteld tussen elke telefoon en je Home Assistant, dus de dienst kan ze niet lezen.\n\nJe wachtwoord wordt niet in Home Assistant opgeslagen.",
+        "data": {
+          "name": "Naam voor je gezin",
+          "email": "E-mailadres",
+          "password": "Wachtwoord (minstens 12 tekens)"
+        }
+      },
+      "relay_existing": {
+        "title": "Verbind je account",
+        "description": "Log in op {portal}, kies Connect Home Assistant en typ de code hier. Was deze Home Assistant al eens verbonden, laat het dan leeg.",
+        "data": {
+          "code": "Verbindingscode"
+        }
       }
     },
     "abort": {
       "already_configured": "Clan Radar is al ingesteld.",
       "no_remote_access": "Clan Radar heeft een Home Assistant nodig die van buiten je huis bereikbaar is, zodat telefoons op mobiele data hun locatie kunnen sturen.\n\nHet makkelijkst: zet externe toegang via Home Assistant Cloud (Nabu Casa) aan. Gratis alternatieven: een Cloudflare Tunnel met je eigen domein, of Tailscale. Zie de installatiehandleiding: {guide_url}\n\nVoeg Clan Radar daarna opnieuw toe."
+    },
+    "error": {
+      "bad_registration": "Dat werkte niet. Controleer je e-mail, wachtwoord (minstens 12 tekens) en internetverbinding. Heb je al een account, ga dan terug en kies die optie.",
+      "bad_code": "Dat werkte niet. Controleer de code en je internetverbinding."
     }
   },
   "options": {
     "step": {
       "init": {
+        "title": "Instellingen van Clan Radar",
+        "menu_options": {
+          "settings": "Volgen en meldingen",
+          "connection": "Hoe telefoons verbinding maken"
+        }
+      },
+      "settings": {
         "title": "Opties voor Clan Radar",
         "data": {
           "retention_days": "Locatiegeschiedenis bewaren (dagen)",
@@ -21,7 +57,37 @@
           "crash_check": "Ongevalscontrole (vraagt \"Gaat het goed?\" na een mogelijk ongeval en waarschuwt daarna de familie)",
           "sidebar": "Clan Radar in de zijbalk tonen"
         }
+      },
+      "connection": {
+        "title": "Hoe telefoons verbinding maken",
+        "description": "Telefoons die al zijn ingesteld, blijven hun huidige verbinding gebruiken. Stuur ze na een wijziging een nieuwe instellink. Aanmeldingen bij Find My gaan nooit via clanradar.net.",
+        "menu_options": {
+          "direct": "Mijn eigen externe toegang gebruiken",
+          "relay_new": "Verbinden via clanradar.net (het makkelijkst)",
+          "relay_existing": "Ik heb al een clanradar.net-account",
+          "relay_on": "clanradar.net weer aanzetten"
+        }
+      },
+      "relay_new": {
+        "title": "Maak je account aan",
+        "description": "Je telefoons verbinden via clanradar.net, dus je hoeft niets in te stellen op je router. Locaties zijn versleuteld tussen elke telefoon en je Home Assistant, dus de dienst kan ze niet lezen.\n\nJe wachtwoord wordt niet in Home Assistant opgeslagen.",
+        "data": {
+          "name": "Naam voor je gezin",
+          "email": "E-mailadres",
+          "password": "Wachtwoord (minstens 12 tekens)"
+        }
+      },
+      "relay_existing": {
+        "title": "Verbind je account",
+        "description": "Log in op {portal}, kies Connect Home Assistant en typ de code hier. Was deze Home Assistant al eens verbonden, laat het dan leeg.",
+        "data": {
+          "code": "Verbindingscode"
+        }
       }
+    },
+    "error": {
+      "bad_registration": "Dat werkte niet. Controleer je e-mail, wachtwoord (minstens 12 tekens) en internetverbinding. Heb je al een account, ga dan terug en kies die optie.",
+      "bad_code": "Dat werkte niet. Controleer de code en je internetverbinding."
     }
   },
   "services": {

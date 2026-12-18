@@ -2,18 +2,54 @@
   "config": {
     "step": {
       "user": {
+        "title": "Hur ska telefonerna ansluta?",
+        "description": "Telefonerna måste kunna nå den här Home Assistant även när de inte är hemma.",
+        "menu_options": {
+          "direct": "Använd min egen fjärråtkomst",
+          "relay_new": "Anslut via clanradar.net (enklast)",
+          "relay_existing": "Jag har redan ett clanradar.net-konto"
+        }
+      },
+      "direct": {
         "title": "Clan Radar",
         "description": "Familjens telefoner skickar sin plats till den här Home Assistant via: {via}.\n\nEfter installationen lägger du till personer från Clan Radar-kartan och skickar var och en sin installationslänk."
+      },
+      "relay_new": {
+        "title": "Skapa ditt konto",
+        "description": "Dina telefoner ansluter via clanradar.net, så du behöver inte ställa in något i routern. Platserna är krypterade mellan varje telefon och din Home Assistant, så tjänsten kan inte läsa dem.\n\nLösenordet sparas inte i Home Assistant.",
+        "data": {
+          "name": "Namn på din familj",
+          "email": "E-postadress",
+          "password": "Lösenord (minst 12 tecken)"
+        }
+      },
+      "relay_existing": {
+        "title": "Anslut ditt konto",
+        "description": "Logga in på {portal}, välj Connect Home Assistant och skriv koden här. Om den här Home Assistant har varit ansluten förut lämnar du fältet tomt.",
+        "data": {
+          "code": "Anslutningskod"
+        }
       }
     },
     "abort": {
       "already_configured": "Clan Radar är redan konfigurerat.",
       "no_remote_access": "Clan Radar behöver att din Home Assistant går att nå utanför hemmet, så att telefoner på mobildata kan skicka sin plats.\n\nEnklast: slå på fjärråtkomst i Home Assistant Cloud (Nabu Casa). Gratis alternativ: en Cloudflare Tunnel med en egen domän, eller Tailscale. Se installationsguiden: {guide_url}\n\nLägg sedan till Clan Radar igen."
+    },
+    "error": {
+      "bad_registration": "Det fungerade inte. Kontrollera e-post, lösenord (minst 12 tecken) och internetanslutning. Har du redan ett konto, gå tillbaka och välj det.",
+      "bad_code": "Det fungerade inte. Kontrollera koden och internetanslutningen."
     }
   },
   "options": {
     "step": {
       "init": {
+        "title": "Inställningar för Clan Radar",
+        "menu_options": {
+          "settings": "Spårning och aviseringar",
+          "connection": "Hur telefonerna ansluter"
+        }
+      },
+      "settings": {
         "title": "Alternativ för Clan Radar",
         "data": {
           "retention_days": "Spara platshistorik i (dagar)",
@@ -21,7 +57,37 @@
           "crash_check": "Olyckskontroll (frågar ”Är du okej?” efter en möjlig olycka och larmar sedan familjen)",
           "sidebar": "Visa Clan Radar i sidopanelen"
         }
+      },
+      "connection": {
+        "title": "Hur telefonerna ansluter",
+        "description": "Telefoner som redan är klara fortsätter med sin nuvarande anslutning. Skicka en ny installationslänk efter en ändring. Find My-inloggningar går aldrig via clanradar.net.",
+        "menu_options": {
+          "direct": "Använd min egen fjärråtkomst",
+          "relay_new": "Anslut via clanradar.net (enklast)",
+          "relay_existing": "Jag har redan ett clanradar.net-konto",
+          "relay_on": "Slå på clanradar.net igen"
+        }
+      },
+      "relay_new": {
+        "title": "Skapa ditt konto",
+        "description": "Dina telefoner ansluter via clanradar.net, så du behöver inte ställa in något i routern. Platserna är krypterade mellan varje telefon och din Home Assistant, så tjänsten kan inte läsa dem.\n\nLösenordet sparas inte i Home Assistant.",
+        "data": {
+          "name": "Namn på din familj",
+          "email": "E-postadress",
+          "password": "Lösenord (minst 12 tecken)"
+        }
+      },
+      "relay_existing": {
+        "title": "Anslut ditt konto",
+        "description": "Logga in på {portal}, välj Connect Home Assistant och skriv koden här. Om den här Home Assistant har varit ansluten förut lämnar du fältet tomt.",
+        "data": {
+          "code": "Anslutningskod"
+        }
       }
+    },
+    "error": {
+      "bad_registration": "Det fungerade inte. Kontrollera e-post, lösenord (minst 12 tecken) och internetanslutning. Har du redan ett konto, gå tillbaka och välj det.",
+      "bad_code": "Det fungerade inte. Kontrollera koden och internetanslutningen."
     }
   },
   "services": {

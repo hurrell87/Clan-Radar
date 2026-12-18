@@ -12,6 +12,7 @@ import secrets
 import time
 import zlib
 from collections import deque
+from contextlib import suppress
 from datetime import timedelta
 from typing import Any
 from urllib.parse import quote
@@ -23,6 +24,7 @@ from homeassistant.components import webhook
 from homeassistant.const import UnitOfLength
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, State, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers import entity_registry as er
@@ -46,6 +48,7 @@ from .const import (
     CONF_PUBLIC_URL,
     CONF_SIDEBAR,
     PANEL_PAGE,
+    RELAY_ORIGIN,
     CONF_MOVE_SPEED_MPH,
     CONF_RETENTION_DAYS,
     CONF_SPEEDING_MPH,
@@ -88,6 +91,7 @@ from .db import PointDB
 from .findmy_service import FindMyService
 from .i18n import from_accept_language
 from .page import render_page
+from .relay import via_relay
 from .stay import StayTracker, Zone, replay
 
 _LOGGER = logging.getLogger(__name__)
@@ -130,6 +134,7 @@ class FamilyLocator:
         self.last: dict[str, dict[str, Any]] = {}
         self._recent: dict[str, deque] = {}
         self._pending: dict[str, list[dict[str, Any]]] = {}
+        self.relay: Any = None  # the connection service, when the family uses it (relay.py)
         self.watch_until: dict[str, float] = {}
         self._rechecked: dict[str, float] = {}   # when we last woke the phone's Home Assistant app
         self._unreachable: dict[str, float] = {}  # phone didn't answer a check since this time
@@ -528,6 +533,12 @@ class FamilyLocator:
     async def async_public_url(self, webhook_id: str) -> str:
         """Public URL for a webhook: the address set in Clan Radar's options first (#59), then a
         Nabu Casa cloudhook, then Home Assistant's external URL."""
+        if self.relay:
+            return f"{RELAY_ORIGIN}{webhook.async_generate_path(webhook_id)}"
+        return await self.async_own_url(webhook_id)
+
+    async def async_own_url(self, webhook_id: str) -> str:
+        """The same without the connection service."""
         if self.public_url:
             return f"{self.public_url}{webhook.async_generate_path(webhook_id)}"
         try:
@@ -539,6 +550,21 @@ class FamilyLocator:
             _LOGGER.debug("Cloudhook not available, using external URL", exc_info=True)
         base = get_url(self.hass, allow_internal=False, allow_ip=False, prefer_external=True)
         return f"{base}{webhook.async_generate_path(webhook_id)}"
+
+    async def async_findmy_url(self, webhook_id: str) -> str:
+        """Where someone signs in to Apple. Never through the connection service: the password goes straight to this
+        Home Assistant, over https, even if that only works on the home Wi-Fi."""
+        if not self.relay:
+            return await self.async_own_url(webhook_id)
+        with suppress(NoURLAvailableError):
+            if (url := await self.async_own_url(webhook_id)).startswith("https://"):
+                return url
+        with suppress(NoURLAvailableError):
+            return f"{get_url(self.hass, require_ssl=True, allow_ip=False)}{webhook.async_generate_path(webhook_id)}"
+        raise HomeAssistantError(
+            "Find My needs an https address that goes straight to your Home Assistant, because Apple sign-ins never go "
+            "through clanradar.net. Set one up first, or add them without Find My."
+        )
 
     @property
     def public_url(self) -> str | None:
@@ -862,6 +888,9 @@ class FamilyLocator:
     async def async_create_invite(self, mid: str, hours: int = INVITE_HOURS, findmy_backup: bool = False) -> dict[str, Any]:
         """New one-time setup link. Re-inviting also rotates the phone's secret."""
         m = self.members[mid]
+        if self.relay:
+            await self.async_check_relay(findmy_backup)
+        fm_direct = None
         for token, inv in list(self.data["invites"].items()):
             if inv["member"] == mid:
                 await self._drop_invite(token)
@@ -881,12 +910,25 @@ class FamilyLocator:
         inv = {"member": mid, "created": int(time.time()), "expires": int(time.time() + hours * 3600), "used": False}
         if findmy_backup and self.findmy:
             # Step 4 of their page: sign in to Find My themselves, as a backup for OwnTracks.
-            inv["fm"] = (await self.findmy.async_create_link(mid, "backup", hours))["token"]
+            fm = await self.findmy.async_create_link(mid, "backup", hours)
+            inv["fm"] = fm["token"]
+            fm_direct = fm["url"] if self.relay else None  # sent on its own: the setup page goes through the service
         self.data["invites"][token] = inv
         self._register_invite_hook(token)
         await self._save()
+        if self.relay:
+            m["places_due"] = 3  # saved places aren't on the setup page then: the phone gets them encrypted
+            await self._save()
+            await self.relay.async_ready(_invite_hook_id(token), m["webhook_id"])
         url = await self.async_public_url(_invite_hook_id(token))
-        return {"token": token, "url": f"{url}#k={m['enc_key']}", "expires": inv["expires"], "member": mid}
+        return {"token": token, "url": f"{url}#k={m['enc_key']}", "expires": inv["expires"], "member": mid, "findmy_url": fm_direct}
+
+    async def async_check_relay(self, findmy: bool = False) -> None:
+        """Stop before anything is changed if a setup link couldn't work."""
+        if self.relay:
+            await self.relay.async_ready()
+            if findmy:
+                await self.async_findmy_url("check")
 
     async def async_revoke_invites(self, mid: str) -> None:
         for token, inv in list(self.data["invites"].items()):
@@ -925,12 +967,14 @@ class FamilyLocator:
         m = self.members[inv["member"]]
         url = await self.async_public_url(m["webhook_id"])
         cfg = self.owntracks_config(m, url)
+        if via_relay(request) or self.relay:
+            del cfg["waypoints"]  # home and saved places: never readable on the way
         raw = json.dumps(cfg, separators=(",", ":")).encode()
         # OwnTracks wants standard, padded Base64, URL-encoded (+ / = must survive the query string).
         # The page adds the encryption key from the link's #fragment before building its own link.
         link = "owntracks:///config?inline=" + quote(base64.b64encode(raw).decode(), safe="")
         fm_url = None
-        if inv.get("fm") and self.findmy and inv["fm"] in self.findmy.links:
+        if inv.get("fm") and not self.relay and self.findmy and inv["fm"] in self.findmy.links:
             fm_url = await self.findmy.async_link_url(inv["fm"])
         return web.Response(text=render_page(m, link, ua, cfg, lang, fm_url), content_type="text/html")
 
@@ -1010,6 +1054,10 @@ class FamilyLocator:
             elif m.get("enc_on"):
                 # This phone encrypts. Refuse anything unencrypted in its name.
                 _LOGGER.warning("Clan Radar: ignored an unencrypted message for %s", mid)
+            elif via_relay(request):
+                _LOGGER.warning("Clan Radar: %s sends without encryption, which the connection service isn't allowed to carry. "
+                                "Send them a new setup link and have them open it directly", mid)
+                return web.json_response([])
             else:
                 clear.append(msg)
         msgs = clear
@@ -1048,10 +1096,14 @@ class FamilyLocator:
             await self._save()
             async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
         out = self._reply(mid)
+        if m.get("enc_on") and m.get("places_due"):
+            m["places_due"] -= 1  # a few times, in case an answer gets lost; the phone just overwrites them
+            out.append({"_type": "cmd", "action": "setWaypoints", "waypoints": {"_type": "waypoints", "waypoints": self._waypoints()}})
+            await self._save()
         if out and key and m.get("enc_on"):
             # OwnTracks (iOS and the Recorder) expect ONE {"_type":"encrypted"} object here, not a list holding it.
             return web.json_response({"_type": "encrypted", "data": encrypt_payload(key, json.dumps(out, separators=(",", ":")))})
-        return web.json_response(out)
+        return web.json_response([] if via_relay(request) else out)
 
     async def _add_point(self, mid: str, msg: dict[str, Any]) -> bool:
         now = int(time.time())

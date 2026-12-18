@@ -2,18 +2,54 @@
   "config": {
     "step": {
       "user": {
+        "title": "Jak se mají telefony připojit?",
+        "description": "Telefony se musí k tomuto Home Assistantu dostat i mimo domov.",
+        "menu_options": {
+          "direct": "Použít vlastní vzdálený přístup",
+          "relay_new": "Připojit přes clanradar.net (nejsnazší)",
+          "relay_existing": "Už mám účet na clanradar.net"
+        }
+      },
+      "direct": {
         "title": "Clan Radar",
         "description": "Telefony rodiny budou posílat svou polohu do tohoto Home Assistant přes: {via}.\n\nPo nastavení přidej osoby z mapy Clan Radar a každé pošli její odkaz pro nastavení."
+      },
+      "relay_new": {
+        "title": "Vytvořte si účet",
+        "description": "Vaše telefony se připojují přes clanradar.net, takže na routeru není co nastavovat. Polohy jsou šifrované mezi každým telefonem a vaším Home Assistantem, takže je služba nemůže přečíst.\n\nHeslo se v Home Assistantu neukládá.",
+        "data": {
+          "name": "Název pro vaši rodinu",
+          "email": "E-mailová adresa",
+          "password": "Heslo (alespoň 12 znaků)"
+        }
+      },
+      "relay_existing": {
+        "title": "Připojte svůj účet",
+        "description": "Přihlaste se na {portal}, zvolte Connect Home Assistant a napište sem kód. Pokud už byl tento Home Assistant připojen, nechte pole prázdné.",
+        "data": {
+          "code": "Kód pro připojení"
+        }
       }
     },
     "abort": {
       "already_configured": "Clan Radar je už nastavený.",
       "no_remote_access": "Clan Radar potřebuje, aby byl tvůj Home Assistant dostupný i mimo domov, aby telefony na mobilních datech mohly posílat svou polohu.\n\nNejjednodušší: zapni vzdálený přístup Home Assistant Cloud (Nabu Casa). Bezplatné alternativy: Cloudflare Tunnel s vlastní doménou, nebo Tailscale. Viz návod k nastavení: {guide_url}\n\nPak Clan Radar přidej znovu."
+    },
+    "error": {
+      "bad_registration": "Nepovedlo se to. Zkontrolujte e-mail, heslo (alespoň 12 znaků) a připojení k internetu. Pokud už účet máte, vraťte se a zvolte tuto možnost.",
+      "bad_code": "Nepovedlo se to. Zkontrolujte kód a připojení k internetu."
     }
   },
   "options": {
     "step": {
       "init": {
+        "title": "Nastavení Clan Radaru",
+        "menu_options": {
+          "settings": "Sledování a upozornění",
+          "connection": "Jak se telefony připojují"
+        }
+      },
+      "settings": {
         "title": "Možnosti Clan Radar",
         "data": {
           "retention_days": "Uchovávat historii polohy po dobu (dny)",
@@ -21,7 +57,37 @@
           "crash_check": "Kontrola nehody (po možné nehodě se zeptá „Jsi v pořádku?“ a pak upozorní rodinu)",
           "sidebar": "Zobrazit Clan Radar v postranním panelu"
         }
+      },
+      "connection": {
+        "title": "Jak se telefony připojují",
+        "description": "Už nastavené telefony dál používají své dosavadní připojení. Po změně jim pošlete nový odkaz pro nastavení. Přihlášení k Find My nikdy nejde přes clanradar.net.",
+        "menu_options": {
+          "direct": "Použít vlastní vzdálený přístup",
+          "relay_new": "Připojit přes clanradar.net (nejsnazší)",
+          "relay_existing": "Už mám účet na clanradar.net",
+          "relay_on": "Znovu zapnout clanradar.net"
+        }
+      },
+      "relay_new": {
+        "title": "Vytvořte si účet",
+        "description": "Vaše telefony se připojují přes clanradar.net, takže na routeru není co nastavovat. Polohy jsou šifrované mezi každým telefonem a vaším Home Assistantem, takže je služba nemůže přečíst.\n\nHeslo se v Home Assistantu neukládá.",
+        "data": {
+          "name": "Název pro vaši rodinu",
+          "email": "E-mailová adresa",
+          "password": "Heslo (alespoň 12 znaků)"
+        }
+      },
+      "relay_existing": {
+        "title": "Připojte svůj účet",
+        "description": "Přihlaste se na {portal}, zvolte Connect Home Assistant a napište sem kód. Pokud už byl tento Home Assistant připojen, nechte pole prázdné.",
+        "data": {
+          "code": "Kód pro připojení"
+        }
       }
+    },
+    "error": {
+      "bad_registration": "Nepovedlo se to. Zkontrolujte e-mail, heslo (alespoň 12 znaků) a připojení k internetu. Pokud už účet máte, vraťte se a zvolte tuto možnost.",
+      "bad_code": "Nepovedlo se to. Zkontrolujte kód a připojení k internetu."
     }
   },
   "services": {

@@ -21,6 +21,7 @@ from homeassistant.helpers.service import async_register_admin_service
 from . import i18n
 from .const import CONF_SIDEBAR, DOMAIN, NAME, OLD_NAME, PANEL_PAGE, WATCH_DEFAULT_MINUTES
 from .hub import FamilyLocator
+from .relay import RelayClient, relay_settings
 from .websocket_api import async_register_websocket
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.DEVICE_TRACKER, Platform.SENSOR]
@@ -29,7 +30,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 # The map card ships inside the integration and loads on every dashboard by itself:
 # no manual dashboard resource needed. Bump CARD_VERSION when the card changes so browsers reload it.
 CARD_URL = "/family_locator_static/family-locator.js"
-CARD_VERSION = "2.25.0"
+CARD_VERSION = "2.26.0"
 # The map library (MapLibre GL 4.7.1, BSD-3 licence) ships with the integration instead of coming from a CDN.
 # The card asks for it with its version in the URL, so browsers may cache these files for a long time.
 FRONTEND = Path(__file__).parent / "frontend"
@@ -97,6 +98,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await fl.async_load()
     hass.data[DOMAIN] = fl
     entry.runtime_data = fl
+    if settings := relay_settings(entry):
+        fl.relay = RelayClient(fl, settings)
+        fl.relay.start()
 
     async def _minute(_now) -> None:
         await fl.async_housekeeping()

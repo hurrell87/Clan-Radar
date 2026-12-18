@@ -35,6 +35,7 @@ async def test_page_is_added_and_goes_away_with_the_integration(hass, hass_clien
 async def test_page_can_be_turned_off(hass):
     entry = await _setup(hass)
     form = await hass.config_entries.options.async_init(entry.entry_id)
+    form = await hass.config_entries.options.async_configure(form["flow_id"], {"next_step_id": "settings"})
     defaults = {str(k): k.default() for k in form["data_schema"].schema if callable(getattr(k, "default", None))}
     assert defaults["sidebar"] is True
     await hass.config_entries.options.async_configure(form["flow_id"], {**defaults, "sidebar": False})

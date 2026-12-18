@@ -29,6 +29,21 @@ This page explains exactly where location data goes, who could see it, and what 
 is encrypted on the phone with a key the relay never has (see *End-to-end encryption* below). The relay can see that a
 phone sent something and when, but not what.
 
+## The clanradar.net connection
+
+Optional, for families without their own remote access. Your Home Assistant keeps one outgoing connection open to
+clanradar.net, and phones reach it through there. It's only used if you choose it.
+
+- **It can't read:** locations, trips, your home address and saved places, and the family's positions sent back to
+  phones. They're encrypted on the phone or in Home Assistant, with a key that's only in the setup link after the `#`,
+  which browsers never send to a server. Messages that aren't encrypted are refused.
+- **It can see:** the account's family name and email address, each person's first name on their setup page, and that a
+  phone sent something, when, how much and from which internet address.
+- **It can reach:** only the phones' own secret addresses and open setup links. Nothing else in your Home Assistant.
+- **Find My:** Apple sign-ins never go through it. They need an https address that goes straight to your Home Assistant.
+- **What you trust it with:** it passes on the setup page, so, like any website, whoever runs it must not tamper with that
+  page. If you'd rather not rely on that, use your own remote access.
+
 ## Who can see a family member's location
 
 - People you allow in Home Assistant who open the Clan Radar map (you decide who has a Home Assistant login).

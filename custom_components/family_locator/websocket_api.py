@@ -150,6 +150,10 @@ async def ws_add(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     if fl is None:
         return _not_ready(connection, msg)
     src = msg["source"]
+    if src == SOURCE_OWNTRACKS:
+        await fl.async_check_relay(msg["findmy_backup"])
+    elif src == SOURCE_FINDMY and fl.relay:
+        await fl.async_findmy_url("check")
     m = await fl.async_add_member(msg["name"], msg["kid"], msg.get("person"))
     if src == SOURCE_OWNTRACKS:
         inv = await fl.async_create_invite(m["id"], msg["hours"], findmy_backup=msg["findmy_backup"])

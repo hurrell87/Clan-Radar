@@ -1,12 +1,24 @@
 # Remote access: letting phones reach your Home Assistant
 
-Family phones send their location over the internet, from cellular data or anyone's Wi-Fi. Your Home Assistant has to be reachable from outside your home over **HTTPS**. Clan Radar supports three ways. You only need one.
+Family phones send their location over the internet, from cellular data or anyone's Wi-Fi. Your Home Assistant has to be reachable from outside your home over **HTTPS**. Clan Radar supports four ways. You only need one.
 
-You do **not** need to open any ports on your router for either one.
+You do **not** need to open any ports on your router for any of them.
 
 ---
 
-## Option 1: Home Assistant Cloud (Nabu Casa). This is the easiest.
+## clanradar.net (easiest)
+
+1. Add Clan Radar and choose **Connect through clanradar.net**.
+2. Type a name for your family, your email address and a new password (at least 12 characters).
+3. Add your people and send them their setup links.
+
+Already using Clan Radar? Go to **Settings → Devices & services → Clan Radar → Configure → How phones connect**, then send
+each phone a new setup link. What the service can and can't see is in [SECURITY.md](../SECURITY.md#the-clanradarnet-connection).
+Find My sign-ins need one of the other ways below, because they never go through it.
+
+---
+
+## Option 1: Home Assistant Cloud (Nabu Casa)
 
 1. In Home Assistant go to **Settings → Home Assistant Cloud** and sign up or log in.
 2. Make sure **Remote control** is on.

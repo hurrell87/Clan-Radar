@@ -19,6 +19,11 @@ CONF_CRASH_CHECK = "crash_check"
 CONF_SPEEDING_MPH = "speeding_mph"
 CONF_GEOCODER_URL = "geocoder_url"  # your own Nominatim-style address lookup (#78)
 CONF_PUBLIC_URL = "public_url"
+# The optional connection service, for families without their own remote access (relay.py).
+CONF_RELAY_ENABLED = "relay_enabled"
+CONF_RELAY_ID = "relay_installation_id"
+CONF_RELAY_TOKEN = "relay_token"
+RELAY_ORIGIN = "https://clanradar.net"
 CONF_SIDEBAR = "sidebar"  # Clan Radar's own page in the sidebar
 PANEL_PAGE = "/clanradar"
 DEFAULT_RETENTION_DAYS = 90

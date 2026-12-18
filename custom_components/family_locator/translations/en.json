@@ -2,14 +2,39 @@
   "config": {
     "step": {
       "user": {
-        "title": "Clan Radar",
-        "description": "Family phones will send their location to this Home Assistant through: {via}.\n\nAfter setup, add people from the Clan Radar map and send each one their setup link."
+        "title": "How should phones connect?",
+        "description": "Phones need a way to reach this Home Assistant when they're away from home.",
+        "menu_options": {
+          "direct": "Use my own remote access",
+          "relay_new": "Connect through clanradar.net (easiest)",
+          "relay_existing": "I already have a clanradar.net account"
+        }
       },
       "public_url": {
         "title": "Your public Home Assistant address",
         "description": "Phones on cellular data need an address that reaches this Home Assistant from outside your home, and Home Assistant doesn't know one yet.\n\nIf you already use a Cloudflare Tunnel, a reverse proxy or another remote address, type it here, for example {example}. (You can also set it in Home Assistant under Settings → System → Network → Home Assistant URL → Internet.)\n\nNo remote access yet? Turn on Home Assistant Cloud (Nabu Casa), or set up a Cloudflare Tunnel or Tailscale: {guide_url}",
         "data": {
           "public_url": "Public address (starts with https)"
+        }
+      },
+      "direct": {
+        "title": "Clan Radar",
+        "description": "Family phones will send their location to this Home Assistant through: {via}.\n\nAfter setup, add people from the Clan Radar map and send each one their setup link."
+      },
+      "relay_new": {
+        "title": "Create your account",
+        "description": "Your phones connect through clanradar.net, so there's nothing to set up on your router. Locations are encrypted between each phone and your Home Assistant, so the service can't read them.\n\nYour password isn't saved in Home Assistant.",
+        "data": {
+          "name": "Name for your family",
+          "email": "Email address",
+          "password": "Password (at least 12 characters)"
+        }
+      },
+      "relay_existing": {
+        "title": "Connect your account",
+        "description": "Sign in at {portal}, choose Connect Home Assistant, and type the code here. If this Home Assistant was connected before, leave it empty.",
+        "data": {
+          "code": "Connection code"
         }
       }
     },
@@ -18,12 +43,21 @@
       "no_remote_access": "Clan Radar needs your Home Assistant to be reachable from outside your home so phones on cellular data can send their location.\n\nEasiest: turn on Home Assistant Cloud (Nabu Casa) remote access. Free alternatives: a Cloudflare Tunnel with your own domain, or Tailscale. See the setup guide: {guide_url}\n\nThen add Clan Radar again."
     },
     "error": {
-      "bad_url": "Use the full https address phones reach from outside your home, like {example} (not an IP address or a .local name)."
+      "bad_url": "Use the full https address phones reach from outside your home, like {example} (not an IP address or a .local name).",
+      "bad_registration": "That didn't work. Check your email, password (at least 12 characters) and internet connection. If you already have an account, go back and choose that instead.",
+      "bad_code": "That didn't work. Check the code and your internet connection."
     }
   },
   "options": {
     "step": {
       "init": {
+        "title": "Clan Radar settings",
+        "menu_options": {
+          "settings": "Tracking and alerts",
+          "connection": "How phones connect"
+        }
+      },
+      "settings": {
         "title": "Clan Radar options",
         "data": {
           "retention_days": "Keep location history for (days)",
@@ -34,11 +68,46 @@
           "geocoder_url": "Your own address lookup server (Nominatim-compatible, e.g. http://192.168.1.10:8080; empty = the public OpenStreetMap one)",
           "sidebar": "Show Clan Radar in the sidebar"
         }
+      },
+      "connection": {
+        "title": "How phones connect",
+        "description": "Phones you already set up keep using the way they were connected with. After a change, send them a new setup link. Find My sign-ins never go through clanradar.net.",
+        "menu_options": {
+          "direct": "Use my own remote access",
+          "relay_new": "Connect through clanradar.net (easiest)",
+          "relay_existing": "I already have a clanradar.net account",
+          "relay_on": "Turn clanradar.net back on"
+        }
+      },
+      "relay_new": {
+        "title": "Create your account",
+        "description": "Your phones connect through clanradar.net, so there's nothing to set up on your router. Locations are encrypted between each phone and your Home Assistant, so the service can't read them.\n\nYour password isn't saved in Home Assistant.",
+        "data": {
+          "name": "Name for your family",
+          "email": "Email address",
+          "password": "Password (at least 12 characters)"
+        }
+      },
+      "relay_existing": {
+        "title": "Connect your account",
+        "description": "Sign in at {portal}, choose Connect Home Assistant, and type the code here. If this Home Assistant was connected before, leave it empty.",
+        "data": {
+          "code": "Connection code"
+        }
+      },
+      "public_url": {
+        "title": "Your public Home Assistant address",
+        "description": "Phones on cellular data need an address that reaches this Home Assistant from outside your home, and Home Assistant doesn't know one yet.\n\nIf you already use a Cloudflare Tunnel, a reverse proxy or another remote address, type it here, for example {example}. (You can also set it in Home Assistant under Settings → System → Network → Home Assistant URL → Internet.)\n\nNo remote access yet? Turn on Home Assistant Cloud (Nabu Casa), or set up a Cloudflare Tunnel or Tailscale: {guide_url}",
+        "data": {
+          "public_url": "Public address (starts with https)"
+        }
       }
     },
     "error": {
       "bad_url": "Use the full https address phones reach from outside your home, like {example} (not an IP address or a .local name).",
-      "bad_geocoder": "Use your server's web address, like http://192.168.1.10:8080."
+      "bad_geocoder": "Use your server's web address, like http://192.168.1.10:8080.",
+      "bad_registration": "That didn't work. Check your email, password (at least 12 characters) and internet connection. If you already have an account, go back and choose that instead.",
+      "bad_code": "That didn't work. Check the code and your internet connection."
     }
   },
   "services": {
