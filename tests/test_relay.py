@@ -29,8 +29,11 @@ class Service:
     def __init__(self):
         self.ws, self.hooks, self.auth, self.seen, self.waiting, self.accounts = None, set(), None, [], {}, []
         self.up = asyncio.Event()
+        self.down = False
 
     async def connect(self, request):
+        if self.down:
+            return web.Response(status=503)
         self.auth = request.headers.get("Authorization")
         self.ws = ws = web.WebSocketResponse()
         await ws.prepare(request)
@@ -180,7 +183,12 @@ async def test_apple_sign_ins_never_use_the_service(hass, service):
 
 async def test_links_wait_for_the_service(hass, service, monkeypatch):
     _, fl = await _setup(hass, service)
-    fl.relay.connected = False
+    await fl.relay.async_ready()
+    service.down = True
+    await service.ws.close()
+    async with asyncio.timeout(5):
+        while fl.relay.connected:
+            await asyncio.sleep(0.01)
     monkeypatch.setattr(relay.asyncio, "timeout", lambda _s, t=asyncio.timeout: t(0.05))
     m = await fl.async_add_member("Wait Ava")
     key = m.get("enc_key")
