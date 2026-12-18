@@ -22,6 +22,9 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 7. **Don't break what works.** Every change keeps the full test suite passing, and new behavior gets tests.
 8. Don't give yourself access to Jonathan's Home Assistant, accounts or anyone's Apple sign-in. The code
    doesn't need them.
+9. **This repository is public.** Never put code, addresses, keys or plans for the Clan Radar app or its server here. The license
+   is AGPL-3.0-only from 0.8.16 and has to stay one the Open Source Initiative approves, or the project can't be in the
+   Marketplace's search. Contributions come in under MIT (see CONTRIBUTING.md), so keep the MIT notice in `LICENSES/`.
 
 ## What this is
 
@@ -104,6 +107,8 @@ of the buttons as they appear in the card.
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
+- 2026-12-18 (Claude): 0.8.16 on branch protect: MIT to AGPL-3.0-only, TRADEMARKS.md, CONTRIBUTING.md, NOTICE.md, and the saved
+  `/route` Valhalla address fix.
 - 2026-12-18 (Claude): 0.8.15 on branch local-roads, built on Jster42's #106 (its commits are included): own Valhalla, Photon
   and OwnTracks Recorder import. Left out of his version on purpose: the fallback to public OSRM and the fixed Massachusetts
   area. With `valhalla_urls` set nothing may reach ROUTERS or SNAP_URL. #110, #111 and #112 need new version numbers.

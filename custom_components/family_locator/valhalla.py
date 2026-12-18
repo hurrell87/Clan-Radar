@@ -38,6 +38,7 @@ class ValhallaNoRoute(Exception):
 
 
 # ---------- addresses ----------
+ENDINGS = ("/route", "/trace_route", "/trace_attributes", "/status")
 LOCAL_NAMES = (".local", ".lan", ".home", ".internal", ".home.arpa", ".localdomain")
 TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
 
@@ -75,13 +76,15 @@ def clean_home_url(value: str, endings: tuple[str, ...] = ()) -> str | None:
 
 def clean_urls(value: str) -> str | None:
     """Comma-separated Valhalla addresses, tidied. None if one isn't an address inside the home."""
-    out = [clean_home_url(p, ("/route", "/trace_route", "/trace_attributes", "/status"))
+    out = [clean_home_url(p, ENDINGS)
            for p in (value or "").replace("\n", ",").split(",") if p.strip()]
     return None if None in out else ", ".join(dict.fromkeys(out))  # type: ignore[arg-type]
 
 
 def split_urls(value: str | None) -> tuple[str, ...]:
-    return tuple(p.strip() for p in (value or "").split(",") if p.strip())
+    """The saved addresses, tidied. One that can't be tidied is kept as it is: dropping the only one would look like no
+    road server is set, and the public ones would be asked."""
+    return tuple(clean_home_url(p, ENDINGS) or p.strip() for p in (value or "").split(",") if p.strip())
 
 
 # ---------- asking ----------

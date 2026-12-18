@@ -1,4 +1,4 @@
-// Clan Radar card v2.26.0  https://github.com/hurrell87/clan-radar
+// Clan Radar card v2.26.1  https://github.com/hurrell87/clan-radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,7 +18,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/clan-radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/clan-radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/clan-radar/releases';
-  const NEW_VERSION = '0.8.15';
+  const NEW_VERSION = '0.8.16';
   const NEW_IN = [
     'Use your own road server (Valhalla) for trip lines and the drive home. Public road services are then never asked. Photon works for street names too. Settings \u2192 Devices & services \u2192 Clan Radar \u2192 Configure.',
     'Private mode: your family\u2019s locations are never sent to the public road and address services. An admin turns it on under \u22ee \u2192 Settings.',
@@ -68,6 +68,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.8.16', ['A Valhalla address saved by a test version, with /route at the end, now works without saving it again.']],
     ['0.8.14', ['Someone added with the same name as a removed person could get things left over from them, such as who could see them.']],
     ['0.8.13', ['Opening the map could put a tracker back on a person after you took it off.', 'Marking someone as a kid also took away their Administrator setting in Home Assistant. Now it tells you instead.', 'Editing or removing a saved place could change a different place with the same name.']],
     ['0.8.12', ['The name at the top of the map was cut off on phones.']],

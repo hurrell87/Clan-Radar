@@ -46,6 +46,12 @@ def test_only_addresses_at_home(typed, kept):
     assert valhalla.clean_urls(typed) == kept
 
 
+def test_addresses_saved_by_a_test_version():
+    assert valhalla.split_urls("http://192.168.1.10:8003/route, http://b.local/route/") == ("http://192.168.1.10:8003", "http://b.local")
+    # One that isn't allowed still counts as set, so the public services stay off.
+    assert valhalla.split_urls("https://example.com/route") == ("https://example.com/route",)
+
+
 def test_the_line_follows_the_road():
     line, total, off = valhalla.follow_roads(TRIP, ANSWER)
     assert off == 0 and 3000 < total < 3400

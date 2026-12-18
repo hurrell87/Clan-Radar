@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.16
+- **New license: AGPL-3.0.** Clan Radar is still free and open source. What's new is that anyone who shares a changed version,
+  or runs one as a service, has to share its source code too. **If you just use Clan Radar, nothing changes for you.** Versions
+  up to 0.8.15 stay under the MIT license. See [NOTICE.md](NOTICE.md).
+- **The Clan Radar name and logo** now have [their own rules](TRADEMARKS.md), so you can tell the real one from a copy.
+- **Fixed:** a Valhalla address saved by a test version, with `/route` at the end, now works without saving it again.
+
 ## 0.8.15
 - **Use your own road server.** If you run [Valhalla](docs/valhalla.md) at home, it can draw trips along the roads and
   work out the drive home. Once it's set, the public road services are never asked, even if yours is off. It works with

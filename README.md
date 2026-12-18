@@ -378,13 +378,18 @@ The map library (MapLibre) ships with the integration. The map uses free public 
 
 ## License
 
-[MIT](LICENSE). Free to use, change and share.
+Free to use, change and share under the [AGPL-3.0](LICENSE). If you share a changed version, or run one as a service for other
+people, you have to share its source code too. Versions up to 0.8.15 stay under the MIT license. Details: [NOTICE.md](NOTICE.md).
+
+Clan Radar™ and its logo aren't part of that license. Please [don't use them for your own version](TRADEMARKS.md).
+
+Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
 ## Support this project
 
-Clan Radar is free and always will be. **If you'd like to support this project, that would be wonderful.** If not, I'd still love to hear how it works for you, and please let me know if you have any problems by opening an [issue](https://github.com/hurrell87/clan-radar/issues). Thank you! 🙏
+Clan Radar for Home Assistant is free and always will be. **If you'd like to support this project, that would be wonderful.** If not, I'd still love to hear how it works for you, and please let me know if you have any problems by opening an [issue](https://github.com/hurrell87/clan-radar/issues). Thank you! 🙏
 
 <p align="center">
   <a href="https://www.paypal.me/sjock2006"><img src="https://img.shields.io/badge/Support%20on-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Support on PayPal"></a>
