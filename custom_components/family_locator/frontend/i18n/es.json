@@ -484,5 +484,12 @@
  "{n} alerts": "{n} alertas",
  "{n} place": "{n} lugar",
  "{n} places": "{n} lugares",
- "Since {time}": "Desde las {time}"
+ "Since {time}": "Desde las {time}",
+ "Welcome to Clan Radar!": "¡Te damos la bienvenida a Clan Radar!",
+ "Tap the button below and type their name.": "Toca el botón de abajo y escribe el nombre de la persona.",
+ "Send them the link it makes, for example by text.": "Envíale el enlace que aparece, por ejemplo por mensaje.",
+ "They open it on their phone, install OwnTracks and tap Connect. Then they show up on the map.": "Lo abre en su móvil, instala OwnTracks y toca Conectar. Entonces aparece en el mapa.",
+ "+ Add your first person": "+ Añade a la primera persona",
+ "Not now": "Ahora no",
+ "Open the menu": "Abrir el menú"
 }

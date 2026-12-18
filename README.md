@@ -133,7 +133,16 @@ type **Integration**, then search again.
 2. Restart Home Assistant.
 3. Go to **Settings → Devices & services → Add integration → Clan Radar**.
 
-### Add the map to a dashboard
+### Open the map
+
+**Clan Radar** is in your Home Assistant sidebar, full screen, on phones and computers. The first time, it walks you
+through adding someone. To hide it, go to **Settings → Devices & services → Clan Radar → Configure**. Thanks to
+[Albert Taylor (Tasumin)](https://github.com/Tasumin) for the idea.
+
+**One tap from your phone's home screen (Android):** in the Home Assistant app, open **Settings → Companion app → Manage
+shortcuts** and add one with the path `/clanradar`.
+
+### Add the map to a dashboard (optional)
 
 The map card is included and loads by itself. Edit a dashboard, then **Add card → Manual**, and paste:
 
@@ -373,6 +382,8 @@ The map library (MapLibre) ships with the integration. The map uses free public 
 - **Per-person location sources** (Google Maps location sharing and the Home Assistant app as alternatives to
   OwnTracks) come from **Family Map** by [@woody4165](https://github.com/woody4165), a project derived from
   Clan Radar. Thank you for the idea, the approach and the collaboration!
+- The sidebar page and the first steps for new families were inspired by [Albert Taylor (Tasumin)](https://github.com/Tasumin)'s
+  version of this project.
 - Thanks to everyone who reported issues and suggested features: @iacsha, @rainman149, @HQOFIQ, @whistleon,
   @richsimpson, @xgfreon, @erhanmete (Turkish) and more.
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.14
+- **Clan Radar has its own page.** It's in your Home Assistant sidebar now, full screen, on phones, foldables and
+  computers. No dashboard needed. Everyone still only sees what their login is allowed to see. Thanks to Albert Taylor
+  (Tasumin), who came up with it in his version of Clan Radar.
+- **Easier to get started.** New families see three short steps and a button to add their first person, also inspired by
+  his version.
+- **Don't want the page?** Turn off **Show Clan Radar in the sidebar** under **Settings → Devices & services → Clan
+  Radar → Configure**. Maps you already have on a dashboard stay as they are.
+- **Someone you remove is gone from the map right away.** They could stay for up to half a minute.
+
 ## 0.8.13
 Clan Radar now leaves your own Home Assistant setup alone unless you ask it to change something. Thanks to Frenck from
 HACS for the review.

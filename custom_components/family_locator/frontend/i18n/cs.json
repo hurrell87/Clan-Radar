@@ -484,5 +484,12 @@
  "{n} alerts": "{n} upozornění",
  "{n} place": "{n} místo",
  "{n} places": "Místa: {n}",
- "Since {time}": "Od {time}"
+ "Since {time}": "Od {time}",
+ "Welcome to Clan Radar!": "Vítejte v Clan Radaru!",
+ "Tap the button below and type their name.": "Klepněte na tlačítko níže a napište jméno osoby.",
+ "Send them the link it makes, for example by text.": "Pošlete jí odkaz, který dostanete, například ve zprávě.",
+ "They open it on their phone, install OwnTracks and tap Connect. Then they show up on the map.": "Otevře ho v telefonu, nainstaluje OwnTracks a klepne na Připojit. Pak se objeví na mapě.",
+ "+ Add your first person": "+ Přidat první osobu",
+ "Not now": "Teď ne",
+ "Open the menu": "Otevřít nabídku"
 }

@@ -12,6 +12,7 @@
   "dependencies": [
     "frontend",
     "http",
+    "panel_custom",
     "person",
     "webhook"
   ],
@@ -24,5 +25,5 @@
     "pyicloud>=2.3.0"
   ],
   "single_config_entry": true,
-  "version": "0.8.13"
+  "version": "0.8.14"
 }

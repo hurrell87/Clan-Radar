@@ -484,5 +484,12 @@
  "{n} alerts": "{n} alarmer",
  "{n} place": "{n} sted",
  "{n} places": "{n} steder",
- "Since {time}": "Siden {time}"
+ "Since {time}": "Siden {time}",
+ "Welcome to Clan Radar!": "Velkommen til Clan Radar!",
+ "Tap the button below and type their name.": "Tryk på knappen nedenfor, og skriv personens navn.",
+ "Send them the link it makes, for example by text.": "Send det link, du får, for eksempel i en besked.",
+ "They open it on their phone, install OwnTracks and tap Connect. Then they show up on the map.": "Personen åbner det på sin telefon, installerer OwnTracks og trykker på Forbind. Så vises personen på kortet.",
+ "+ Add your first person": "+ Tilføj den første person",
+ "Not now": "Ikke nu",
+ "Open the menu": "Åbn menuen"
 }

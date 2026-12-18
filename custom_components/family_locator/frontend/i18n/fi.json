@@ -484,5 +484,12 @@
  "{n} alerts": "{n} hälytystä",
  "{n} place": "{n} paikka",
  "{n} places": "{n} paikkaa",
- "Since {time}": "Alkaen {time}"
+ "Since {time}": "Alkaen {time}",
+ "Welcome to Clan Radar!": "Tervetuloa Clan Radariin!",
+ "Tap the button below and type their name.": "Napauta alla olevaa painiketta ja kirjoita henkilön nimi.",
+ "Send them the link it makes, for example by text.": "Lähetä hänelle saamasi linkki, esimerkiksi viestillä.",
+ "They open it on their phone, install OwnTracks and tap Connect. Then they show up on the map.": "Hän avaa sen puhelimellaan, asentaa OwnTracksin ja napauttaa Yhdistä. Sitten hän näkyy kartalla.",
+ "+ Add your first person": "+ Lisää ensimmäinen henkilö",
+ "Not now": "Ei nyt",
+ "Open the menu": "Avaa valikko"
 }

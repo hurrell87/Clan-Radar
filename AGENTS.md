@@ -56,6 +56,7 @@ on the family's own Home Assistant.
   - `i18n.py`: server-side translations.
   - `frontend/family-locator.js`: the whole map card, in one file. MapLibre is bundled next to it. At the top are
     `NEW_VERSION`, `NEW_IN` (the "What's new" list) and `FIXED` (fixes per version).
+  - `frontend/clan-radar-panel.js`: the sidebar page (`/clanradar`), which just holds the card with `panel: true`.
   - `frontend/i18n/<lang>.json`: translations. The English text is the key, so changing an English string drops
     its translations (it falls back to English).
 - `tests/`: pytest with `pytest-homeassistant-custom-component`.
@@ -92,7 +93,7 @@ of the buttons as they appear in the card.
 
 ## Current state
 
-- Latest release: **v0.8.12** (Dec 17, 2026). v0.8.5: Home Assistant app backup, own address server. v0.8.4 fixed iPhone "Location off". v0.8.1 added Find My "Keep me signed in". v0.8.0 added trip playback (#64),
+- Latest release: **v0.8.13** (Dec 17, 2026). v0.8.5: Home Assistant app backup, own address server. v0.8.4 fixed iPhone "Location off". v0.8.1 added Find My "Keep me signed in". v0.8.0 added trip playback (#64),
   editing places and alerts (#71), and each place's own address (#65).
 - **Version numbers:** stay on 0.8.x until Jonathan says otherwise.
 - **The Clan Radar web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
@@ -102,6 +103,10 @@ of the buttons as they appear in the card.
 When you stop, add a short entry at the top of this list. Say what you did, which branch or pull request it's
 on, what's unfinished, and anything the next agent must know.
 
+- 2026-12-17 (Claude): 0.8.14 on branch v0.8.14, with ideas from Tasumin's fork (github.com/Tasumin/family-locator): the
+  sidebar page (`_async_add_page`, option `sidebar`), first steps (`_welcomeHtml`), removed people leave at once
+  (`_flRev`). Tested in a real Home Assistant with Chrome. Home Assistant swaps `customElements` while loading, so don't
+  trust `customElements.get()` for the card. His hosted relay (clanradar.net) is NOT included: Jonathan decides.
 - 2026-12-17 (Claude): 0.8.13 on branch v0.8.13, for the HACS review (hacs/default#16159): `_flOwners` no longer calls
   `person/update` (it only merges the view), `_flAttach` links once when someone is added and waits for the new tracker,
   `kid-toggle` no longer touches `config/auth` (`_loadAdmins` reads who is an administrator, for a notice), and zones are

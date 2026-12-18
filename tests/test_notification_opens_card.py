@@ -12,10 +12,10 @@ from custom_components.family_locator.const import DOMAIN
 from custom_components.family_locator.hub import valid_card_page
 
 
-async def _setup(hass: HomeAssistant):
+async def _setup(hass: HomeAssistant, **options):
     assert await async_setup_component(hass, "http", {})
     assert await async_setup_component(hass, "persistent_notification", {})  # the crash alert posts one
-    entry = MockConfigEntry(domain=DOMAIN, data={})
+    entry = MockConfigEntry(domain=DOMAIN, data={}, options=options)
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -44,7 +44,7 @@ def test_only_pages_on_this_home_assistant(path, ok):
 
 
 async def test_open_card_data(hass):
-    fl = await _setup(hass)
+    fl = await _setup(hass, sidebar=False)
     fl.data.pop("card_page", None)
     assert fl.open_card() == {}  # unknown yet: the app opens its default page
     await fl.async_set_card_page("/family-locator/0")
@@ -82,7 +82,7 @@ async def test_crash_alert_opens_the_card_not_a_fixed_dashboard(hass):
 
 
 async def test_crash_alert_without_a_known_page_opens_maps(hass):
-    fl = await _setup(hass)
+    fl = await _setup(hass, sidebar=False)
     fl.data.pop("card_page", None)
     sent = []
     hass.services.async_register("notify", "mobile_app_phone", lambda call: sent.append(call.data.get("data") or {}))

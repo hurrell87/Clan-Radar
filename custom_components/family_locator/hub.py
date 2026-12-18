@@ -44,6 +44,8 @@ from .const import (
     CONF_CRASH_CHECK,
     CONF_GEOCODER_URL,
     CONF_PUBLIC_URL,
+    CONF_SIDEBAR,
+    PANEL_PAGE,
     CONF_MOVE_SPEED_MPH,
     CONF_RETENTION_DAYS,
     CONF_SPEEDING_MPH,
@@ -243,8 +245,11 @@ class FamilyLocator:
     # ---------- where a tapped notification opens ----------
     @property
     def card_page(self) -> str | None:
-        """The dashboard page an admin last opened the card on, like /family-locator/0."""
-        return self.data.get("card_page")
+        """The page an admin last opened the card on, like /family-locator/0, or else Clan Radar's own page."""
+        page = self.data.get("card_page")
+        if self.entry.options.get(CONF_SIDEBAR, True):
+            return page or PANEL_PAGE
+        return None if page == PANEL_PAGE else page  # the sidebar page was turned off since
 
     async def async_set_card_page(self, path: str) -> None:
         if valid_card_page(path) and path != self.data.get("card_page"):

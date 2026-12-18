@@ -484,5 +484,12 @@
  "{n} alerts": "{n} uyarı",
  "{n} place": "{n} yer",
  "{n} places": "{n} yer",
- "Since {time}": "{time} itibarıyla"
+ "Since {time}": "{time} itibarıyla",
+ "Welcome to Clan Radar!": "Clan Radar'a hoş geldin!",
+ "Tap the button below and type their name.": "Aşağıdaki düğmeye dokun ve kişinin adını yaz.",
+ "Send them the link it makes, for example by text.": "Oluşan bağlantıyı ona gönder, örneğin mesajla.",
+ "They open it on their phone, install OwnTracks and tap Connect. Then they show up on the map.": "Kişi bağlantıyı telefonunda açar, OwnTracks'i kurar ve Bağlan'a dokunur. Sonra haritada görünür.",
+ "+ Add your first person": "+ İlk kişiyi ekle",
+ "Not now": "Şimdi değil",
+ "Open the menu": "Menüyü aç"
 }

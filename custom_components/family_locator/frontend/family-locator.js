@@ -1,4 +1,4 @@
-// Clan Radar card v2.24.0  https://github.com/hurrell87/clan-radar
+// Clan Radar card v2.25.0  https://github.com/hurrell87/clan-radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
@@ -18,8 +18,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/clan-radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/clan-radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/clan-radar/releases';
-  const NEW_VERSION = '0.8.13';
+  const NEW_VERSION = '0.8.14';
   const NEW_IN = [
+    'Clan Radar has its own full-screen page in the Home Assistant sidebar. Thanks to Albert Taylor (Tasumin) for the idea. Don\u2019t want it? Settings \u2192 Devices & services \u2192 Clan Radar \u2192 Configure.',
     'Choose 24h, 3d or 7d on a person\u2019s page, right above their trips. It starts at the last 24 hours each time you open someone.',
     'Family Locator is now called Clan Radar. Only the name changed: your people, history, alerts and setup links stay as they are.',
     'Everyone shows when they arrived and how long they\u2019ve been there, like "Since 8:00 AM \u00b7 3 hr". It stays until they leave.',
@@ -66,6 +67,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.8.14', ['Someone you removed could stay on the map for up to half a minute.']],
     ['0.8.13', ['Opening the map could put a tracker back on a person after you took it off.', 'Marking someone as a kid also took away their Administrator setting in Home Assistant. Now it tells you instead.', 'Editing or removing a saved place could change a different place with the same name.']],
     ['0.8.12', ['The name at the top of the map was cut off on phones.']],
     ['0.8.10', ['The address you gave a saved place was forgotten when Home Assistant restarted.', 'Following someone at a saved place showed the looked-up address instead of the one you gave it.', 'Drives could be missing from the driving report for someone on the Home Assistant app.']],
@@ -332,7 +334,7 @@
     return e && e.platform === 'mobile_app' ? v : null;
   };
   // Personal settings, per Home Assistant login (the ⋮ menu → Settings). 'auto' = follow Home Assistant / the card.
-  const PREF_DEFAULT = { units: 'auto', allMove: false, cDrive: '#4fd1ff', cWalk: '#ffffff', open: 'everyone', map: 'auto', clock: 'auto', lang: 'auto', holiday: true, holidayIntro: false, openAlerts: false, openPlaces: false };
+  const PREF_DEFAULT = { units: 'auto', allMove: false, cDrive: '#4fd1ff', cWalk: '#ffffff', open: 'everyone', map: 'auto', clock: 'auto', lang: 'auto', holiday: true, holidayIntro: false, openAlerts: false, openPlaces: false, welcomeOff: false };
   const PREF = Object.assign({}, PREF_DEFAULT);
   // Holiday decorations: December 1 to 26, every year, by the phone's own date. Nothing to release or undo.
   const HOLIDAY_SEASON = (d = new Date()) => d.getMonth() === 11 && d.getDate() <= 26;
@@ -889,6 +891,10 @@
   .pw{font-size:13px;color:#c5d6e6;text-align:right}
   .dim{color:#6f879c}
   .hint{font-size:12px;color:#7fa3c2;padding:4px 2px 8px;line-height:1.4}
+  .welcome{padding:16px;margin-bottom:12px;border-radius:16px;background:rgba(79,209,255,.08);border:1px solid rgba(79,209,255,.35)}
+  .welcome .fh{font-size:18px;font-weight:700;margin-bottom:10px}
+  .wstep{display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:14px;color:#c5d6e6}
+  .wstep b{flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(79,209,255,.22);color:#fff;font-size:13px}
   .empty{padding:14px;border-radius:14px;background:rgba(255,255,255,.04);color:#c5d6e6;font-size:14px}
   .sech{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
   .form{display:flex;flex-direction:column;gap:9px;padding:14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(79,209,255,.25)}
@@ -1126,7 +1132,7 @@
       const r = this._root;
       // Tap = pointerup on touch screens (some wall-display browsers drop the click); ignore the click that follows.
       const bk = r.querySelector('.back');
-      const fireBack = () => { const t = Date.now(); if (t - (this._bkAt || 0) < 600) return; this._bkAt = t; this._goBack(); };
+      const fireBack = () => { const t = Date.now(); if (t - (this._bkAt || 0) < 600) return; this._bkAt = t; this._goBack(); this._menuBtn(); };
       bk.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') fireBack(); });
       bk.addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); fireBack(); }, { passive: false });
       bk.addEventListener('click', fireBack);
@@ -1289,6 +1295,8 @@
       const lab = { map: 'Map', sat: 'Satellite', '3d': '3D' };
       r.querySelectorAll('.modes button').forEach((b) => { const sp = b.querySelector('span'); if (sp) sp.textContent = tr(lab[b.dataset.m]); });
       r.querySelector('.back').title = tr('Back');
+      delete r.querySelector('.back').dataset.mode;
+      this._menuBtn();
       r.querySelector('.recenter').title = tr('Re-center');
       r.querySelector('.ttlt').textContent = this._title();
     }
@@ -1306,10 +1314,25 @@
       if (this._panel === 'driving') { this._drvSel = null; this._panel = this._drv && this._drv.back ? 'trips' : 'people'; this._drv = null; return this._refresh(true); }
       if (['settings', 'help', 'news'].includes(this._panel)) return this._toEveryone();
       if (this._panel === 'trips') return this._toEveryone();
+      if (this._config.panel) { this.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true })); return; }
       let n = this, sw = null;
       for (let i = 0; i < 25 && n; i++) { n = n.parentNode || n.host; if (n && typeof n.go === 'function' && /SWIPE/.test(n.tagName || '')) { sw = n; break; } }
       if (sw) sw.go(0);
       else if (history.length > 1) history.back();
+    }
+
+    // On Clan Radar's own page the back button opens Home Assistant's menu when there's nothing to go back to. On a
+    // computer the menu is already next to the page, so there it's only shown when it goes back.
+    _menuBtn() {
+      const b = this._config.panel && this._root && this._root.querySelector('.back');
+      if (!b) return;
+      const top = !this._form && this._trip == null && !this._followTrail && this._panel === 'people';
+      const mode = !top ? 'back' : this.narrow || (this._raw || {}).dockedSidebar === 'always_hidden' ? 'menu' : 'none';
+      if (b.dataset.mode === mode) return;
+      b.dataset.mode = mode;
+      b.style.display = mode === 'none' ? 'none' : '';
+      b.title = tr(mode === 'menu' ? 'Open the menu' : 'Back');
+      b.querySelector('ha-icon').setAttribute('icon', mode === 'menu' ? 'mdi:menu' : 'mdi:chevron-left');
     }
 
     // How far back trips go. The 24h / 3d / 7d buttons are on a person's page and only count while it's open:
@@ -1965,11 +1988,12 @@
       if (!this._flPresent()) return;
       if (this._flAt && Date.now() - this._flAt < 30000) return;
       this._flBusy = true;
+      const rev = this._flRev || 0;
       // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { setGeo(r.own_geocoder, (m) => this._hass.callWS(m)); this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
+      h.callWS(page.length > 1 ? { type: 'family_locator/members', page } : { type: 'family_locator/members' }).then((r) => { if (rev !== (this._flRev || 0)) return; setGeo(r.own_geocoder, (m) => this._hass.callWS(m)); this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._places = r.places || {}; this._flOwners(); })
         .catch(() => { this._flOk = false; })
-        .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = Date.now(); this._sig = ''; this._update(); });
+        .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = rev === (this._flRev || 0) ? Date.now() : 0; this._sig = ''; this._update(); });
     }
 
     /* ---------- permissions (an admin sets them per login; Clan Radar enforces them too) ---------- */
@@ -2296,6 +2320,7 @@
       this._flPoll();
       const persons = everyone.filter((p) => this._canSee(p));
       this._persons = persons;
+      this._menuBtn();
       if (this._person && !persons.includes(this._person)) { this._person = null; this._panel = 'people'; this._trip = null; }
       this._root.querySelectorAll('.modes button').forEach((b) => b.classList.toggle('on', b.dataset.m === this._mode));
       for (const p of persons) if (this._canHist(p)) this._ensureHist(p, false);
@@ -2874,8 +2899,9 @@
         } catch (e) { this._speedMsg = tr("Couldn't save: {err}", { err: ((e && e.message) || e) }); }
         this._sig = ''; return this._update();
       }
+      if (act === 'welcome-off') { PREF.welcomeOff = true; this._savePrefs(); this._sig = ''; return this._update(); }
       if (act === 'holiday-off') { PREF.holiday = false; this._savePrefs(); this._sig = ''; this._update(); this._drawLive(true); return; }
-      if (act === 'pref-reset') { const seen = PREF.holidayIntro; Object.assign(PREF, PREF_DEFAULT); PREF.holidayIntro = seen; this._savePrefs(); this.hass = this._raw; this._sig = ''; this._update(); this._draw(false); return; }
+      if (act === 'pref-reset') { const seen = PREF.holidayIntro, wel = PREF.welcomeOff; Object.assign(PREF, PREF_DEFAULT); PREF.holidayIntro = seen; PREF.welcomeOff = wel; this._savePrefs(); this.hass = this._raw; this._sig = ''; this._update(); this._draw(false); return; }
       if (act === 'help-goto') {
         const to = el.dataset.to;
         this._panel = 'people'; this._person = null;
@@ -3092,6 +3118,10 @@
           if (act === 'fl-del') {
             if (m.person) await this._flLinkPerson(m.person, this._flTrkOf(m.id), false);
             await h.callWS({ type: 'family_locator/remove', member: m.id });
+            this._flRev = (this._flRev || 0) + 1;
+            this._fl = (this._fl || []).filter((x) => x.id !== m.id);
+            setFlHeld(this._fl);
+            this._flOwners();
           } else {
             const r = await h.callWS({ type: 'family_locator/invite', member: m.id });
             this._form = { kind: 'fllink', name: m.name, url: r.url, expires: r.expires };
@@ -3359,7 +3389,7 @@
         const admin = this._isAdmin();
         if (this._flash && !this._flashT) this._flashT = setTimeout(() => { this._flash = null; this._flashT = null; this._sig = ''; this._update(); }, 10000);
         const greet = this._holidayOn() ? `<div class="xmasline">🎄 <span>${tr('Happy Holidays from Clan Radar!')}</span><button class="lnk" data-act="holiday-off">${tr('Turn off')}</button></div>` : '';
-        side.innerHTML = this._updateBanner() + greet + `<div class="sec people-heading">${tr('People')}</div>${this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
+        side.innerHTML = this._updateBanner() + greet + `<div class="sec people-heading">${tr('People')}</div>${this._welcomeHtml() && !this._persons.length ? this._welcomeHtml() : this._welcomeHtml() + this._peopleHtml()}${admin ? this._hiddenHtml() : ''}`
           + (this._flash ? `<div class="msg flashmsg">${esc(this._flash)}</div>` : '')
           + (admin ? this._foldHtml('openAlerts', tr('Alerts'), this._alertsSum(), () => {
             const others = this._rulesHtml('others');
@@ -3385,6 +3415,17 @@
     _placesSum() {
       const n = Object.keys(this._hass.states).filter((id) => id.startsWith('zone.')).length;
       return n ? tn(n, '{n} place', '{n} places') : tr('None yet');
+    }
+
+    // First steps, until the first phone is added (or Not now).
+    _welcomeHtml() {
+      if (!this._isAdmin() || !this._flOk || !this._prefsOk || PREF.welcomeOff || (this._fl || []).length) return '';
+      const step = (n, s) => `<div class="wstep"><b>${n}</b><span>${s}</span></div>`;
+      return `<div class="welcome"><div class="fh">${tr('Welcome to Clan Radar!')}</div>
+        ${step(1, tr('Tap the button below and type their name.'))}
+        ${step(2, tr('Send them the link it makes, for example by text.'))}
+        ${step(3, tr('They open it on their phone, install OwnTracks and tap Connect. Then they show up on the map.'))}
+        <div class="row"><button class="btn" data-act="fl-add">${tr('+ Add your first person')}</button><button class="btn ghost" data-act="welcome-off">${tr('Not now')}</button></div></div>`;
     }
 
     _peopleHtml() {

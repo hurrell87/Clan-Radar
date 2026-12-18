@@ -7,7 +7,8 @@ from pathlib import Path
 
 import voluptuous as vol
 
-from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components import panel_custom
+from homeassistant.components.frontend import DATA_PANELS, add_extra_js_url, async_remove_panel
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -18,7 +19,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.service import async_register_admin_service
 
 from . import i18n
-from .const import DOMAIN, NAME, OLD_NAME, WATCH_DEFAULT_MINUTES
+from .const import CONF_SIDEBAR, DOMAIN, NAME, OLD_NAME, PANEL_PAGE, WATCH_DEFAULT_MINUTES
 from .hub import FamilyLocator
 from .websocket_api import async_register_websocket
 
@@ -28,16 +29,21 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 # The map card ships inside the integration and loads on every dashboard by itself:
 # no manual dashboard resource needed. Bump CARD_VERSION when the card changes so browsers reload it.
 CARD_URL = "/family_locator_static/family-locator.js"
-CARD_VERSION = "2.24.0"
+CARD_VERSION = "2.25.0"
 # The map library (MapLibre GL 4.7.1, BSD-3 licence) ships with the integration instead of coming from a CDN.
 # The card asks for it with its version in the URL, so browsers may cache these files for a long time.
 FRONTEND = Path(__file__).parent / "frontend"
+# Clan Radar's own full-screen page in the sidebar. Idea and first version by Albert Taylor (github.com/Tasumin).
+# A family's own dashboards always have a "-" in their address, so this one can never clash with them.
+PANEL_PATH = PANEL_PAGE.strip("/")
+PANEL_JS = "/family_locator_static/clan-radar-panel.js"
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     async_register_websocket(hass)
     await hass.http.async_register_static_paths([
         StaticPathConfig(CARD_URL, str(FRONTEND / "family-locator.js"), False),
+        StaticPathConfig(PANEL_JS, str(FRONTEND / "clan-radar-panel.js"), False),
         StaticPathConfig("/family_locator_static/maplibre-gl.js", str(FRONTEND / "maplibre-gl.js"), True),
         StaticPathConfig("/family_locator_static/maplibre-gl.css", str(FRONTEND / "maplibre-gl.css"), True),
         # Card translations, asked for with the card version in the URL.
@@ -103,7 +109,24 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(entry.add_update_listener(_reload))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     hass.async_create_task(fl.async_prune())
+    await _async_add_page(hass, entry)
     return True
+
+
+async def _async_add_page(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Add Clan Radar to the sidebar, unless it's turned off in the options. Everyone sees the same page; what
+    each login can see on it is decided by its permissions, like on a dashboard."""
+    if not entry.options.get(CONF_SIDEBAR, True) or PANEL_PATH in hass.data.get(DATA_PANELS, {}):
+        return
+    await panel_custom.async_register_panel(
+        hass,
+        frontend_url_path=PANEL_PATH,
+        webcomponent_name="clan-radar-panel",
+        sidebar_title=NAME,
+        sidebar_icon="mdi:radar",
+        module_url=f"{PANEL_JS}?v={CARD_VERSION}",
+    )
+    entry.async_on_unload(lambda: async_remove_panel(hass, PANEL_PATH))
 
 
 async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
