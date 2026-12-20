@@ -218,7 +218,8 @@ async def async_check_in(
     now = time.time()
     fresh = is_fresh(pos.get("tst"), now)
     if place is None:
-        text = zone_name_at(fl, pos)
+        # Where the map has them (#153): a rough reading as a parked phone wakes up isn't where they checked in.
+        text = zone_name_at(fl, fl.pin(mid) or pos)
     row = {
         "tst": int(now),
         "pos_tst": pos.get("tst"),

@@ -887,6 +887,17 @@
     const t = tstSec * 1000;
     return t >= now - CHECKIN_FRESH_MS && t <= now + CHECKIN_FUTURE_MS;
   }
+  // Where the Check in box starts from: where the map has them. While they're staying somewhere that's the spot their
+  // sure readings agree on (#153), so a rough reading as a parked phone wakes up doesn't suggest the house next door.
+  // How old it is stays the newest reading's. { tst, lat, lon }, or null with no location yet.
+  function checkinWhere(member) {
+    const last = (member && member.last) || null, spot = member && member.spot;
+    const at = spot && spot.lat != null && spot.lon != null ? spot : last;
+    return last && at && at.lat != null && at.lon != null ? { tst: last.tst, lat: +at.lat, lon: +at.lon } : null;
+  }
+  // The same reading at the same spot: an open box has nothing new to suggest.
+  const checkinSame = (a, b) => !!a && !!b && a.tst === b.tst && a.lat === b.lat && a.lon === b.lon;
+
   // What the Check in box starts with: where the map has them, however old: the saved place they're at, else the
   // street address once it's known, never "Looking up…" or coordinates. stale: older than 15 minutes, so the box
   // says how old it is.
@@ -3016,8 +3027,7 @@
       };
       this._ciClose = close;
       const suggest = () => {
-        const last = memberOf(cur).last || null;
-        snap = last && last.lat != null && last.lon != null ? { tst: last.tst, lat: +last.lat, lon: +last.lon } : null;
+        snap = checkinWhere(memberOf(cur));
         const z = snap ? this._zoneIdAt(snap.lat, snap.lon) : null;
         const geo = snap ? geoCached(snap.lat, snap.lon) : null;
         hereName = z ? this._zoneName(z) : '';
@@ -3093,8 +3103,9 @@
       // The family list can be half a minute old: fetch it now, and suggest again with it unless they've typed.
       this._ciRefresh = () => {
         if (this._ciHost !== host) { this._ciRefresh = null; return; }
-        const last = memberOf(cur).last;  // only a newer location, and only an untouched box
-        if (edited || go.disabled || (save && save.checked) || !last || (snap && last.tst === snap.tst)) return;
+        // Only a newer location, or the spot the map moved them to, and only an untouched box.
+        const now = checkinWhere(memberOf(cur));
+        if (edited || go.disabled || (save && save.checked) || !now || checkinSame(now, snap)) return;
         suggest();
       };
       this._flAt = 0;

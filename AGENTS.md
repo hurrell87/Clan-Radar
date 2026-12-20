@@ -76,6 +76,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **…and 0.9.8.4 still showed it after a restart.** `db.recent(mid, 900)` is 900 *seconds*, so a restart only brought back the
   last 15 minutes, and the test's readings were all newer than that. *Check:* read what a number means (seconds or points)
   before relying on it, and test a restart with readings hours old, the way a phone parked overnight sends them.
+- **…and check-ins still went by the newest reading (0.9.8.7 and older).** The Check in box suggested the house next door,
+  a check-in with no place typed could miss the saved place, and a corrected address could be left out for a login that
+  only sees some people. *Check:* the pin's list above includes check-ins: anything that shows or names where someone is
+  goes by `pin` (`spot` in `member_info` in the card). `tests/test_checkin_card.py` and `tests/test_checkin.py` fail without it.
 - **Someone parked at a restaurant showed "Driving (stopped)" for 15 minutes (0.9.8.5 and older).** Rules written for
   traffic held a drive until 15 minutes without a burst of speed, and nothing looked at whether the car had moved at all.
   *Check:* test movement with points shaped like a real stop (a phone lying still every 2 s, a rough reading now and then, 1-3
