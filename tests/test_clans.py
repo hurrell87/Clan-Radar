@@ -510,3 +510,20 @@ async def test_a_new_link_says_connecting_until_the_other_home_is_heard(hass, ha
     link["at"] = time.time()
     assert await _sync(client, path, 1, []) == 200   # their home shares nobody yet, but it's connected
     assert waiting() is False
+
+
+async def test_a_home_already_in_the_clan_cant_join_it_again(hass, hass_client_no_auth, home, aioclient_mock):
+    """Found testing three homes: a home in the clan through one home also joined through another. Everyone passed around
+    the loop came back as a new copy each time (19 of the home's own people), and someone who left never went away."""
+    fl, mom, dad, kid, sent = home
+    cid = await fl.clans.async_create(dad, "Cousins", None)
+    client, lid, _path = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    other = "https://home-c.example/api/webhook/" + "c" * 48
+    their = "https://home-c.example/api/webhook/" + "d" * 48
+    welcome = {"d": clan_wire.seal(KEY, {"t": "welcome", "cid": cid, "name": "Cousins", "url": their})}
+    aioclient_mock.post(other, json=welcome)
+    with pytest.raises(Refused) as err:
+        await fl.clans.async_join(dad, other + "#k=" + KEY, None)
+    assert err.value.code == "already_in"
+    assert list(fl.clans.clans[cid]["links"]) == [lid]           # nothing added here
+    assert [(u, m["t"]) for u, m in sent if u == their] == [("https://home-c.example/api/webhook/" + "d" * 48, "bye")]  # theirs ends too

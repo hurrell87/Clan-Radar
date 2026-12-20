@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.9b3
+> [!NOTE]
+> **Test build, not released.**
+
+- **Fixed: people copied over and over in a clan of three homes.** When a home that was already in a clan through one home
+  also joined it through another, everyone passed around that loop came back as a new copy, and someone who left stayed on
+  the map. A home can now join a clan only once: it says **Your home is already in this clan through another home.** Clans
+  of any size still work, with each new home joining through one that's already in.
+  If your homes already joined twice, remove one of the extra links under ⋮ → Clans → the clan, or delete the clan and make it again.
+
 ## 0.9.9b2
 > [!NOTE]
 > **Test build, not released.** Fixes from the first full test of clans with two homes.

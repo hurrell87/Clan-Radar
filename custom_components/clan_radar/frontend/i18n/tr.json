@@ -627,5 +627,6 @@
  "You joined {name}.": "{name} klanına katıldın.",
  "Clan made. Now invite people.": "Klan oluşturuldu. Şimdi kişileri davet et.",
  "Also trips of people from other homes in their clans": "Klanlarındaki başka evlerden kişilerin yolculukları da",
- "Off until you tick it. They can see where those people are either way.": "Sen işaretleyene kadar kapalı. O kişilerin nerede olduğunu her durumda görebilir."
+ "Off until you tick it. They can see where those people are either way.": "Sen işaretleyene kadar kapalı. O kişilerin nerede olduğunu her durumda görebilir.",
+ "Your home is already in this clan through another home.": "Evin bu klanda başka bir ev üzerinden zaten var."
 }

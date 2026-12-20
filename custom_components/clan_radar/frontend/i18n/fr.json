@@ -627,5 +627,6 @@
  "You joined {name}.": "Vous avez rejoint {name}.",
  "Clan made. Now invite people.": "Clan créé. Invitez maintenant des personnes.",
  "Also trips of people from other homes in their clans": "Aussi les trajets des personnes d'autres foyers dans ses clans",
- "Off until you tick it. They can see where those people are either way.": "Désactivé tant que vous ne cochez pas. La position de ces personnes reste visible dans tous les cas."
+ "Off until you tick it. They can see where those people are either way.": "Désactivé tant que vous ne cochez pas. La position de ces personnes reste visible dans tous les cas.",
+ "Your home is already in this clan through another home.": "Votre foyer fait déjà partie de ce clan par un autre foyer."
 }

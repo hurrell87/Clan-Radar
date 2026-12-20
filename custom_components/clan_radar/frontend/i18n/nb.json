@@ -627,5 +627,6 @@
  "You joined {name}.": "Du ble med i {name}.",
  "Clan made. Now invite people.": "Klanen er laget. Inviter folk nå.",
  "Also trips of people from other homes in their clans": "Også turer for folk fra andre hjem i klanene deres",
- "Off until you tick it. They can see where those people are either way.": "Av til du krysser av. De kan se hvor disse folkene er uansett."
+ "Off until you tick it. They can see where those people are either way.": "Av til du krysser av. De kan se hvor disse folkene er uansett.",
+ "Your home is already in this clan through another home.": "Hjemmet ditt er allerede med i denne klanen gjennom et annet hjem."
 }

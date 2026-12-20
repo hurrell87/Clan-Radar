@@ -627,5 +627,6 @@
  "You joined {name}.": "Připojil(a) ses ke klanu {name}.",
  "Clan made. Now invite people.": "Klan je vytvořený. Teď pozvi lidi.",
  "Also trips of people from other homes in their clans": "Také jízdy lidí z jiných domácností v jejich klanech",
- "Off until you tick it. They can see where those people are either way.": "Vypnuto, dokud to nezaškrtneš. Kde ti lidé jsou, vidí tak jako tak."
+ "Off until you tick it. They can see where those people are either way.": "Vypnuto, dokud to nezaškrtneš. Kde ti lidé jsou, vidí tak jako tak.",
+ "Your home is already in this clan through another home.": "Tvoje domácnost už v tomto klanu je přes jinou domácnost."
 }

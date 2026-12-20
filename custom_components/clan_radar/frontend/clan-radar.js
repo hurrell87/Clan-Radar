@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.1  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.2  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.1';
+  const CARD_VER = '2.30.2';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -24,7 +24,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.9.9b2';
+  const NEW_VERSION = '0.9.9b3';
   const NEW_IN = [
     'Clans: groups that see each other on the map, also with someone from another home with their own Home Assistant. Open ⋮ → Clans to start one and send an invite link.',
     "New Year's headbands with the year on December 31 and January 1, and hearts with Cupid's arrow on Valentine's Day. Turn holidays off in Settings.",
@@ -292,6 +292,7 @@
     link_used: 'That invite was already used or has run out. Ask for a new one.',
     unreachable: "Couldn't reach the other Home Assistant. Check that both homes are online and try again.",
     own_link: 'That invite is from this home. Add people here with Add instead.',
+    already_in: 'Your home is already in this clan through another home.',
     no_phone: "Your login has no phone in Clan Radar, so there's nobody to share. Ask an admin to add you.",
     not_allowed: "Your login isn't allowed to do that.",
     name: 'Give the clan a name.',

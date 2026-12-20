@@ -73,6 +73,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **…and 0.9.8.4 still showed it after a restart.** `db.recent(mid, 900)` is 900 *seconds*, so a restart only brought back the
   last 15 minutes, and the test's readings were all newer than that. *Check:* read what a number means (seconds or points)
   before relying on it, and test a restart with readings hours old, the way a phone parked overnight sends them.
+- **Three homes in one clan copied everyone over and over (0.9.9b2, found by a tester).** A home already in the clan joined it again
+  through another home, making a loop. People passed around it got a new id at each home, so no home knew them as the same
+  person, not even its own. *Check:* clans are tested with three homes, in a chain and with every pair trying to link, and each
+  home holds exactly one entry per real person, also after someone leaves. A home joins a clan once (`already_in`).
 - **A login whose phone was linked only in Clan Radar passed for a wall display and got everyone's trips (found testing
   0.9.9b1, also in 0.9.8.5 and older).** The tests always put the tracker on the Home Assistant person too. *Check:* test a permission
   with every way someone can be set up, and when something new widens what "all" means (clans: other homes), logins that
@@ -150,6 +154,12 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-20: 0.9.9b3 on branch BETA (renamed from beta-clans-do-not-install): `async_join` refuses a clan this home is already in (`already_in`)
+  and sends a bye on the new link, because the inviting home made it before we learn the clan's id. Clans stay a tree, which
+  `_outgoing` (never back to the link a person came from) needs. A forwarded person still gets a new rid at each home (their
+  local pid); fine in a tree, but anything that adds another path (a home in two places) brings the copies back. The tester
+  suggested making each home a top-level object with its people nested under it: not started.
 
 - 2026-12-20: 0.9.9b2 on branch beta-clans-do-not-install, from the two-home test report on 0.9.9b1: `has_phone` also counts the Clan Radar
   link, `other_homes` in `access.py` (off for every non-admin login, also saved ones; only with history "all"), `waiting` on a clan
