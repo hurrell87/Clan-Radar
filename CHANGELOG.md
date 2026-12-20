@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.8.6
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: someone parked at a restaurant or a store showed "Driving (stopped)" for up to 15 minutes.** Clan Radar waited that
+  long so a stop in heavy traffic wouldn't end a drive. Now 5 minutes without the car moving more than 25 m means parked: they
+  show **Stopped**, and their trip ends where they pulled in. A queue that creeps forward still counts as driving. A jam frozen
+  solid for over 5 minutes shows Stopped until it moves again.
+- **Fixed: a phone lying still could flicker to "Walking".** A phone at rest sometimes reports a speed of 1-2 mph; someone now
+  only shows Walking once they've really moved away from where they were. Their phone also goes back to battery saver sooner
+  after parking.
+
 ## 0.9.8.5
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

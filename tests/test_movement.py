@@ -53,9 +53,67 @@ def test_stop_and_go_jam_stays_driving():
 def test_long_standstill_in_a_jam_is_driving_stopped():
     r = Route().go(50, 120)
     r.mark("still")
-    r.go(0, 8 * 60)
+    r.go(0, 4 * 60 + 30)                  # a long light or a stuck queue, under the 5 minutes that mean parked
     assert set(kinds(r, "still")) <= {"drive", "drive_stopped"}
-    assert mv.current(r.pts, r.t + 30) == "drive_stopped"
+    assert mv.current(r.pts, r.t + 20) == "drive_stopped"
+
+
+def _restaurant() -> Route:
+    """Shaped like a real stop (Dec 20): slowing into a car park, then a phone lying still that reports every
+    2 s with metre-level wander, now and then a rough reading and a speed blip of 2-3 km/h."""
+    r = Route().go(40, 300)
+    r.go(12, 20, bearing=180)             # turning into the car park
+    r.go(6, 10, bearing=180)
+    r.mark("parked")
+    base = (r.lat, r.lon)
+    for i in range(0, 20 * 60, 2):
+        r.t += 2
+        wob = ((i % 7) - 3) * 0.000008     # about a metre either way
+        p = {"tst": r.t, "lat": base[0] + wob, "lon": base[1] - wob, "acc": 4, "vel": None, "cog": None}
+        if i % 37 == 0:
+            p["acc"] = 90                   # a rough reading now and then
+        if i % 53 == 0:
+            p["vel"] = 3.0                  # a 2 mph blip
+        r.pts.append(p)
+    return r
+
+
+def test_parked_at_a_restaurant_is_stopped_after_five_minutes():
+    """Ryleigh showed Driving for 15 minutes at a restaurant: the car hadn't moved since she pulled in."""
+    r = _restaurant()
+    i = r.marks["parked"]
+    t0 = r.pts[i]["tst"]
+    four = next(j for j, p in enumerate(r.pts) if p["tst"] >= t0 + 4 * 60)
+    six = next(j for j, p in enumerate(r.pts) if p["tst"] >= t0 + 6 * 60)
+    assert mv.current(r.pts[:four], r.pts[four - 1]["tst"]) in ("drive", "drive_stopped")   # could still be a light
+    assert mv.current(r.pts[:six], r.pts[six - 1]["tst"]) == "stop"
+    # Afterwards the whole stay is a stop, from when the car came to rest, also in "Show all movement":
+    # the phone's 2 mph blips while lying still aren't a walk.
+    lab = mv.label(r.pts)
+    assert set(lab[i + 10:]) == {"stop"}
+    blip = [p for p in r.pts if p["vel"] == 3.0][-1]
+    assert mv.current(r.pts[:r.pts.index(blip) + 1], blip["tst"]) == "stop"
+    # Getting up and walking out to the car is a walk again.
+    r.go(3, 120, bearing=0)
+    assert mv.current(r.pts, r.t) == "walk"
+
+
+def test_parked_then_the_phone_goes_quiet():
+    """Battery saver sends nothing more once parked: the time since the car stopped still ends the drive."""
+    r = Route().go(35, 300)
+    r.go(0, 70)                           # a minute of readings at rest, then nothing
+    assert mv.current(r.pts, r.t + 60) == "drive_stopped"
+    assert mv.current(r.pts, r.t + 5 * 60) == "stop"
+
+
+def test_a_queue_that_creeps_stays_driving():
+    """Creeping forward 30 m or more every few minutes is a queue, not a parked car."""
+    r = Route().go(45, 120)
+    r.mark("jam")
+    for _ in range(3):                    # under the 15 minutes without a burst that end any drive
+        r.go(0, 4 * 60)
+        r.go(5, 15)                       # creeps about 35 m
+    assert set(kinds(r, "jam")) <= {"drive", "drive_stopped"}
 
 
 def test_park_and_walk_into_a_store_is_a_walk():
@@ -113,7 +171,7 @@ async def test_hub_keeps_live_tracking_and_driving_in_a_jam(hass, hass_admin_use
     r.go(45, 120)
     r.go(4, 20)
     r.go(0, 10)                                # stopped in the queue, phone goes quiet
-    shift = now - 6 * 60 - r.t                # the last point was 6 minutes ago
+    shift = now - 4.5 * 60 - r.t              # the last point was 4.5 minutes ago (5 still minutes would be parked)
     pts = [{**p, "tst": p["tst"] + shift} for p in r.pts]
     fl._recent["kid"] = deque(pts, maxlen=400)
     fl.last["kid"] = pts[-1]
@@ -155,8 +213,10 @@ def test_card_rules_match_the_server():
     routes.append(Route().go(30, 300).go(5, 20).go(0, 120).go(3, 300, bearing=0))
     routes.append(Route().go(30, 300).go(0, 30).go(3, 360))
     routes.append(Route().go(35, 120).go(0, 75).go(3, 20, bearing=0).go(25, 60, bearing=0))
+    routes.append(_restaurant())
+    routes.append(Route().go(45, 120).go(0, 240).go(5, 15).go(0, 240).go(5, 15))
     for r in routes:
-        pts = [{"t": p["tst"] * 1000, "lat": p["lat"], "lon": p["lon"], "spd": p["vel"] / 3.6, "acc": p["acc"], "cog": p["cog"]}
+        pts = [{"t": p["tst"] * 1000, "lat": p["lat"], "lon": p["lon"], "spd": None if p["vel"] is None else p["vel"] / 3.6, "acc": p["acc"], "cog": p["cog"]}
                for p in r.pts]
         out = subprocess.run(["node", "-e", code], input=json.dumps(pts), capture_output=True, text=True, check=True)
         assert json.loads(out.stdout) == mv.label(r.pts)

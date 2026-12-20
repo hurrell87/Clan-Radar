@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.13  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.29.14  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.13';
+  const CARD_VER = '2.29.14';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -24,7 +24,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.9.8.5';
+  const NEW_VERSION = '0.9.8.6';
   const NEW_IN = [
     "New Year's headbands with the year on December 31 and January 1, and hearts with Cupid's arrow on Valentine's Day. Turn holidays off in Settings.",
     'Check in: tell the family where you are. Turn on Get check-ins in Settings to hear about theirs.',
@@ -89,6 +89,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8.6', ['Someone parked at a restaurant or a store showed Driving for up to 15 minutes. Five minutes without the car moving now shows Stopped, from when they pulled in.', 'A phone lying still could flicker to Walking.']],
     ['0.9.8.5', ['After Home Assistant restarted, someone parked at a house could still show at the neighbours\u2019 until their phone sent a new reading.']],
     ['0.9.8.4', ['Someone parked at a house could show at the neighbours\u2019 after one rough reading from their phone. Their pin now stays on the house.', 'An Any place alert for several people could miss an iPhone when someone had a very long name.', 'An alert saved while the alert list was still loading showed its old settings.']],
     ['0.9.8.3', ['Turn off in the Christmas greeting sat right against the text.']],
@@ -295,7 +296,7 @@
   // The same rules as movement.py on the server (read its notes); keep the two in step.
   // Points: { t: ms, lat, lon, spd: m/s or null, acc?, cog? }.
   const MV = { VEH: 10, BURST: 7, STILL: 1.5, WALK_MAX: 4.5, HOLD_BURST: 240, HOLD_ROAD: 900, WALK_STEADY: 240,
-    OFF_ROAD: 90, STILL_BEFORE_WALK: 60, NEAR_M: 40, CORRIDOR: 35, MAX_ACC: 100 };
+    OFF_ROAD: 90, STILL_BEFORE_WALK: 60, NEAR_M: 40, CORRIDOR: 35, MAX_ACC: 100, PARKED: 300, PARK_R: 25, PARK_ACC: 50, REST_R: 15 };
   const bearing = (a, b) => {
     const r = Math.PI / 180, la1 = a.lat * r, la2 = b.lat * r, dlo = (b.lon - a.lon) * r;
     const y = Math.sin(dlo) * Math.cos(la2), x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dlo);
@@ -305,20 +306,30 @@
   function motionRun(pts) {
     const out = [];
     let inDrive = false, fast = null, heading = null, prev = null, kind = null;
-    let stillSince = null, wasStill = false, slowSince = null, slowMax = 0, offSince = null;
+    let stillSince = null, wasStill = false, slowSince = null, slowMax = 0, offSince = null, parkAt = null, parkSince = null, restAt = null;
+    // Out of a drive: walking, or at rest. At rest stays at rest until they've really moved away (movement.py _afoot).
+    const afoot = (p, mph) => {
+      const sure = (p.acc || 0) <= MV.PARK_ACC;
+      if (restAt && sure && mi(restAt, p) * 1609.344 > MV.REST_R) restAt = null;
+      if (mph >= MV.STILL && !restAt) return 'walk';
+      if (!restAt && sure) restAt = p;
+      return 'stop';
+    };
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i], t = p.t / 1000;
       if ((p.acc || 0) > MV.MAX_ACC) { out.push(kind || 'stop'); continue; }
       let mph = 0;
       if (p.spd != null && p.spd >= 0) mph = p.spd * 2.23694;
       else if (prev) { const dt = (p.t - prev.t) / 1000; if (dt >= 3 && dt <= 300) mph = (mi(prev, p) * 1609.344 / dt) * 2.23694; }
-      let relabel = null;
+      let relabel = null, relabelStop = false;
       if (mph >= MV.VEH || (inDrive && mph >= MV.BURST)) {
         if (fast && mi(fast, p) * 1609.344 >= 30) heading = bearing(fast, p);
         else if (p.cog != null) heading = +p.cog;
         inDrive = true; fast = p; stillSince = slowSince = offSince = null; wasStill = false; slowMax = 0;
+        parkAt = p; parkSince = t; restAt = null;
         kind = 'drive';
       } else if (inDrive) {
+        if ((p.acc || 0) <= MV.PARK_ACC && (!parkAt || mi(parkAt, p) * 1609.344 > MV.PARK_R)) { parkAt = p; parkSince = t; }
         const moved = mi(fast, p) * 1609.344;
         const onRoad = moved <= MV.NEAR_M || heading == null || turnDeg(bearing(fast, p), heading) <= MV.CORRIDOR;
         if (mph < MV.STILL) {
@@ -332,21 +343,24 @@
         let end = null;
         if (walking && !onRoad && ((wasStill && offFor >= 30) || offFor >= MV.OFF_ROAD)) end = wasStill && stillSince ? stillSince : offSince;
         else if (walking && t - slowSince >= MV.WALK_STEADY && slowMax <= MV.WALK_MAX) end = slowSince;
+        else if (parkSince != null && t - parkSince >= MV.PARKED) end = parkSince + 1;
         else if (t - fast.t / 1000 > MV.HOLD_ROAD) end = fast.t / 1000 + 1;
         if (end != null && t - fast.t / 1000 > 20) {
+          const parked = parkSince != null && t - parkSince >= MV.PARKED;
           inDrive = false; fast = null; heading = null; relabel = end;
-          kind = mph >= MV.STILL ? 'walk' : 'stop';
+          restAt = parked ? parkAt : null; parkAt = parkSince = null; relabelStop = parked;
+          kind = afoot(p, mph);
         } else kind = mph >= MV.STILL ? 'drive' : 'drive_stopped';
-      } else kind = mph >= MV.STILL ? 'walk' : 'stop';
+      } else kind = afoot(p, mph);
       out.push(kind);
       if (relabel != null) {
         for (let j = i - 1; j >= 0 && pts[j].t / 1000 >= relabel && (out[j] === 'drive' || out[j] === 'drive_stopped'); j--) {
-          out[j] = out[j] === 'drive_stopped' ? 'stop' : 'walk';
+          out[j] = out[j] === 'drive_stopped' || relabelStop ? 'stop' : 'walk';
         }
       }
       prev = p;
     }
-    return { labels: out, inDrive, fast, kind };
+    return { labels: out, inDrive, fast, kind, parkAt, parkSince };
   }
   const labelMotion = (pts) => motionRun(pts).labels;
   function motionNow(pts, nowMs) {
@@ -354,6 +368,7 @@
     const r = motionRun(pts), age = (nowMs - pts[pts.length - 1].t) / 1000;
     if (r.inDrive && r.fast) {
       if ((nowMs - r.fast.t) / 1000 > MV.HOLD_ROAD) return 'stop';
+      if (r.parkSince != null && nowMs / 1000 - r.parkSince >= MV.PARKED && mi(r.parkAt, pts[pts.length - 1]) * 1609.344 <= MV.PARK_R) return 'stop';
       if (r.kind === 'drive' && age > 120) return 'drive_stopped';
       return r.kind;
     }
