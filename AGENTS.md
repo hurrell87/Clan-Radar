@@ -73,6 +73,11 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **…and 0.9.8.4 still showed it after a restart.** `db.recent(mid, 900)` is 900 *seconds*, so a restart only brought back the
   last 15 minutes, and the test's readings were all newer than that. *Check:* read what a number means (seconds or points)
   before relying on it, and test a restart with readings hours old, the way a phone parked overnight sends them.
+- **Someone parked at a restaurant showed "Driving (stopped)" for 15 minutes (0.9.8.5 and older).** Rules written for
+  traffic held a drive until 15 minutes without a burst of speed, and nothing looked at whether the car had moved at all.
+  *Check:* test movement with points shaped like a real stop (a phone lying still every 2 s, a rough reading now and then, 1-3
+  km/h speed blips) and look at the status at 5, 10 and 15 minutes, not only at the end. `tests/test_movement.py` fails without
+  the fix, and the card's copy (`motionRun`) must give the same answers.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -146,6 +151,12 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-20: 0.9.8.6 on branch parked-stop, from main: `PARKED_S` in movement.py (5 minutes within `PARK_RADIUS_M` of where
+  the car came to rest ends a drive; a parked end relabels the whole stay as stop) and `_afoot` (at rest stays at rest until
+  `REST_R_M` away, so a still phone's speed blips aren't a walk). Same in the card's `motionRun`/`motionNow`.
+  `test_long_standstill_in_a_jam_is_driving_stopped` now uses 4.5 minutes; a jam frozen 5+ minutes shows Stopped. The clans
+  test branch (beta-clans-do-not-install) belongs to another conversation and doesn't have this yet.
 
 - 2026-12-20: 0.9.8.5 on branch steady-pin-restart: `_held_spots` (sure readings of the current stay, from `_refresh_stays`, plus
   late ones) feed `spot`, because `_recent` only holds the last 15 minutes after a restart and never late points.
