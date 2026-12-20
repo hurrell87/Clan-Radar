@@ -55,6 +55,7 @@ MAX_REMOTE = 50           # people from other homes per link
 POINTS_PER_SEND = 800     # keeps one message well under clan_wire.MAX_BYTES
 HEARTBEAT_S = 300         # tell the other side we're here even when nobody moved
 BACKOFF_MAX_S = 900
+CONNECTING_S = 600  # a new link says "Connecting" this long at most
 FAILING_AFTER_S = 1800
 TICK_S = 5
 ACK = "clan_radar"  # in our own replies, so an empty answer from Home Assistant isn't taken for one
@@ -215,9 +216,10 @@ class Clans:
         return bool(c) and self._in(user, c)
 
     def can_history(self, user: User | None, pid: str) -> bool:
-        """Their trips, for the same logins, as far as an admin lets that login see other people's trips. A parent who
-        turned a kid's history down to "own" or "none" doesn't get it back through a clan."""
-        return self.can_view(user, pid) and access.perms_for(self.fl, user)["history"] == "all"
+        """Their trips, for the same logins, once an admin allowed that login other homes' trips. Being allowed everyone's
+        trips at home isn't enough: that was given before there were other homes."""
+        p = access.perms_for(self.fl, user)
+        return self.can_view(user, pid) and p["history"] == "all" and p["other_homes"]
 
     # ---------- what the card gets ----------
     def card_info(self, user: User | None) -> dict[str, Any]:
@@ -245,6 +247,8 @@ class Clans:
                 "links": [{
                     "id": lid, "can_remove": self._can_unlink(user, c, lid),
                     "ok": bool(link.get("ok_at")) and now - link.get("ok_at", 0) < FAILING_AFTER_S,
+                    # Just joined: nothing has come from their home yet, so their people aren't here either.
+                    "waiting": not link.get("heard_at") and now - link.get("at", 0) < CONNECTING_S,
                     "since": int(link.get("at", 0)), "last_ok": int(link["ok_at"]) if link.get("ok_at") else None,
                 } for lid, link in links.items()],
                 "invites": [{"link": inv["link"], "expires": int(inv["expires"])}

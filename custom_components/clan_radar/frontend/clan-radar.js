@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.0  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.1  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.0';
+  const CARD_VER = '2.30.1';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -24,7 +24,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.9.9b1';
+  const NEW_VERSION = '0.9.9b2';
   const NEW_IN = [
     'Clans: groups that see each other on the map, also with someone from another home with their own Home Assistant. Open ⋮ → Clans to start one and send an invite link.',
     "New Year's headbands with the year on December 31 and January 1, and hearts with Cupid's arrow on Valentine's Day. Turn holidays off in Settings.",
@@ -1462,6 +1462,9 @@
       if (WEB_PORTAL) return;
       this._clans = r.clans || [];
       this._clanPick = r.clan_pick || [];
+      // A home that just joined: look again soon, so its people show up as soon as they arrive.
+      clearTimeout(this._clanWait);
+      if (this._clans.some((c) => c.links.some((l) => l.waiting))) this._clanWait = setTimeout(() => { if (this.isConnected) { this._flAt = 0; this._flPoll(); } }, 4000);
       const cs = r.clan_states || [];
       if (JSON.stringify(cs) !== JSON.stringify(this._clanStates || [])) { this._clanStates = cs; if (this._raw) this._hass = this._view(this._raw); }
     }
@@ -2116,6 +2119,8 @@
         });
         map.addControl(new ml.NavigationControl({ visualizePitch: true }), 'top-left');
         map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-right');
+        // The map credit starts open and covers names near the bottom: fold it into its ⓘ after a while, as dragging the map does.
+        setTimeout(() => { const at = el.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show'); if (at) at.classList.remove('maplibregl-compact-show'); }, 8000);
         this._ml = ml;
         this._mapObj = map;
         map.on('error', (e) => console.warn('Clan Radar map:', e && e.error ? e.error.message : e));
@@ -2683,7 +2688,7 @@
     }
     _canHist(pid) {
       if (this._realAdmin() || !this._me) return true;
-      if (this._isRemote(pid)) return this._me.history === 'all';  // as for anyone else in the home (clans.py)
+      if (this._isRemote(pid)) return this._me.history === 'all' && !!this._me.other_homes;  // an admin ticks it (clans.py)
       if (this._isOwn(pid)) return this._me.history !== 'none';
       return this._me.history === 'all' && this._canSee(pid);
     }
@@ -4027,7 +4032,7 @@
         return;
       }
       f[t.name] = t.value;
-      if (e.type === 'change' && (t.name === 'type' || t.name === 'zone' || t.name === 'person' || t.name === 'seemode' || t.name === 'src')) this._showForm();
+      if (e.type === 'change' && (t.name === 'type' || t.name === 'zone' || t.name === 'person' || t.name === 'seemode' || t.name === 'src' || (t.name === 'history' && f.kind === 'access'))) this._showForm();
       if (t.name === 'radius') this._drawPreview();
     }
 
@@ -4188,7 +4193,7 @@
         f.err = null;
         this._showForm();
         try {
-          await h.callWS({ type: 'clan_radar/access/set', user_id: f.uid, see: f.seemode === 'all' ? 'all' : f.see, history: f.history, live: !!f.live });
+          await h.callWS({ type: 'clan_radar/access/set', user_id: f.uid, see: f.seemode === 'all' ? 'all' : f.see, history: f.history, live: !!f.live, other_homes: f.history === 'all' && !!f.other_homes });
           if (f.back) return this._openAccList();
           this._form = null;
           this._flash = tr("Saved. {name}'s login now: {summary}.", { name: f.pid ? this._first(f.pid) : f.name, summary: this._permSummary({ see: f.seemode === 'all' ? 'all' : f.see, history: f.history, live: !!f.live }).toLocaleLowerCase(LOC()) });
@@ -4707,10 +4712,12 @@
     _clanNote() {
       const c = this._clanNow();
       if (!c) return '';
+      if (c.seen && c.links.some((l) => l.waiting)) return this._clanWaitHtml();
       if (!c.seen && c.remote.length) return `<div class="hint">${tr("You're not in this clan, so its people from other homes aren't shown to you.")}</div>`;
       if (c.links.some((l) => !l.ok && Date.now() / 1000 - l.since > 600)) return `<div class="hint">${tr("Another home in this clan can't be reached right now. Its people show where they last were.")}</div>`;
       return '';
     }
+    _clanWaitHtml() { return `<div class="hint clanwait" role="status">${tr('Connecting to the other home… Their people show here in a moment.')}</div>`; }
     _clansHtml() {
       const admin = this._realAdmin(), pick = this._clanPick || [], f = this._clanForm || {};
       const busy = this._clanBusy ? 'disabled' : '';
@@ -4721,7 +4728,7 @@
       const conf = (key, label, again) => this._confirm === key ? again : label;
       let html = `<div class="sech"><div class="sec">${tr('Clans')}</div></div>
         <div class="hint">${tr('A clan is a group of people who see each other on the map. It can include someone from another home with their own Home Assistant: send them an invite link. Your home stays as it is, and the map shows a clan only when you pick it above the list.')}</div>`
-        + (this._clanMsg ? `<div class="msg">${esc(this._clanMsg)}</div>` : '');
+        + (this._clanMsg ? `<div class="msg">${esc(this._clanMsg)}${this._clanNew && this._myClans().some((c) => c.id === this._clanNew) ? `<div class="row" style="margin-top:8px"><button class="btn small" data-act="clan-pick" data-id="${esc(this._clanNew)}">${tr('Show clan')}</button></div>` : ''}</div>` : '');
       for (const c of this._myClans()) {
         const inIt = new Set(c.people.map((x) => x.id));
         const addable = pick.filter((m) => !inIt.has(m.id));
@@ -4741,6 +4748,7 @@
           html += `<div class="clanrow"><span class="cn">${esc(names.join(', '))}</span><span class="chip dim">${tr('Another home')}</span>`
             + (!lk || !lk.can_remove ? '</div>' : `<button class="lnk" data-act="clan-unlink" data-id="${esc(c.id)}" data-l="${esc(lid)}" ${busy}>${conf('clanul:' + lid, tr('Remove their home'), tr('Tap again: everyone from that home leaves'))}</button></div>`);
         }
+        if (c.links.some((l) => l.waiting)) html += this._clanWaitHtml();
         if (!c.people.length) html += `<div class="hint">${tr('Nobody from this home is in it yet.')}</div>`;
         if (c.people.some((m) => !m.ok)) html += `<div class="hint">${tr("A kid is shared with other homes only once an admin taps Allow. Until then they don't see the clan's people from other homes either.")}</div>`;
         for (const inv of c.invites) {
@@ -4771,10 +4779,13 @@
       const val = (n) => { const x = side.querySelector(`[name="${n}"]`); return x ? x.value.trim() : ''; };
       const redraw = () => { this._sig = ''; this._userRender = true; this._update(); };
       if (act === 'clan-pick') {
+        const fromPanel = this._panel === 'clans';  // Show clan, after making or joining one
         this._clan = d.id || null;
         this._person = null; this._trip = null; this._follow = false;
+        if (fromPanel) { this._panel = 'people'; this._clanMsg = null; this._clanNew = null; this._userRender = true; }
         this._resetFrame();
         this._sig = ''; this._update(); this._draw(true);
+        if (fromPanel) { const bar = this._root.querySelector('.clanbar'); if (bar) bar.scrollIntoView({ block: 'nearest' }); }
         return;
       }
       if (act === 'clan-rename-open') { this._clanForm = { rename: d.id }; return redraw(); }
@@ -4789,6 +4800,7 @@
       // Removing, leaving and deleting ask for a second tap.
       const twice = { 'clan-remove': 'clanrm:' + d.id + d.m, 'clan-unlink': 'clanul:' + d.l, 'clan-delete': 'clandel:' + d.id }[act];
       if (twice && this._confirm !== twice) { this._confirm = twice; return redraw(); }
+      this._clanNew = null;
       const msg = {
         'clan-new': () => ({ action: 'create', name: val('clanname'), ...(this._realAdmin() && side.querySelector('[name="clanwho"]') ? { member: val('clanwho') || null } : {}) }),
         'clan-join': () => ({ action: 'join', link: val('clanlink'), ...(val('joinwho') ? { member: val('joinwho') } : {}) }),
@@ -4809,8 +4821,9 @@
       try {
         const r = await this._hass.callWS({ type: 'clan_radar/clans', ...m });
         this._setClans(r);
-        this._clanMsg = act === 'clan-join' ? tr('You joined {name}. Pick it above the list to see everyone.', { name: ((r.clans || []).find((c) => c.id === r.clan) || {}).name || '' })
-          : act === 'clan-new' ? tr('Clan made. Invite people, then pick it above the list.') : null;
+        if (act === 'clan-join' || act === 'clan-new') this._clanNew = r.clan;
+        this._clanMsg = act === 'clan-join' ? tr('You joined {name}.', { name: ((r.clans || []).find((c) => c.id === r.clan) || {}).name || '' })
+          : act === 'clan-new' ? tr('Clan made. Now invite people.') : null;
         if (act === 'clan-rename') this._clanForm = null;
         if (act === 'clan-delete' && this._clan === d.id) this._clan = null;
       } catch (e) {
@@ -4911,7 +4924,8 @@
 
         if (since) chips.push(`<span class="chip"><ha-icon icon="mdi:clock-outline"></ha-icon>${esc(tr('Since {time}', { time: sinceTime(since) }))} · ${fmtDur(Date.now() - since)}</span>`);
         const ms = tState ? speedMs(h, trk) : null;
-        if (has && ms != null && ageMin < 15) {
+        // Their last speed says nothing about now once the phone went quiet.
+        if (has && ms != null && ageMin < 15 && !fls && !(tState.attributes.quiet && +ms * 2.23694 >= 1)) {
           const mph = +ms * 2.23694;
           chips.push(`<span class="chip ${mph >= 5 ? 'moving' : ''}"><ha-icon icon="${mph >= 5 ? 'mdi:speedometer' : 'mdi:map-marker'}"></ha-icon>${mph >= 1 ? spd(mph) + ' ' + spdU() : tr('Stopped')}</span>`);
         }
@@ -4935,7 +4949,7 @@
         }
         if (has) chips.push(`<span class="chip dim"><ha-icon icon="mdi:update"></ha-icon>${fls || (tState && tState.attributes.quiet) ? tr('last seen {ago}', { ago: ago(seenAt(ts)) }) : ago(seenAt(ts))}</span>`);
         const rec = this._hist[id];
-        if (rec && rec.ok) chips.push(`<span class="chip go"><ha-icon icon="mdi:routes"></ha-icon>${tn(rec.trips.length, '{n} trip', '{n} trips')} ›</span>`);
+        if (rec && rec.ok && this._canHist(id)) chips.push(`<span class="chip go"><ha-icon icon="mdi:routes"></ha-icon>${tn(rec.trips.length, '{n} trip', '{n} trips')} ›</span>`);
         // The Home Assistant app's own address, from whichever of the person's trackers has one (#20)
         let geo = null;
         for (const t of [trk, ...(a.device_trackers || [])]) {
@@ -5108,7 +5122,7 @@
       try {
         const u = (await this._loadLogins()).find((x) => x.id === uid);
         if (!u) f.err = tr("That login doesn't exist any more.");
-        else Object.assign(f, { name: u.name, admin: u.admin, seemode: u.perms.see === 'all' ? 'all' : 'some', see: u.perms.see === 'all' ? [] : u.perms.see.slice(), history: u.perms.history, live: !!u.perms.live });
+        else Object.assign(f, { name: u.name, admin: u.admin, seemode: u.perms.see === 'all' ? 'all' : 'some', see: u.perms.see === 'all' ? [] : u.perms.see.slice(), history: u.perms.history, live: !!u.perms.live, other_homes: !!u.perms.other_homes });
       } catch (e) { f.err = tr("Couldn't load the permissions: {err}", { err: ((e && e.message) || e) }); }
       f.loading = false;
       if (this._form === f) this._showForm();
@@ -5177,6 +5191,8 @@
         ${f.seemode === 'some' ? `<div class="picks">${people.map((p) => `<label class="chk"><input type="checkbox" name="seeid" value="${esc(p)}" ${f.see.includes(p) ? 'checked' : ''}>${esc(nm(p))}</label>`).join('') || `<div class="empty">${tr('Nobody else to pick yet.')}</div>`}</div>` : ''}
         <label class="f">${tr('Trip history')}</label>
         <select class="in" name="history">${hist.map(([v, l]) => `<option value="${v}" ${f.history === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        ${f.history === 'all' && (f.other_homes || (this._clans || []).length) ? `<label class="chk"><input type="checkbox" name="other_homes" ${f.other_homes ? 'checked' : ''}>${tr('Also trips of people from other homes in their clans')}</label>
+        <div class="hint">${tr('Off until you tick it. They can see where those people are either way.')}</div>` : ''}
         <label class="chk"><input type="checkbox" name="live" ${f.live ? 'checked' : ''}>${tr('Can follow people live')}</label>
         <div class="hint">${tr('Following someone live switches their phone to high-accuracy tracking for 15 minutes. Without this, {name} still sees where people are, just not the faster updates.', { name: esc(title) })}</div>
         <div class="hint">${tr("Clan Radar blocks any trip history or live tracking that isn't allowed here. Home Assistant itself still lets every login see where people are right now (for example on its own Map and History pages), so this is right for a friend's kid or a guest, but it isn't a locked door.")}</div>
@@ -5430,7 +5446,7 @@
       const range = this._range && this._range.pid === pid ? tr('selected time') : tr({ 24: 'last 24 hours', 72: 'last 3 days', 168: 'last 7 days' }[this._hours] || 'selected time');
       const first = String(a.friendly_name || pid).split(' ')[0];
       let html = `<button class="allback"><ha-icon icon="mdi:chevron-left"></ha-icon>${tr('Everyone')}</button>
-        <div class="tphead">${this._avatar(pid, true)}<div><div class="nm">${tr("{name}'s trips", { name: esc(first) })}</div><div class="sub">${tn(trips.length, '{n} trip', '{n} trips')} · ${dist(total)} · ${range}</div></div></div>`
+        <div class="tphead">${this._avatar(pid, true)}<div><div class="nm">${tr("{name}'s trips", { name: esc(first) })}</div>${this._canHist(pid) ? `<div class="sub">${tn(trips.length, '{n} trip', '{n} trips')} · ${dist(total)} · ${range}</div>` : ''}</div></div>`
         + this._ciButtonHtml(pid)
         + (this._flMemberOf(pid) && this._canHist(pid) ? `<div class="row"><button class="btn small" data-act="drv-open" data-id="${esc(this._flMemberOf(pid))}" data-back="${esc(pid)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving report')}</button></div>` : '')
         + this._homeBoxHtml(pid)
@@ -5650,8 +5666,9 @@
       const moving = now === 'drive' || now === 'walk';
       const modeK = mo === 'drive_stopped' ? 'drive_stopped' : moving ? now : 'stop';
       if (mo === 'drive_stopped') mph = 0;
-      const mode = tr({ drive: 'Driving', walk: 'Walking', stop: 'Stopped', drive_stopped: 'Driving (stopped)' }[modeK]);
-      const icon = modeK.startsWith('drive') ? 'mdi:car' : modeK === 'walk' ? 'mdi:walk' : 'mdi:map-marker';
+      const gone = FL_STATUS[st.attributes.status];  // no signal, phone off: nobody knows their speed now
+      const mode = gone || tr({ drive: 'Driving', walk: 'Walking', stop: 'Stopped', drive_stopped: 'Driving (stopped)' }[modeK]);
+      const icon = gone ? 'mdi:signal-off' : modeK.startsWith('drive') ? 'mdi:car' : modeK === 'walk' ? 'mdi:walk' : 'mdi:map-marker';
       const [lat, lon] = moving ? [+a.latitude, +a.longitude] : this._spotOf(pid);
       const zone = s.state !== 'not_home' && s.state !== 'unknown' ? placeName(s.state) : null;
       const g = geoCached(lat, lon);
@@ -5678,10 +5695,10 @@
       else if (lbl) where = `<b>${esc(lbl.addr || lbl.short)}</b>`;
       else where = tr('Looking up address…');
       tc.innerHTML = `${close}<div class="follow">
-          <div class="spd"><b>${moving ? spd(mph) : 0}</b><span>${spdU()}</span></div>
-          <div class="fi"><div class="mode ${moving ? '' : 'stopped'}"><ha-icon icon="${icon}"></ha-icon>${esc(mode)}</div>
+          <div class="spd"><b>${gone ? '–' : moving ? spd(mph) : 0}</b><span>${spdU()}</span></div>
+          <div class="fi"><div class="mode ${moving && !gone ? '' : 'stopped'}"><ha-icon icon="${icon}"></ha-icon>${esc(mode)}</div>
           <div class="where">${where}</div>
-          <div class="sub">${FL_STATUS[st.attributes.status] ? esc(FL_STATUS[st.attributes.status]) + ' · ' + tr('last seen {ago}', { ago: ago(seenAt(st)) }) : tr('Updated {ago}', { ago: ago(seenAt(st)) })}</div></div>
+          <div class="sub">${gone ? tr('last seen {ago}', { ago: ago(seenAt(st)) }) : tr('Updated {ago}', { ago: ago(seenAt(st)) })}</div></div>
         </div>`;
       tc.classList.add('show');
     }

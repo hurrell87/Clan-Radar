@@ -525,6 +525,7 @@ async def ws_access_list(hass: HomeAssistant, connection, msg: dict[str, Any]) -
     vol.Required("see"): vol.Any("all", [str]),
     vol.Required("history"): vol.In(access.HISTORY_CHOICES),
     vol.Required("live"): bool,
+    vol.Optional("other_homes"): bool,
 })
 @websocket_api.require_admin
 @websocket_api.async_response
@@ -535,7 +536,9 @@ async def ws_access_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     user = await hass.auth.async_get_user(msg["user_id"])
     if user is None or user.system_generated:
         return connection.send_error(msg["id"], "not_found", "Unknown login")
-    perms = access.clean({"see": msg["see"], "history": msg["history"], "live": msg["live"]})
+    # A page from before this choice leaves it out: keep what it was.
+    other = msg.get("other_homes", access.perms_for(fl, user)["other_homes"] if not user.is_admin else False)
+    perms = access.clean({"see": msg["see"], "history": msg["history"], "live": msg["live"], "other_homes": other})
     fl.data.setdefault("access", {})[user.id] = perms
     await fl.async_save()
     connection.send_result(msg["id"], {"user_id": user.id, "perms": perms})

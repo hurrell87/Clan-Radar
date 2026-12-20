@@ -204,8 +204,9 @@ async def test_another_home_joins_and_shares(hass, hass_ws_client, hass_client_n
     await hass.async_block_till_done()
     pid = remote_id(lid, ANN)
     assert fl.clans.people[pid]["name"] == "Ann" and fl.clans.people[pid]["last"]["tst"] == pts[-1]["tst"]
-    # Seen by Dad only: not the kid still waiting, not Mom (admin, not in it). Dad may see everyone's trips at home.
-    fl.data.setdefault("access", {})[dad.id] = {"see": "all", "history": "all", "live": False}
+    # Seen by Dad only: not the kid still waiting, not Mom (admin, not in it). Dad may see everyone's trips at home, and an
+    # admin ticked other homes too.
+    fl.data.setdefault("access", {})[dad.id] = {"see": "all", "history": "all", "live": False, "other_homes": True}
     for user, sees in ((dad, True), (kid, False), (mom, False)):
         ws = await _ws(hass, hass_ws_client, user)
         r = (await _call(ws, type="clan_radar/members"))["result"]
@@ -220,8 +221,15 @@ async def test_another_home_joins_and_shares(hass, hass_ws_client, hass_client_n
         if sees:
             assert len(track["result"]["points"]) == 4
             assert (await _call(ws, type="clan_radar/driving_report", member=pid))["success"]
+    # Everyone's trips at home, from before there were other homes, isn't a yes to theirs. Where Ann is still shows.
+    fl.data["access"][dad.id] = {"see": "all", "history": "all", "live": False}
+    dws = await _ws(hass, hass_ws_client, dad)
+    for kind, extra in (("track", {"start": now - 3600}), ("driving_report", {})):
+        assert not (await _call(dws, type=f"clan_radar/{kind}", member=pid, **extra))["success"], kind
+    r = (await _call(dws, type="clan_radar/members"))["result"]
+    assert r["me"]["other_homes"] is False and TRK.format(pid) in {s["entity_id"] for s in r["clan_states"]}
     # A parent who limited a login's trips doesn't give them back through a clan.
-    fl.data.setdefault("access", {})[dad.id] = {"see": "all", "history": "own", "live": False}
+    fl.data.setdefault("access", {})[dad.id] = {"see": "all", "history": "own", "live": False, "other_homes": True}
     dws = await _ws(hass, hass_ws_client, dad)
     assert not (await _call(dws, type="clan_radar/track", member=pid, start=now - 3600))["success"]
     assert not (await _call(dws, type="clan_radar/driving_report", member=pid))["success"]
@@ -484,3 +492,21 @@ async def test_newest_reading_is_there_before_the_history_is_saved(hass, hass_cl
     assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann", "snap": {"place": "home"},
                                           "points": [{"tst": int(time.time()) - 5, "lat": 41.0, "lon": -82.0, "batt": 64}]}]) == 200
     assert seen_at_write == [64]
+
+
+async def test_a_new_link_says_connecting_until_the_other_home_is_heard(hass, hass_client_no_auth, home):
+    fl, mom, dad, kid, sent = home
+    cid = await fl.clans.async_create(dad, "Cousins", None)
+    client, lid, path = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    link = fl.clans.clans[cid]["links"][lid]
+
+    def waiting():
+        return next(c for c in fl.clans.card_info(dad)["clans"] if c["id"] == cid)["links"][0]["waiting"]
+
+    link["ok_at"] = time.time()   # ours getting through doesn't bring their people here
+    assert waiting() is True
+    link["at"] = time.time() - 3600
+    assert waiting() is False     # never heard: it doesn't say Connecting for ever
+    link["at"] = time.time()
+    assert await _sync(client, path, 1, []) == 200   # their home shares nobody yet, but it's connected
+    assert waiting() is False

@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import Unauthorized
 from homeassistant.setup import async_setup_component
 
+from custom_components.clan_radar import access
 from custom_components.clan_radar.const import DOMAIN, STORAGE_KEY
 
 CLIENT_ID = "https://example.com/app"
@@ -73,7 +74,7 @@ async def test_admin_sees_and_does_everything(hass, hass_ws_client, hass_admin_u
     assert r["success"]
     kid = next(u for u in r["result"]["logins"] if u["name"] == "Kid")
     assert kid["persons"] == ["person.kid"]
-    assert kid["perms"] == {"see": "all", "history": "own", "live": False}
+    assert kid["perms"] == {"see": "all", "history": "own", "live": False, "other_homes": False}
 
 
 async def test_new_login_defaults_to_own_trips_and_no_live(hass, hass_ws_client, family):
@@ -81,7 +82,7 @@ async def test_new_login_defaults_to_own_trips_and_no_live(hass, hass_ws_client,
     ws = await _client(hass, hass_ws_client, kid)
     r = await _call(ws, type="clan_radar/members")
     assert {m["id"] for m in r["result"]["members"]} == {"mom", "dad", "kid"}
-    assert r["result"]["me"] == {"see": "all", "history": "own", "live": False}
+    assert r["result"]["me"] == {"see": "all", "history": "own", "live": False, "other_homes": False}
     assert (await _call(ws, type="clan_radar/track", member="kid", start=0))["success"]
     r = await _call(ws, type="clan_radar/track", member="mom", start=0)
     assert not r["success"] and r["error"]["code"] == "unauthorized"
@@ -104,7 +105,7 @@ async def test_admin_picks_who_a_login_can_see(hass, hass_ws_client, hass_admin_
     assert "dad" not in fl.watch_until
 
     # Saved, so it survives a restart.
-    assert fl.data["access"][kid.id] == {"see": ["person.mom"], "history": "all", "live": True}
+    assert fl.data["access"][kid.id] == {"see": ["person.mom"], "history": "all", "live": True, "other_homes": False}
 
 
 async def test_no_history_blocks_even_their_own(hass, hass_ws_client, hass_admin_user, family):
@@ -143,7 +144,7 @@ async def test_upgrade_keeps_existing_logins_fully_working(hass, hass_ws_client,
     teen = await hass.auth.async_create_user("Teen", group_ids=["system-users"])
     hass_storage[STORAGE_KEY] = {"version": 1, "minor_version": 1, "key": STORAGE_KEY, "data": {"members": {}, "invites": {}}}
     fl = await _setup(hass)
-    assert fl.data["access"][teen.id] == {"see": "all", "history": "all", "live": True}
+    assert fl.data["access"][teen.id] == {"see": "all", "history": "all", "live": True, "other_homes": False}
     _person(hass, "mom")
     ws = await _client(hass, hass_ws_client, teen)
     assert (await _call(ws, type="clan_radar/track", member="mom", start=0))["success"]
@@ -223,7 +224,7 @@ async def test_wall_display_sees_everything_by_default(hass, hass_ws_client, has
     hass.states.async_set("person.tablet", "unknown", {"user_id": tablet.id, "device_trackers": []})
     ws = await _client(hass, hass_ws_client, tablet)
     r = await _call(ws, type="clan_radar/members")
-    assert r["result"]["me"] == {"see": "all", "history": "all", "live": True}
+    assert r["result"]["me"] == {"see": "all", "history": "all", "live": True, "other_homes": False}
     assert (await _call(ws, type="clan_radar/track", member="mom", start=0))["success"]
     assert (await _call(ws, type="clan_radar/watch", member="dad"))["success"]
     r = await _call(ws, type="clan_radar/access/set", user_id=tablet.id, see="all", history="all", live=True)
@@ -269,3 +270,42 @@ async def test_setup_config_has_a_follow_region(hass, family):
     assert follow[0]["lat"] == hass.config.latitude and follow[0]["lon"] == hass.config.longitude
     tsts = [w["tst"] for w in cfg["waypoints"]]
     assert len(tsts) == len(set(tsts))      # OwnTracks keys waypoints by tst
+
+
+async def test_login_linked_only_in_clan_radar_is_a_person_not_a_family_screen(hass, hass_ws_client, family):
+    """Found testing clans: the phone was linked to the person in Clan Radar, but never added to the person's trackers
+    (it can't be, for a person set up in Home Assistant's files). Their login then got everyone's trips."""
+    fl, _kid = family
+    ben = await hass.auth.async_create_user("Ben", group_ids=["system-users"])
+    hass.states.async_set("person.ben", "home", {"user_id": ben.id, "friendly_name": "Ben", "device_trackers": []})
+    assert access.perms_for(fl, ben)["history"] == "all"   # no phone yet: a family screen
+    await fl.async_add_member("Ben", person="person.ben")
+    ws = await _client(hass, hass_ws_client, ben)
+    assert (await _call(ws, type="clan_radar/members"))["result"]["me"] == access.NEW_LOGIN
+    assert (await _call(ws, type="clan_radar/track", member="ben", start=0))["success"]
+    for kind, extra in (("track", {"start": 0}), ("watch", {}), ("driving_report", {})):
+        r = await _call(ws, type=f"clan_radar/{kind}", member="mom", **extra)
+        assert not r["success"] and r["error"]["code"] == "unauthorized", kind
+    # Someone else's link doesn't make a wall display a person.
+    wall = await hass.auth.async_create_user("Wall", group_ids=["system-users"])
+    assert access.perms_for(fl, wall) == access.DISPLAY
+
+
+async def test_other_homes_trips_need_an_admins_tick(hass, hass_ws_client, hass_admin_user, family):
+    fl, kid = family
+    assert access.perms_for(fl, hass_admin_user)["other_homes"] is True
+    fl.data["access"][kid.id] = {"see": "all", "history": "all", "live": True}   # saved before there were other homes
+    assert access.perms_for(fl, kid)["other_homes"] is False
+    fl.data["access"].pop(kid.id)
+    await access.async_grandfather(fl)
+    assert access.perms_for(fl, kid) == {"see": "all", "history": "all", "live": True, "other_homes": False}
+    ws = await _client(hass, hass_ws_client, hass_admin_user)
+
+    async def save(**kw):
+        r = await _call(ws, type="clan_radar/access/set", user_id=kid.id, see="all", live=False, **kw)
+        return r["result"]["perms"]["other_homes"]
+
+    assert await save(history="all", other_homes=True) is True
+    assert await save(history="all") is True                      # a page from before the choice leaves it as it was
+    assert await save(history="own", other_homes=True) is False   # only ever part of everyone's trips
+    assert await save(history="all") is False

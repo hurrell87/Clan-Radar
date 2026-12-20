@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.9.9b2
+> [!NOTE]
+> **Test build, not released.** Fixes from the first full test of clans with two homes.
+
+- **Fixed: a login could see everyone's trips when its phone was linked only in Clan Radar.** If the phone couldn't be added to
+  the person under Settings → People, their login was treated like a wall display, which sees everything. It now starts with
+  its own trips only, like anyone else with a phone. If someone in your family should see everyone's trips and no longer does,
+  tap them, then **Permissions**.
+- **Trips of people from another home are off until an admin allows them**, also for logins that can already see everyone's
+  trips at home. Tap the person, then **Permissions**, and tick **Also trips of people from other homes in their clans**. Where
+  people are still shows to everyone in the clan, and admins in the clan see trips as before.
+- **Fixed: "0 trips · 0.0 mi" showed when trip history is turned off for your login.** It now only says that it's off.
+- **Fixed: an old speed stayed next to "No signal"** in the list and when following someone.
+- Right after joining, the clan says **Connecting to the other home…** until its people arrive, and they show up sooner.
+- After you make or join a clan, **Show clan** takes you straight to it.
+- The map credit at the bottom folds into its ⓘ after a few seconds, so it no longer covers names.
+
 ## 0.9.9b1
 > [!NOTE]
 > **Test build, not released.** For trying clans on one home before they go out to everyone.

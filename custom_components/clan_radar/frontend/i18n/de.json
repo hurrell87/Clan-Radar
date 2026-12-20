@@ -617,11 +617,15 @@
  "Copied. Send it to the person you invite.": "Kopiert. Sende es an die Person, die du einlädst.",
  "Couldn't copy here. Hold on the link to copy it yourself.": "Kopieren hier nicht möglich. Halte den Link gedrückt, um ihn selbst zu kopieren.",
  "Joining…": "Trete bei…",
- "You joined {name}. Pick it above the list to see everyone.": "Du bist {name} beigetreten. Wähle ihn über der Liste aus, um alle zu sehen.",
- "Clan made. Invite people, then pick it above the list.": "Clan erstellt. Lade Personen ein und wähle ihn dann über der Liste aus.",
  "Waiting for their home to share where they are.": "Warte, bis ihr Haushalt teilt, wo sie sind.",
  "{name} is in your clan from another home. Their trips here start from when they joined.": "{name} ist aus einem anderen Haushalt in deinem Clan. Ihre Fahrten hier beginnen ab dem Zeitpunkt des Beitritts.",
  "This is an invite to a clan in Clan Radar. To join, open Clan Radar in your own Home Assistant, tap ⋮ → Clans → Join with a link, and paste this whole link there.": "Dies ist eine Einladung zu einem Clan in Clan Radar. Um beizutreten, öffne Clan Radar in deinem eigenen Home Assistant, tippe auf ⋮ → Clans → Mit Link beitreten und füge diesen gesamten Link dort ein.",
  "This clan invite was already used or has run out. Ask for a new one.": "Diese Clan-Einladung wurde bereits verwendet oder ist abgelaufen. Bitte um eine neue.",
- "Couldn't do that: {err}": "Das konnte nicht ausgeführt werden: {err}"
+ "Couldn't do that: {err}": "Das konnte nicht ausgeführt werden: {err}",
+ "Connecting to the other home… Their people show here in a moment.": "Verbindung zum anderen Haushalt wird hergestellt… Seine Personen erscheinen gleich hier.",
+ "Show clan": "Clan anzeigen",
+ "You joined {name}.": "Du bist {name} beigetreten.",
+ "Clan made. Now invite people.": "Clan erstellt. Lade jetzt Personen ein.",
+ "Also trips of people from other homes in their clans": "Auch Fahrten von Personen aus anderen Haushalten in ihren Clans",
+ "Off until you tick it. They can see where those people are either way.": "Aus, bis du es ankreuzt. Wo diese Personen sind, ist in jedem Fall zu sehen."
 }

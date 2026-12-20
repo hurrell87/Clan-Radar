@@ -617,11 +617,15 @@
  "Copied. Send it to the person you invite.": "Gekopieerd. Stuur het naar de persoon die je uitnodigt.",
  "Couldn't copy here. Hold on the link to copy it yourself.": "Kon hier niet kopiëren. Houd de link ingedrukt om het zelf te kopiëren.",
  "Joining…": "Toetreden…",
- "You joined {name}. Pick it above the list to see everyone.": "Je bent {name} toegetreden. Kies hem boven de lijst om iedereen te zien.",
- "Clan made. Invite people, then pick it above the list.": "Clan aangemaakt. Nodig mensen uit, kies hem dan boven de lijst.",
  "Waiting for their home to share where they are.": "Wacht tot hun huishouden deelt waar ze zijn.",
  "{name} is in your clan from another home. Their trips here start from when they joined.": "{name} zit in je clan uit een ander huishouden. Hun reizen hier beginnen vanaf het moment dat ze toetraden.",
  "This is an invite to a clan in Clan Radar. To join, open Clan Radar in your own Home Assistant, tap ⋮ → Clans → Join with a link, and paste this whole link there.": "Dit is een uitnodiging voor een clan in Clan Radar. Om toe te treden, open je Clan Radar in je eigen Home Assistant, tik je ⋮ → Clans → Toetreden met een link en plak je deze hele link daar.",
  "This clan invite was already used or has run out. Ask for a new one.": "Deze clanuitnodiging is al gebruikt of verlopen. Vraag er een nieuwe om.",
- "Couldn't do that: {err}": "Kon dat niet doen: {err}"
+ "Couldn't do that: {err}": "Kon dat niet doen: {err}",
+ "Connecting to the other home… Their people show here in a moment.": "Verbinden met het andere huishouden… Hun mensen verschijnen hier zo.",
+ "Show clan": "Clan tonen",
+ "You joined {name}.": "Je bent {name} toegetreden.",
+ "Clan made. Now invite people.": "Clan aangemaakt. Nodig nu mensen uit.",
+ "Also trips of people from other homes in their clans": "Ook ritten van mensen uit andere huishoudens in hun clans",
+ "Off until you tick it. They can see where those people are either way.": "Uit totdat je dit aanvinkt. Waar die mensen zijn, is hoe dan ook te zien."
 }

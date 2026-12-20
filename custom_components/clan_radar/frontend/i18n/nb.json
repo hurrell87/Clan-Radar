@@ -617,11 +617,15 @@
  "Copied. Send it to the person you invite.": "Kopiert. Send den til personen du inviterer.",
  "Couldn't copy here. Hold on the link to copy it yourself.": "Fikk ikke kopiert her. Hold fingeren på lenken for å kopiere den selv.",
  "Joining…": "Blir med…",
- "You joined {name}. Pick it above the list to see everyone.": "Du ble med i {name}. Velg den over listen for å se alle.",
- "Clan made. Invite people, then pick it above the list.": "Klanen er laget. Inviter folk, og velg den så over listen.",
  "Waiting for their home to share where they are.": "Venter på at hjemmet deres deler hvor de er.",
  "{name} is in your clan from another home. Their trips here start from when they joined.": "{name} er med i klanen din fra et annet hjem. Turene deres her starter fra da de ble med.",
  "This is an invite to a clan in Clan Radar. To join, open Clan Radar in your own Home Assistant, tap ⋮ → Clans → Join with a link, and paste this whole link there.": "Dette er en invitasjon til en klan i Clan Radar. For å bli med, åpne Clan Radar i din egen Home Assistant, trykk ⋮ → Klaner → Bli med via lenke, og lim inn hele denne lenken der.",
  "This clan invite was already used or has run out. Ask for a new one.": "Denne klaninvitasjonen er allerede brukt eller har gått ut. Be om en ny.",
- "Couldn't do that: {err}": "Fikk ikke gjort det: {err}"
+ "Couldn't do that: {err}": "Fikk ikke gjort det: {err}",
+ "Connecting to the other home… Their people show here in a moment.": "Kobler til det andre hjemmet… Folkene deres vises her om et øyeblikk.",
+ "Show clan": "Vis klan",
+ "You joined {name}.": "Du ble med i {name}.",
+ "Clan made. Now invite people.": "Klanen er laget. Inviter folk nå.",
+ "Also trips of people from other homes in their clans": "Også turer for folk fra andre hjem i klanene deres",
+ "Off until you tick it. They can see where those people are either way.": "Av til du krysser av. De kan se hvor disse folkene er uansett."
 }

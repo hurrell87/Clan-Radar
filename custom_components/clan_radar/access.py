@@ -4,6 +4,8 @@ Admins always see everything. For every other Home Assistant login an admin can 
   - see:     "all", or a list of the people they can see on the map (person.* or a Clan Radar tracker)
   - history: "all" (trips of everyone they can see), "own" (only their own trips) or "none"
   - live:    whether tapping someone turns on live, high-accuracy tracking on that person's phone
+  - other_homes: whether "all" trips also covers people from another home in the login's clans (clans.py).
+             Off until an admin ticks it, also for logins that could already see everyone's trips here.
 
 A login always sees itself. These rules are checked here, in Home Assistant, for every
 Clan Radar request, not just hidden in the card.
@@ -24,9 +26,10 @@ if TYPE_CHECKING:
 HISTORY_CHOICES = ("all", "own", "none")
 
 # Everyone who already had a login when permissions arrived keeps doing what they could before.
-FULL: dict[str, Any] = {"see": "all", "history": "all", "live": True}
+FULL: dict[str, Any] = {"see": "all", "history": "all", "live": True, "other_homes": False}
+ADMIN: dict[str, Any] = {**FULL, "other_homes": True}
 # A person's login added after that starts here until an admin opens Permissions and allows more.
-NEW_LOGIN: dict[str, Any] = {"see": "all", "history": "own", "live": False}
+NEW_LOGIN: dict[str, Any] = {"see": "all", "history": "own", "live": False, "other_homes": False}
 # A login with no phone of its own (a wall display, a kitchen tablet) is a family screen: it sees
 # everything by default, like an admin would, but can't change anything. An admin can still limit it.
 DISPLAY = FULL
@@ -46,6 +49,8 @@ def clean(perms: dict[str, Any] | None) -> dict[str, Any]:
         p["history"] = perms["history"]
     if "live" in perms:
         p["live"] = bool(perms["live"])
+    # Part of "all": it never outlives an admin turning a login's trips down.
+    p["other_homes"] = p["history"] == "all" and bool(perms.get("other_homes"))
     return p
 
 
@@ -59,16 +64,19 @@ async def async_grandfather(fl: ClanRadar) -> None:
 
 
 def has_phone(fl: ClanRadar, user: User) -> bool:
-    """True if this login belongs to a person with at least one tracker (a phone)."""
+    """True if this login belongs to a person with a phone: a tracker on their Home Assistant person, or someone in
+    Clan Radar linked to that person. The link alone counts: the tracker can't always be put on the person (one set up
+    in Home Assistant's files), and without it their login passed for a family screen that sees everyone's trips."""
+    linked = {m.get("person") for m in fl.members.values()}
     for st in fl.hass.states.async_all("person"):
-        if st.attributes.get("user_id") == user.id and st.attributes.get("device_trackers"):
+        if st.attributes.get("user_id") == user.id and (st.attributes.get("device_trackers") or st.entity_id in linked):
             return True
     return False
 
 
 def perms_for(fl: ClanRadar, user: User | None) -> dict[str, Any]:
     if user is None or user.is_admin:
-        return dict(FULL)
+        return dict(ADMIN)
     stored = fl.data.get("access", {}).get(user.id)
     if stored is None:
         return dict(NEW_LOGIN) if has_phone(fl, user) else dict(DISPLAY)

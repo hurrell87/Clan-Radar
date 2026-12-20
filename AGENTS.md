@@ -73,6 +73,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **…and 0.9.8.4 still showed it after a restart.** `db.recent(mid, 900)` is 900 *seconds*, so a restart only brought back the
   last 15 minutes, and the test's readings were all newer than that. *Check:* read what a number means (seconds or points)
   before relying on it, and test a restart with readings hours old, the way a phone parked overnight sends them.
+- **A login whose phone was linked only in Clan Radar passed for a wall display and got everyone's trips (found testing
+  0.9.9b1, also in 0.9.8.5 and older).** The tests always put the tracker on the Home Assistant person too. *Check:* test a permission
+  with every way someone can be set up, and when something new widens what "all" means (clans: other homes), logins that
+  already had "all" don't get it by themselves.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -146,6 +150,12 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-20: 0.9.9b2 on branch beta-clans-do-not-install, from the two-home test report on 0.9.9b1: `has_phone` also counts the Clan Radar
+  link, `other_homes` in `access.py` (off for every non-admin login, also saved ones; only with history "all"), `waiting` on a clan
+  link until the other home is heard (the card asks again every 4 s meanwhile), Show clan, no speed or trip counts where they
+  mean nothing, and the map credit folds by itself. The login fix is needed on main too. Still open: two homes over
+  Nabu Casa, the clanradar.net relay, three homes, a real iPhone.
 
 - 2026-12-20: 0.9.9b1 on local branch `clans` (not pushed, not on GitHub: Jonathan is trying it on his own home first). Clans:
   `clans.py` (who can do what, links between homes, sending every 5 s from a timer) and `clan_wire.py` (ids, invite links, sealed
