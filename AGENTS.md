@@ -155,7 +155,7 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
-- 2026-12-20: 0.9.9b3 on branch BETA (renamed from beta-clans-do-not-install): `async_join` refuses a clan this home is already in (`already_in`)
+- 2026-12-20: 0.9.9b3 on branch BETA-RELEASE (renamed from beta-clans-do-not-install): `async_join` refuses a clan this home is already in (`already_in`)
   and sends a bye on the new link, because the inviting home made it before we learn the clan's id. Clans stay a tree, which
   `_outgoing` (never back to the link a person came from) needs. A forwarded person still gets a new rid at each home (their
   local pid); fine in a tree, but anything that adds another path (a home in two places) brings the copies back. The tester
