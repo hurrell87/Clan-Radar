@@ -347,7 +347,7 @@ async def test_replays_and_strangers_are_ignored(hass, hass_client_no_auth, home
     assert await _sync(client, path, 6, many, more=(fake_us, claims)) == 200
     assert not any(p["name"].startswith("Fake") for p in fl.clans.people.values())
     assert set(fl.clans.clans[cid]["homes"]) == {other.id}
-    assert len(fl.clans.people) == 50
+    assert len(fl.clans.people) == clan_wire.MAX_PEOPLE
 
 
 async def test_leaving_deletes_what_the_other_home_sent(hass, hass_client_no_auth, home):
@@ -728,7 +728,10 @@ async def test_a_home_not_heard_of_goes_quiet_then_goes(hass, hass_client_no_aut
     st = next(s for s in fl.clans.card_info(dad)["clan_states"] if s["attributes"]["member_id"] == pid)
     assert st["attributes"]["fl_unreachable"] and st["attributes"]["fl_home"] == "C"
     await fl.clans._send_one(cid, c, lid_d, c["links"][lid_d])
-    assert cc.id not in {d["home"] for d in sent[-1][1]["homes"]}   # not passed on
+    # Still named, by its version only: a home further away keeps it (marked can't be reached) until FORGET_S, instead of
+    # dropping it and its history half an hour after it went quiet. Its list isn't sent again.
+    named = [d for d in sent[-1][1]["homes"] if d["home"] == cc.id]
+    assert named == [{"home": cc.id, "ver": held["ver"]}]
     held["fresh_at"] = time.time() - FORGET_S - 60
     assert await _sync(client, path_b, 2, []) == 200
     assert cc.id not in c["homes"] and pid not in fl.clans.people
@@ -818,3 +821,71 @@ async def test_a_person_dropped_twice_at_once_is_no_error(hass, hass_client_no_a
     finally:
         fl.db.delete_member = real
     assert cid not in fl.clans.clans and fl.clans.people == {}
+
+
+async def test_a_quiet_home_two_links_away_is_kept_until_it_is_forgotten(hass, hass_client_no_auth, home):
+    """Found reviewing v2: a home that went quiet wasn't passed on, so a home two links away dropped it with its history after
+    30 minutes, not after FORGET_S. Here we're that far home: B names C by version only once C is quiet."""
+    fl, mom, dad, kid, sent = home
+    cid = await fl.clans.async_create(dad, "Cousins", None)
+    client, lid_b, path_b = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    cc = Other("C")
+    first = cc.doc(cid, [{"rid": ANN, "name": "Ann", "snap": {"place": "home", "pin": {"lat": 1, "lon": 2}}}])
+    assert await _sync(client, path_b, 1, [], more=(first,)) == 200
+    pid = person_id(cid, cc.id, ANN)
+    c = fl.clans.clans[cid]
+    c["homes"][cc.id]["fresh_at"] = time.time() - STALE_S - 60
+    assert await _sync(client, path_b, 2, [], more=({"home": cc.id, "ver": first["ver"]},)) == 200
+    assert pid in fl.clans.people and cc.id in c["homes"]           # kept, and the map says they can't be reached
+    st = next(s for s in fl.clans.card_info(dad)["clan_states"] if s["attributes"]["member_id"] == pid)
+    assert st["attributes"]["fl_unreachable"]
+    c["homes"][cc.id]["fresh_at"] = time.time() - FORGET_S - 60
+    assert await _sync(client, path_b, 3, [], more=({"home": cc.id, "ver": first["ver"]},)) == 200
+    assert pid not in fl.clans.people and cc.id not in c["homes"]   # forgotten after FORGET_S
+    assert FORGET_S == 30 * 86400
+
+
+async def test_homes_that_left_dont_take_a_place(hass, hass_client_no_auth, home, monkeypatch):
+    """Homes that left are kept for FORGET_S so an old copy can't bring them back, but a new home can still come in."""
+    from custom_components.clan_radar import clans as clans_mod
+
+    monkeypatch.setattr(clans_mod, "MAX_HOMES", 2)
+    fl, mom, dad, kid, sent = home
+    cid = await fl.clans.async_create(dad, "Cousins", None)
+    client, lid_b, path_b = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    c1, c2 = Other("C1"), Other("C2")
+    gone = c1.doc(cid, [], left=True)
+    assert await _sync(client, path_b, 1, [], more=(gone,)) == 200
+    assert await _sync(client, path_b, 2, [], more=(gone, c2.doc(cid, [{"rid": ANN, "name": "Ann"}]))) == 200
+    homes = fl.clans.clans[cid]["homes"]
+    assert homes[c1.id]["left"] and c2.id in homes   # B, and C2 next to the one that left
+
+
+async def test_a_home_shares_at_most_thirty_people_in_one_clan(hass, home):
+    fl, mom, dad, kid, sent = home
+    cid = await fl.clans.async_create(dad, "Cousins", None)
+    c = fl.clans.clans[cid]
+    for i in range(clan_wire.MAX_PEOPLE - len(c["people"])):
+        c["people"][f"filler{i}"] = {"ok": True}
+    with pytest.raises(Refused) as err:
+        await fl.clans.async_add(mom, cid, "grandpa")
+    assert err.value.code == "too_many_people" and clan_wire.MAX_PEOPLE == 30
+
+
+async def test_an_admin_names_this_home_for_other_homes(hass, hass_ws_client, hass_admin_user, home):
+    fl, mom, dad, kid, sent = home
+    cid = await fl.clans.async_create(dad, "Cousins", None)
+    c = fl.clans.clans[cid]
+    ha_name = hass.config.location_name
+    assert fl.clans.home_label() == clan_wire.clean_name(ha_name)
+    with pytest.raises(Refused):
+        await fl.clans.async_home_name(dad, "Dad's")           # not an admin
+    await fl.clans.async_home_name(mom, "  The Smiths  ")
+    assert fl.clans._my_doc(cid, c)["label"] == "The Smiths"   # the signed list carries it: a new version goes out
+    assert fl.clans.card_info(mom)["home_name"] == "The Smiths" and fl.clans.card_info(dad)["home_name"] is None
+    await fl.clans.async_home_name(mom, "")
+    assert fl.clans._my_doc(cid, c)["label"] == clan_wire.clean_name(ha_name)   # back to Home Assistant's name
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 1, "type": "clan_radar/clans", "action": "home_name", "name": "Grandma's"})
+    r = await ws.receive_json()
+    assert r["success"] and r["result"]["home_name"] == "Grandma's"

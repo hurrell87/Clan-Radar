@@ -164,6 +164,12 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-21: 0.9.9b8 on branch BETA-RELEASE, Jonathan's answers on clans v2: `FORGET_S` 30 days, `MAX_HOMES` 20 (homes that
+  left don't count), `clan_wire.MAX_PEOPLE` 30 and `_room` refuses a 31st (`too_many_people`), `home_label` / `async_home_name`
+  (admin, `clan_radar/clans` action `home_name`). Review fix: quiet homes are still named, version only, in `_send_one`, or a
+  home two links away dropped them after `STALE_S`. The distance chip: "from you" replaces "from home" except on your own
+  entry and for a login with no position (`_mePos`). The phone app's clans will have their own rules: don't copy these.
+
 - 2026-12-20: 0.9.9b7 (branch `distance-to-person`), ported from the tester's old family-map card: "{dist} · {time} from
   you" in the people list. The card's `_ensureAway` and `driveBetween` work like `_ensureDrive` and `driveHome`: the
   viewer's own person to theirs, cached for 2 minutes and on a grid of about 100 m. The own road server goes through the new

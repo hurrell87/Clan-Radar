@@ -629,5 +629,9 @@
  "Clan made. Now invite people.": "Klaani luotu. Kutsu nyt ihmisiä.",
  "Also trips of people from other homes in their clans": "Myös muiden kotien ihmisten matkat heidän klaaneissaan",
  "Off until you tick it. They can see where those people are either way.": "Pois päältä, kunnes valitset sen. He näkevät joka tapauksessa, missä nämä ihmiset ovat.",
- "The other home has a different version of Clan Radar. Update Clan Radar in both homes, then try again.": "Toisessa kodissa on eri versio Clan Radarista. Päivitä Clan Radar molemmissa kodeissa ja yritä uudelleen."
+ "The other home has a different version of Clan Radar. Update Clan Radar in both homes, then try again.": "Toisessa kodissa on eri versio Clan Radarista. Päivitä Clan Radar molemmissa kodeissa ja yritä uudelleen.",
+ "This home in clans": "Tämä koti klaaneissa",
+ "Other homes in your clans see this name next to your people. Leave it empty to use your Home Assistant's name.": "Klaaniesi muut kodit näkevät tämän nimen ihmistesi vieressä. Jätä tyhjäksi, niin käytetään Home Assistantin nimeä.",
+ "Home name saved.": "Kodin nimi tallennettu.",
+ "A clan can have up to 30 people from one home.": "Klaanissa voi olla enintään 30 ihmistä yhdestä kodista."
 }

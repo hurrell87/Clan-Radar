@@ -64,7 +64,7 @@ BACKOFF_MAX_S = 900
 CONNECTING_S = 600  # a new link says "Connecting" this long at most
 FAILING_AFTER_S = 1800
 STALE_S = FAILING_AFTER_S  # a home not heard of this long isn't passed on, and the map says so
-FORGET_S = 7 * 86400       # and after this long it's dropped (a home that left: its last list is kept this long)
+FORGET_S = 30 * 86400      # and after this long it's dropped (a home that left: its last list is kept this long)
 TICK_S = 5
 ACK = "clan_radar"  # in our own replies, so an empty answer from Home Assistant isn't taken for one
 INVITE_PAGE = ("This is an invite to a clan in Clan Radar. To join, open Clan Radar in your own Home Assistant, tap ⋮ → Clans → "
@@ -117,6 +117,31 @@ class Clans:
             h["pub"] = clan_wire.home_pub(h["seed"])
             h["id"] = clan_wire.home_id(h["pub"])
         return h
+
+    @staticmethod
+    def _room(c: dict[str, Any]) -> None:
+        """Other homes take at most clan_wire.MAX_PEOPLE from one home's list: one more would be left out without a word."""
+        if len(c["people"]) >= clan_wire.MAX_PEOPLE:
+            raise Refused("too_many_people")
+
+    def home_label(self) -> str:
+        """The name other homes see for this home: what an admin set in Clans, or Home Assistant's own."""
+        return clan_wire.clean_name(self.fl.data.get("clan_home", {}).get("label")) or clan_wire.clean_name(self.hass.config.location_name) or ""
+
+    async def async_home_name(self, user: User, name: str) -> None:
+        """An admin names this home for the other homes in its clans. Empty goes back to Home Assistant's name."""
+        if not user.is_admin:
+            raise Refused("not_allowed")
+        label = clan_wire.clean_name(name) if name and name.strip() else ""
+        if name and name.strip() and not label:
+            raise Refused("name")
+        h = self.home
+        if label:
+            h["label"] = label
+        else:
+            h.pop("label", None)
+        await self.fl.async_save()
+        self.kick()   # a new list goes out with the new name
 
     def _lock(self, cid: str) -> asyncio.Lock:
         """One per clan: a message on one link and a change from the card can't both change its homes at once."""
@@ -292,6 +317,8 @@ class Clans:
         return {
             "clans": out,
             # Who this login may put in a clan: anyone for an admin, otherwise their own person.
+            "home_name": self.home_label() if admin else None,
+            "home_name_ha": (clan_wire.clean_name(self.hass.config.location_name) or "") if admin else None,
             "clan_pick": [{"id": mid, "name": m["name"]} for mid, m in self.fl.members.items() if admin or mid in own],
             "clan_states": [self._state(pid, p) for pid, p in self.people.items() if self.can_view(user, pid)],
         }
@@ -388,6 +415,7 @@ class Clans:
         if not user.is_admin and not c["people"] and c.get("by") != user.id:
             raise Refused("not_allowed")  # an empty clan someone else started: only they or an admin fill it
         if mid not in c["people"]:
+            self._room(c)
             c["people"][mid] = self._entry(user, mid)
         elif user.is_admin:
             c["people"][mid]["ok"] = True
@@ -672,6 +700,9 @@ class Clans:
                                    "homes": {}}
         async with self._lock(cid):
             if mid not in c["people"]:
+                if len(c["people"]) >= clan_wire.MAX_PEOPLE:
+                    await self._post({"url": their_url, "key": key, "seq_out": 0}, {"t": "bye"}, quiet=True)
+                    raise Refused("too_many_people")
                 c["people"][mid] = self._entry(user, mid)
             lid = secrets.token_hex(8)
             link = {"hook": my_hook, "url": their_url, "key": key, "at": int(time.time()), "by": user.id, "seq_out": 0,
@@ -753,8 +784,8 @@ class Clans:
             held = homes.get(doc["home"])
             if held and doc["ver"] <= held["ver"]:
                 continue   # the same list, or an older one, the long way round
-            if not held and len(homes) >= MAX_HOMES:
-                continue
+            if not held and sum(1 for h in homes.values() if not h.get("left")) >= MAX_HOMES:
+                continue   # homes that left are kept a while so an old copy can't bring them back, but don't take a place
             await self._take_home(cid, c, doc, raw)
             changed = True
         for hid, h in homes.items():
@@ -841,7 +872,7 @@ class Clans:
             last = self.fl.last.get(mid)
             people.append({"rid": self._rid_of(mid), "name": self._name(mid), "kid": self._kid(mid), "snap": self._snap(mid),
                            "last": clan_wire.clean_point(last, now) if isinstance(last, dict) else None})
-        body = {"home": h["id"], "pub": h["pub"], "cid": cid, "label": clan_wire.clean_name(self.hass.config.location_name) or "",
+        body = {"home": h["id"], "pub": h["pub"], "cid": cid, "label": self.home_label(),
                 "left": left, "people": people}
         mine = c.setdefault("me", {})
         digest = hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()
@@ -887,6 +918,11 @@ class Clans:
             docs += [h["doc"] for hid, h in c["homes"].items()
                      if hid != peer and (h.get("left") or (now - h.get("fresh_at", 0) <= STALE_S and self._route(c, hid) != lid))]
             out = [{"home": d["home"], "ver": d["ver"]} if sent_ver.get(d["home"]) == d["ver"] else d for d in docs]
+            # A home not heard of for a while is still named (its version only, never its list again): without that, a home
+            # further away dropped it, and its history, half an hour after it went quiet, not after FORGET_S.
+            quiet = [{"home": hid, "ver": h["ver"]} for hid, h in c["homes"].items()
+                     if hid != peer and not h.get("left") and now - h.get("fresh_at", 0) > STALE_S and self._route(c, hid) != lid]
+            out += quiet
             changed = any("sig" in d for d in out)
             points, sent_to = [], {}
             budget = POINTS_PER_SEND
@@ -906,7 +942,7 @@ class Clans:
                     points.append({"home": hid, "rid": rid, "points": [{k: q[k] for k in clan_wire.POINT_FIELDS} for q in pts]})
                     sent_to[who] = pts[-1]["tst"]
                     changed = True
-            roster = repr(sorted((d["home"], d["ver"]) for d in docs)) + c["name"]
+            roster = repr(sorted((d["home"], d["ver"]) for d in docs + quiet)) + c["name"]
             if not changed and roster == link.get("roster") and now - link.get("ok_at", 0) < HEARTBEAT_S:
                 return
             ok = await self._post(link, {"t": "sync", "v": clan_wire.WIRE, "home": self.home["id"], "name": c["name"],

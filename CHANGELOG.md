@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.9.9b8
+> [!NOTE]
+> **Test build, not released.**
+
+- **"From you" instead of "from home".** In the people list, everyone else now shows how far they are from you, and no
+  longer how far from home as well. Your own entry, and a login with no phone of its own like a wall display, still show
+  **from home**.
+- **A quiet home is forgotten after 30 days**, not 7. A family whose Home Assistant is off or offline for a week, on
+  vacation for example, no longer loses its people's history at the other homes.
+- **Fixed: a home two links away was forgotten after 30 minutes.** When a home went quiet, the homes it was linked to stopped
+  passing it on, so homes further away dropped it and its history right away. Now every home keeps it, shown as out of reach,
+  until the 30 days are up.
+- **Limits:** up to 20 homes in a clan and 30 people from one home. Adding a 31st person says so, instead of other homes
+  quietly leaving them out. Homes that left no longer count toward the 20.
+- **This home's name:** an admin can change the name other homes see for your home, under ⋮ → **Clans** → **This home in
+  clans**.
+
 ## 0.9.9b7
 > [!NOTE]
 > **Test build, not released.**

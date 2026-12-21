@@ -347,7 +347,7 @@ def _history_ok(fl, connection, msg) -> bool:
 
 
 CLAN_ACTIONS = ("create", "rename", "add", "approve", "remove", "remove_remote", "end_link", "delete", "invite",
-                "cancel_invites", "join")
+                "cancel_invites", "join", "home_name")
 _ID = vol.All(str, vol.Length(min=1, max=80))
 
 
@@ -358,7 +358,7 @@ _ID = vol.All(str, vol.Length(min=1, max=80))
     vol.Optional("member"): vol.Any(_ID, None),
     vol.Optional("person"): _ID,
     vol.Optional("link"): vol.All(str, vol.Length(min=1, max=1000)),
-    vol.Optional("name"): vol.All(str, vol.Length(min=1, max=200)),
+    vol.Optional("name"): vol.All(str, vol.Length(min=0, max=200)),
 })
 @websocket_api.async_response
 async def ws_clans(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
@@ -398,6 +398,8 @@ async def ws_clans(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None
             await c.async_cancel_invites(user, need("clan"))
         elif act == "join":
             result = {"clan": await c.async_join(user, need("link"), msg.get("member"))}
+        elif act == "home_name":
+            await c.async_home_name(user, msg.get("name", ""))
     except Refused as err:
         return connection.send_error(msg["id"], err.code, err.code)
     connection.send_result(msg["id"], {"ok": True, **(result or {}), **c.card_info(user)})

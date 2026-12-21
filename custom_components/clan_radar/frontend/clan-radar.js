@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.6  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.7  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.6';
+  const CARD_VER = '2.30.7';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -24,7 +24,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.9.9b7';
+  const NEW_VERSION = '0.9.9b8';
   const NEW_IN = [
     'See how far each person is from you by road, next to their name.',
     'Clans: groups that see each other on the map, also with someone from another home with their own Home Assistant. Open ⋮ → Clans to start one and send an invite link.',
@@ -298,6 +298,7 @@
     not_allowed: "Your login isn't allowed to do that.",
     name: 'Give the clan a name.',
     too_many: "That's the most this home can have.",
+    too_many_people: 'A clan can have up to 30 people from one home.',
     not_found: "That clan or person isn't there any more.",
     missing: 'Fill that in first.',
   };
@@ -1483,6 +1484,7 @@
       if (WEB_PORTAL) return;
       this._clans = r.clans || [];
       this._clanPick = r.clan_pick || [];
+      if ('home_name' in r) { this._homeName = r.home_name; this._homeNameHa = r.home_name_ha; }
       // A home that just joined: look again soon, so its people show up as soon as they arrive.
       clearTimeout(this._clanWait);
       if (this._clans.some((c) => c.links.some((l) => l.waiting))) this._clanWait = setTimeout(() => { if (this.isConnected) { this._flAt = 0; this._flPoll(); } }, 4000);
@@ -4834,6 +4836,9 @@
         <div class="hint">${tr('Got an invite from someone in another home? Paste the whole link here.')}</div>
         <textarea name="clanlink" rows="3" aria-label="${esc(tr('Invite link'))}"></textarea>
         <div class="row clanform">${sel('joinwho', ordered, null)}<button class="btn small" data-act="clan-join" ${busy}>${tr('Join')}</button></div>`
+        + (admin && this._homeName != null ? `<div class="sec" style="margin-top:16px">${tr('This home in clans')}</div>
+        <div class="hint">${tr("Other homes in your clans see this name next to your people. Leave it empty to use your Home Assistant's name.")}</div>
+        <div class="row clanform"><input name="clanhome" maxlength="60" value="${esc(this._homeName)}" placeholder="${esc(this._homeNameHa || '')}" aria-label="${esc(tr('This home in clans'))}"><button class="btn small" data-act="clan-homename" ${busy}>${tr('Save')}</button></div>` : '')
         + (pick.length ? '' : `<div class="hint">${tr("Your login has no phone in Clan Radar, so you can make a clan but can't join one. Ask an admin to add you.")}</div>`);
       return html;
     }
@@ -4875,10 +4880,11 @@
         'clan-invite': () => ({ action: 'invite', clan: d.id }),
         'clan-cancel': () => ({ action: 'cancel_invites', clan: d.id }),
         'clan-rename': () => ({ action: 'rename', clan: d.id, name: val('clanrename') }),
+        'clan-homename': () => ({ action: 'home_name', name: val('clanhome') }),
       }[act];
       if (!msg) return;
       const m = msg();
-      for (const k of ['name', 'link']) if (k in m && !m[k]) { this._clanMsg = tr(k === 'name' ? CLAN_ERR.name : CLAN_ERR.missing); return redraw(); }
+      for (const k of ['name', 'link']) if (k in m && !m[k] && act !== 'clan-homename') { this._clanMsg = tr(k === 'name' ? CLAN_ERR.name : CLAN_ERR.missing); return redraw(); }
       this._clanMsg = act === 'clan-join' ? tr('Joining…') : null;
       this._clanBusy = true; this._confirm = null; redraw();
       try {
@@ -4886,7 +4892,7 @@
         this._setClans(r);
         if (act === 'clan-join' || act === 'clan-new') this._clanNew = r.clan;
         this._clanMsg = act === 'clan-join' ? tr('You joined {name}.', { name: ((r.clans || []).find((c) => c.id === r.clan) || {}).name || '' })
-          : act === 'clan-new' ? tr('Clan made. Now invite people.') : null;
+          : act === 'clan-new' ? tr('Clan made. Now invite people.') : act === 'clan-homename' ? tr('Home name saved.') : null;
         if (act === 'clan-rename') this._clanForm = null;
         if (act === 'clan-delete' && this._clan === d.id) this._clan = null;
       } catch (e) {
@@ -4994,7 +5000,10 @@
         }
         const remote = this._isRemote(id);
         if (remote) chips.unshift(`<span class="chip dim"><ha-icon icon="mdi:home-export-outline"></ha-icon>${tr('Another home')}</span>`);
-        if (!WEB_PORTAL && !(privateMode && !ownRoads) && has && home && !atHome && home.attributes.latitude != null
+        // How far they are from whoever's looking takes the place of "from home", except on their own entry and for a login
+        // that has no place of its own (a wall display): there "from home" stays.
+        const viewer = this._mePos();
+        if (!(viewer && viewer.id !== id) && !WEB_PORTAL && !(privateMode && !ownRoads) && has && home && !atHome && home.attributes.latitude != null
           && (!remote || (tState && tState.attributes.drive_home_miles != null))) {  // their home's drive, never to this one
           // Distance home by road: from Clan Radar when it has it, else worked out here. Never a straight line.
           const fa = tState && tState.attributes;

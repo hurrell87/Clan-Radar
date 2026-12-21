@@ -629,5 +629,9 @@
  "Clan made. Now invite people.": "Klanen er laget. Inviter folk nå.",
  "Also trips of people from other homes in their clans": "Også turer for folk fra andre hjem i klanene deres",
  "Off until you tick it. They can see where those people are either way.": "Av til du krysser av. De kan se hvor disse folkene er uansett.",
- "The other home has a different version of Clan Radar. Update Clan Radar in both homes, then try again.": "Det andre hjemmet har en annen versjon av Clan Radar. Oppdater Clan Radar i begge hjemmene, og prøv igjen."
+ "The other home has a different version of Clan Radar. Update Clan Radar in both homes, then try again.": "Det andre hjemmet har en annen versjon av Clan Radar. Oppdater Clan Radar i begge hjemmene, og prøv igjen.",
+ "This home in clans": "Dette hjemmet i klaner",
+ "Other homes in your clans see this name next to your people. Leave it empty to use your Home Assistant's name.": "Andre hjem i klanene dine ser dette navnet ved folkene dine. La det stå tomt for å bruke navnet fra Home Assistant.",
+ "Home name saved.": "Hjemmets navn er lagret.",
+ "A clan can have up to 30 people from one home.": "En klan kan ha opptil 30 personer fra ett hjem."
 }

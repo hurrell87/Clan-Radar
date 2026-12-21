@@ -629,5 +629,9 @@
  "Clan made. Now invite people.": "Clã criado. Agora convide pessoas.",
  "Also trips of people from other homes in their clans": "Também trajetos de pessoas de outros lares nos seus clãs",
  "Off until you tick it. They can see where those people are either way.": "Desativado até você marcar. A pessoa vê onde elas estão de qualquer forma.",
- "The other home has a different version of Clan Radar. Update Clan Radar in both homes, then try again.": "O outro lar tem outra versão do Clan Radar. Atualize o Clan Radar nos dois lares e tente de novo."
+ "The other home has a different version of Clan Radar. Update Clan Radar in both homes, then try again.": "O outro lar tem outra versão do Clan Radar. Atualize o Clan Radar nos dois lares e tente de novo.",
+ "This home in clans": "Este lar nos clãs",
+ "Other homes in your clans see this name next to your people. Leave it empty to use your Home Assistant's name.": "Os outros lares nos seus clãs veem este nome ao lado das suas pessoas. Deixe vazio para usar o nome do seu Home Assistant.",
+ "Home name saved.": "Nome do lar guardado.",
+ "A clan can have up to 30 people from one home.": "Um clã pode ter até 30 pessoas de um mesmo lar."
 }

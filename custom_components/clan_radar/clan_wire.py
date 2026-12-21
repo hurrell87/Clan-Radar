@@ -29,7 +29,7 @@ from .crypto import decrypt_payload, encrypt_payload, new_key
 
 WIRE = 2                  # what hello, welcome and sync say; a home on another version is told to update
 MAX_BYTES = 262144
-MAX_PEOPLE = 50           # in one home's list
+MAX_PEOPLE = 30           # in one home's list (people from one home in one clan)
 RID_RE = re.compile(r"clan_[a-f0-9]{12}")
 HOME_RE = re.compile(r"[a-f0-9]{32}")
 POINT_FIELDS = ("tst", "lat", "lon", "acc", "vel", "alt", "cog", "batt", "bs", "conn", "trig", "backfilled")

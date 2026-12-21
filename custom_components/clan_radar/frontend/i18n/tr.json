@@ -629,5 +629,9 @@
  "Clan made. Now invite people.": "Klan oluşturuldu. Şimdi kişileri davet et.",
  "Also trips of people from other homes in their clans": "Klanlarındaki başka evlerden kişilerin yolculukları da",
  "Off until you tick it. They can see where those people are either way.": "Sen işaretleyene kadar kapalı. O kişilerin nerede olduğunu her durumda görebilir.",
- "The other home has a different version of Clan Radar. Update Clan Radar in both homes, then try again.": "Diğer evde Clan Radar'ın farklı bir sürümü var. Clan Radar'ı iki evde de güncelle ve tekrar dene."
+ "The other home has a different version of Clan Radar. Update Clan Radar in both homes, then try again.": "Diğer evde Clan Radar'ın farklı bir sürümü var. Clan Radar'ı iki evde de güncelle ve tekrar dene.",
+ "This home in clans": "Klanlarda bu ev",
+ "Other homes in your clans see this name next to your people. Leave it empty to use your Home Assistant's name.": "Klanlarındaki diğer evler bu adı kişilerinin yanında görür. Home Assistant'taki adı kullanmak için boş bırak.",
+ "Home name saved.": "Ev adı kaydedildi.",
+ "A clan can have up to 30 people from one home.": "Bir klanda tek bir evden en fazla 30 kişi olabilir."
 }

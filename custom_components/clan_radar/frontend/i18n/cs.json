@@ -629,5 +629,9 @@
  "Clan made. Now invite people.": "Klan je vytvořený. Teď pozvi lidi.",
  "Also trips of people from other homes in their clans": "Také jízdy lidí z jiných domácností v jejich klanech",
  "Off until you tick it. They can see where those people are either way.": "Vypnuto, dokud to nezaškrtneš. Kde ti lidé jsou, vidí tak jako tak.",
- "The other home has a different version of Clan Radar. Update Clan Radar in both homes, then try again.": "Druhá domácnost má jinou verzi Clan Radar. Aktualizuj Clan Radar v obou domácnostech a zkus to znovu."
+ "The other home has a different version of Clan Radar. Update Clan Radar in both homes, then try again.": "Druhá domácnost má jinou verzi Clan Radar. Aktualizuj Clan Radar v obou domácnostech a zkus to znovu.",
+ "This home in clans": "Tato domácnost v klanech",
+ "Other homes in your clans see this name next to your people. Leave it empty to use your Home Assistant's name.": "Ostatní domácnosti ve tvých klanech vidí tento název u tvých lidí. Nech ho prázdný, aby se použil název z Home Assistantu.",
+ "Home name saved.": "Název domácnosti uložen.",
+ "A clan can have up to 30 people from one home.": "Klan může mít nejvýš 30 lidí z jedné domácnosti."
 }

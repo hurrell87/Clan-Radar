@@ -44,8 +44,24 @@ can't add someone, move someone or hide them.
 
 ## When a home goes quiet
 
-If nothing new comes from a home for 30 minutes, its people stay where they were last seen and show as out of reach.
-After 7 days the home is removed from the clan. When its Home Assistant is back, its people come back by themselves.
+A home's Home Assistant tells the others it's there every few minutes, even when nobody is moving. A home goes quiet when
+that stops: its Home Assistant is off, or its internet is down. Someone sitting still, or a phone without signal, doesn't
+count.
+
+If nothing comes from a home for 30 minutes, its people stay where they were last seen and show as out of reach. After 30
+days the home is removed from the clan, with its people's history. When its Home Assistant is back, its people come back
+by themselves.
+
+## Limits
+
+- Up to 20 homes in one clan, however they're linked.
+- Up to 30 people from one home in one clan.
+- Up to 20 clans per home.
+
+## This home's name
+
+Other homes see your home's name next to your people. It's your Home Assistant's name until an admin changes it: ⋮ →
+**Clans** → **This home in clans**. Leave it empty to go back to Home Assistant's name.
 
 ## Leaving
 
