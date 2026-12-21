@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.9b5
+## 0.9.9b6
 > [!NOTE]
 > **Test build, not released.** Clans version 2: a clan is made of homes, and each home's people are under it.
 
@@ -10,9 +10,18 @@
   move or hide someone from another home. People also see which home someone is from.
 - **A home that isn't heard from for 30 minutes shows as out of reach.** Its people stay where they were last seen.
   After 7 days it's removed. A home that leaves the clan tells the others, and it stays gone.
-- **Fixed: a home that rejoined a clan it was cut off from lost everyone else in it** (0.9.9b4).
 - **Clans from earlier test builds are deleted when you update.** They can't talk to this version. Make the clan again
   and send new invites. A home that hasn't updated gets **The other home has a different version of Clan Radar.**
+
+## 0.9.9b5
+> [!NOTE]
+> **Test build, not released.**
+
+- **Fixed: a home that joined its clan again lost everyone else in it.** In 0.9.9b4, only the person who joined again came
+  back; everyone else from that home in the clan, kids' OKs and open invites were gone. Now the clan stays as it was and
+  gets the new link.
+- **Fixed: All movement went back to the last 3 hours when you tapped Show this time** (also in 0.9.8.7). The dates you pick
+  now stay until you tap it.
 
 ## 0.9.9b4
 > [!NOTE]
