@@ -30,6 +30,7 @@ def test_editor_preserves_card_options():
     editor = source[source.index("  class PeopleMapEditor"):source.index("  if (!customElements.get('people-map-card-editor'))")]
     subprocess.run(["node", "-e", """
 const assert = require('node:assert/strict');
+const tr = (s) => s, loadLang = () => {}, PREF = { lang: 'auto' };
 class HTMLElement {
   attachShadow() { return { append() {} }; }
   dispatchEvent(event) { this.saved = event.detail.config; }
@@ -50,3 +51,19 @@ for (const checked of [true, false]) {
   assert.equal(element._toggle.checked, checked);
 }
 """], check=True)
+
+
+def test_new_texts_are_in_every_language():
+    """The editor and the Phones notice go through the translation files, in all 13 languages."""
+    import json
+    root = Path(__file__).parents[1] / "custom_components/clan_radar/frontend"
+    source = (root / "clan-radar.js").read_text()
+    keys = ["Hide Check in button", "Other settings are in the code editor.", "person deleted in Home Assistant",
+            "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. "
+            "If they have a second entry, remove the one that isn\u2019t used."]
+    for k in keys:
+        assert "tr('" + k.replace("\u2019", "\\u2019") + "')" in source, k
+    for f in (root / "i18n").glob("*.json"):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        for k in keys:
+            assert d.get(k) and d[k] != k, (f.stem, k)

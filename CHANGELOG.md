@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.8.9
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: checking in while parked could name the place next door.** When a parked phone wakes up, its first reading can be
+  rough. The Check in box, a check-in from an automation and corrected addresses now go by where the map shows the person,
+  not that rough reading. Thanks to Neil (neilbrencode).
+- **Hide the Check in button on a card.** Handy for a wall display: in the card editor tick **Hide Check in button**, or set
+  `hide_check_in: true` in the card's code. It only hides the button on that card. Who can check in and who gets told don't
+  change. Thanks to Xento.
+- **Phones says when a Home Assistant person was deleted.** Clan Radar keeps its own list of people, so deleting someone
+  in Home Assistant doesn't take them off the map. Their row in **Phones** now says so: tap **Remove** there to take them
+  off. The [adding family guide](https://github.com/hurrell87/Clan-Radar/blob/main/docs/adding-family.md) explains how the
+  two lists fit together, and why a second entry shows as a friend in OwnTracks.
+
 ## 0.9.8.8
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

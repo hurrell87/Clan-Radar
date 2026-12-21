@@ -570,5 +570,9 @@
  "Happy Holidays from Clan Radar!": "Glædelig jul fra Clan Radar!",
  "Happy New Year from Clan Radar!": "Godt nytår fra Clan Radar!",
  "Happy Valentine's Day from Clan Radar!": "Glædelig valentinsdag fra Clan Radar!",
- "Turn off": "Slå fra"
+ "Turn off": "Slå fra",
+ "Hide Check in button": "Skjul knappen “Tjek ind”",
+ "Other settings are in the code editor.": "Andre indstillinger findes i kodeeditoren.",
+ "person deleted in Home Assistant": "person slettet i Home Assistant",
+ "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Personen blev slettet i Home Assistant, men bliver i Clan Radar, indtil du trykker på Fjern her. Har personen en ekstra post, så fjern den, der ikke bruges."
 }

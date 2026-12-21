@@ -570,5 +570,9 @@
  "Happy Holidays from Clan Radar!": "Trevlig helg önskar Clan Radar!",
  "Happy New Year from Clan Radar!": "Gott nytt år önskar Clan Radar!",
  "Happy Valentine's Day from Clan Radar!": "Glad alla hjärtans dag önskar Clan Radar!",
- "Turn off": "Stäng av"
+ "Turn off": "Stäng av",
+ "Hide Check in button": "Dölj knappen ”Checka in”",
+ "Other settings are in the code editor.": "Övriga inställningar finns i kodredigeraren.",
+ "person deleted in Home Assistant": "personen borttagen i Home Assistant",
+ "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Personen togs bort i Home Assistant men finns kvar i Clan Radar tills du trycker på Ta bort här. Om personen har en andra post, ta bort den som inte används."
 }

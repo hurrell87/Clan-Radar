@@ -896,3 +896,15 @@ async def test_newest_check_in_is_known_after_a_restart_and_forgotten_when_gone(
     assert set(fl.checkin_last) == {"dad", "kid"}
     await fl.async_remove_member("dad")
     assert set(fl.checkin_last) == {"kid"}
+
+
+async def test_a_deleted_person_is_pointed_out_in_phones(hass, family):
+    # Steve: deleting someone's person in Home Assistant leaves them in Clan Radar; the Phones list says so.
+    fl = family.fl
+    hass.config.components.add("person")
+    assert fl.member_info("dad")["person_gone"] is False
+    hass.states.async_remove("person.dad")
+    assert fl.member_info("dad")["person_gone"] is True
+    assert fl.member_info("tess")["person_gone"] is False   # never linked
+    hass.config.components.remove("person")
+    assert fl.member_info("dad")["person_gone"] is False    # people not loaded yet (starting up): not a deletion

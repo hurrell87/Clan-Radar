@@ -58,3 +58,11 @@ To avoid two location sources fighting, turn **off** the Home Assistant app's ow
 Tap **New phone** next to the person. A fresh link and a fresh encryption key are made, and **the old phone is cut off immediately**. Send them the new link.
 
 **Remove** deletes the person, their phone's secret address, their device in Home Assistant and their location history.
+
+## Clan Radar's people and Home Assistant's people
+
+Clan Radar keeps its own list of people. Linking someone to a Home Assistant person (step 2) only lets that person follow their phone; the two lists stay separate.
+
+- **Deleting someone in Home Assistant doesn't remove them from Clan Radar.** To take someone off the map, open **Phones**, tap their name and tap **Remove** (tap again to confirm). If their Home Assistant person was already deleted, the Phones list says so next to their name.
+- **One entry per person.** If someone ended up with two entries (say one that never connected and one that tracks), keep the one that shows **Live** or **Online** and remove the other.
+- **Friends in OwnTracks.** The OwnTracks map shows everyone else in Clan Radar as a friend, so a second entry for yourself shows up there as a friend at your own address. Once you remove it in Clan Radar it stops updating, but OwnTracks may keep showing its last spot: Clan Radar can't make OwnTracks delete a friend.
