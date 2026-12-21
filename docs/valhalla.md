@@ -1,6 +1,6 @@
 # Use your own road server (Valhalla)
 
-Clan Radar draws trips along the roads and works out the drive home with free public road services. They see the trip's
+Clan Radar draws trips along the roads and works out the drive home, and how far someone is from you, with free public road services. They see the trip's
 locations. If you run your own [Valhalla](https://github.com/valhalla/valhalla) server at home, it does this instead and
 those routing requests go to the server you configured, not public road services.
 
@@ -15,7 +15,7 @@ the public lookups, turn on [Private mode](private-mode.md).
   administrators get a push, **Your road server isn't answering**, and
   a yellow note at the top of the map and in **⋮ → Troubleshooting** until it's back. Another push says when it's
   answering again.
-- **Private mode works with it.** You keep trip lines and the drive home.
+- **Private mode works with it.** You keep trip lines, the drive home and how far someone is from you.
 - **It only knows the map you give it.** A trip to another state needs that state's map too.
 - Your phones never talk to it. Home Assistant does, so it works away from home too.
 - Map pictures and street names are separate. For street names, see [your own address server](address-server.md).
