@@ -409,6 +409,31 @@ async def test_people_from_one_home_are_passed_to_the_other(hass, hass_client_no
     assert {d["home"] for d in sent[-1][1]["homes"]} == {fl.clans.home["id"]}
 
 
+async def test_a_home_heard_of_through_a_link_isnt_named_back_on_it(hass, hass_client_no_auth, home):
+    """Found testing three homes on 0.9.9b5: B knew C only through A. When A's link to C ended, B still named C back to A,
+    so A and B kept C alive for each other. A doesn't name a home back on the link it hears of it by, and an old copy of a
+    dropped home's list doesn't bring it back."""
+    fl, mom, dad, kid, sent = home
+    cid = await fl.clans.async_create(dad, "Cousins", None)
+    client, lid_b, path_b = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    _c2, lid_e, _pe = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    d = Other("D")
+    d_list = d.doc(cid, [{"rid": ANN, "name": "Ann"}])
+    assert await _sync(client, path_b, 1, [], more=(d_list,)) == 200
+    c = fl.clans.clans[cid]
+    await fl.clans._send_one(cid, c, lid_b, c["links"][lid_b])
+    assert d.id not in {x["home"] for x in sent[-1][1]["homes"]}          # not back to B
+    await fl.clans._send_one(cid, c, lid_e, c["links"][lid_e])
+    assert d.id in {x["home"] for x in sent[-1][1]["homes"]}              # on to E
+    # B stops naming D: D goes. B's old copy of D's list, come round again, doesn't bring D back; a newer one does.
+    assert await _sync(client, path_b, 2, []) == 200
+    assert d.id not in c["homes"] and not fl.clans.people
+    assert await _sync(client, path_b, 3, [], more=(d_list,)) == 200
+    assert d.id not in c["homes"] and not fl.clans.people
+    assert await _sync(client, path_b, 4, [], more=(d.doc(cid, [{"rid": ANN, "name": "Ann"}]),)) == 200
+    assert [p["name"] for p in fl.clans.people.values()] == ["Ann"]
+
+
 async def test_removing_someone_from_clan_radar_takes_them_out_of_clans(hass, hass_client_no_auth, home):
     fl, mom, dad, kid, sent = home
     cid = await fl.clans.async_create(dad, "Cousins", None)

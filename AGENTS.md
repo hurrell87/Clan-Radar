@@ -172,6 +172,9 @@ of the buttons as they appear in the card.
   - Leaving: the bye carries a signed list with `left: true`, which is kept for `FORGET_S` so older copies can't bring the home back.
   - A person's id is `person_id(clan, home, rid)`, the same whichever way their home's list came. `already_in` is gone.
   - Locks are per clan, and `_end_link` must be called with the lock held.
+  - A home is never named back on the link it's heard of by (`_route`). A home dropped because no link names it is kept in
+    `c["gone"]` with its version, and only a newer list brings it back. Without both, two homes kept a cut-off home alive
+    for each other (found live on three homes).
   - Points aren't signed: a home in between could change history, but not who is in the clan or their newest reading.
   - On the first start, clans from 0.9.9b1 to b4 are deleted (`data["clan_wire"]`). hello and welcome carry `v` and
     `home`. A home on another version gets 426 or `update_needed`.

@@ -488,17 +488,27 @@ class Clans:
     async def _forget(self, cid: str, c: dict[str, Any]) -> None:
         """Drop homes no link lists any more, or not heard of for a week, with their people; say which link each comes by."""
         now = time.time()
-        homes = c["homes"]
+        homes, gone = c["homes"], c.setdefault("gone", {})
         for hid, h in list(homes.items()):
             if now - h.get("fresh_at", 0) > FORGET_S or (not h.get("via") and not h.get("left")):
                 homes.pop(hid)
+                if not h.get("left"):
+                    # A copy of its list may still be going round the other homes: only a newer one brings it back.
+                    gone[hid] = {"ver": h["ver"], "at": now}
+        for hid in [hid for hid, g in gone.items() if now - g["at"] > FORGET_S]:
+            gone.pop(hid)
         live = {hid for hid, h in homes.items() if not h.get("left")}
         await self._drop_people(lambda p: p["clan"] == cid and p.get("home") not in live)
         for p in self.people.values():
             if p["clan"] == cid and p["home"] in homes:
-                via = homes[p["home"]].get("via", [])
-                direct = [lid for lid in via if c["links"].get(lid, {}).get("home") == p["home"]]
-                p["link"] = (direct or via or [None])[0]
+                p["link"] = self._route(c, p["home"])
+
+    @staticmethod
+    def _route(c: dict[str, Any], hid: str) -> str | None:
+        """The link a home's list comes by: straight from that home when we're linked to it, otherwise the first that names it."""
+        via = (c["homes"].get(hid) or {}).get("via", [])
+        direct = [lid for lid in via if c["links"].get(lid, {}).get("home") == hid]
+        return (direct or via or [None])[0]
 
     async def _drop_people(self, which) -> None:
         for pid in [pid for pid, p in self.people.items() if which(p)]:
@@ -726,7 +736,10 @@ class Clans:
             doc = clan_wire.check_home(raw, cid, now)
             if not doc or doc["home"] == me:
                 continue   # not signed by the home it names, or our own list come back round
+            if doc["ver"] <= c.get("gone", {}).get(doc["home"], {}).get("ver", 0):
+                continue   # dropped, and this is an old copy still going round: it doesn't bring the home back
             named.add(doc["home"])
+            c.get("gone", {}).pop(doc["home"], None)
             held = homes.get(doc["home"])
             if held and doc["ver"] <= held["ver"]:
                 continue   # the same list, or an older one, the long way round
@@ -860,8 +873,9 @@ class Clans:
             # Every home's list we hold goes on (not theirs back to them, nor one not heard of for a while), in full only
             # when this link hasn't had that version yet. The other side drops a home nobody names any more.
             docs = [self._my_doc(cid, c)]
+            # Nor one we hear of by this link: named back, each side would keep it alive for the other after it's gone.
             docs += [h["doc"] for hid, h in c["homes"].items()
-                     if hid != peer and (h.get("left") or now - h.get("fresh_at", 0) <= STALE_S)]
+                     if hid != peer and (h.get("left") or (now - h.get("fresh_at", 0) <= STALE_S and self._route(c, hid) != lid))]
             out = [{"home": d["home"], "ver": d["ver"]} if sent_ver.get(d["home"]) == d["ver"] else d for d in docs]
             changed = any("sig" in d for d in out)
             points, sent_to = [], {}
