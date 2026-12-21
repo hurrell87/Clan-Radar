@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.10  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.11  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.10';
+  const CARD_VER = '2.30.11';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -24,7 +24,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.9.9b11';
+  const NEW_VERSION = '0.9.9b12';
   const NEW_IN = [
     'See how far each person is from you by road, next to their name.',
     'Clans: groups that see each other on the map, also with someone from another home with their own Home Assistant. Open ⋮ → Clans to start one and send an invite link.',
@@ -274,6 +274,13 @@
     }
     flCache = { src: states, key: flOwnersKey + flHeldKey, out: out || states };
     return out ? Object.assign(Object.create(Object.getPrototypeOf(h)), h, { states: out }) : h;
+  };
+  // The name another home goes by in clans, or "Another home". A home nobody named goes by Home Assistant's own name,
+  // which is often just "Home": next to someone from another house that reads as if they're at home, so it isn't
+  // shown (#167, Jster42).
+  const homeName = (n) => {
+    const name = String(n || '').trim();
+    return !name || ['home', String(tr('Home')).toLowerCase()].includes(name.toLowerCase()) ? tr('Another home') : name;
   };
   // People from another home in a clan (clans.py). Home Assistant has no entity for them, on purpose: every login
   // can read entities. Clan Radar sends them only to the logins in that clan, shaped like one of its trackers.
@@ -2703,7 +2710,7 @@
     }
     _isRemote(pid) { const s = this._hass && this._hass.states[pid]; return !!(s && s.attributes.fl_remote); }
     // The name their home goes by in clans (an admin can set it there), or "Another home" when it has none.
-    _homeLabel(pid) { const s = this._hass && this._hass.states[pid]; return (s && s.attributes.fl_home) || tr('Another home'); }
+    _homeLabel(pid) { const s = this._hass && this._hass.states[pid]; return homeName(s && s.attributes.fl_home); }
     _canSee(pid) {
       if (this._realAdmin() || this._isOwn(pid) || this._isRemote(pid)) return true;  // Clan Radar only sends a clan's own
       if (!this._me) return !(this._flPresent() && !this._meReady); // hide everyone until we know
@@ -4817,7 +4824,7 @@
         for (const lid of [...new Set(c.remote.map((r) => r.link))]) {
           const here = c.remote.filter((r) => r.link === lid), names = here.map((r) => r.name);
           // One link can bring people from more than one home (homes further on): name each home.
-          const homes = [...new Set(here.map((r) => r.home || tr('Another home')))];
+          const homes = [...new Set(here.map((r) => homeName(r.home)))];
           const lk = c.links.find((l) => l.id === lid);
           html += `<div class="clanrow"><span class="cn">${esc(names.join(', '))}</span>${homes.map((n) => `<span class="chip dim">${esc(n)}</span>`).join('')}`
             + (!lk || !lk.can_remove ? '</div>' : `<button class="lnk" data-act="clan-unlink" data-id="${esc(c.id)}" data-l="${esc(lid)}" ${busy}>${conf('clanul:' + lid, tr('Remove their home'), tr('Tap again: everyone from that home leaves'))}</button></div>`);

@@ -896,8 +896,8 @@ def test_the_card_shows_the_other_homes_name():
     from pathlib import Path
 
     card = (Path(__file__).parents[1] / "custom_components/clan_radar/frontend/clan-radar.js").read_text(encoding="utf-8")
-    assert "(s && s.attributes.fl_home) || tr('Another home')" in card
+    assert "return homeName(s && s.attributes.fl_home);" in card   # "Another home" when empty or just "Home" (b12)
     chip = card[card.index("if (remote) chips.unshift("):][:200]
     assert "this._homeLabel(id)" in chip and "tr('Another home')" not in chip
     row = card[card.index("for (const lid of [...new Set(c.remote.map((r) => r.link))])"):][:700]
-    assert "r.home || tr('Another home')" in row
+    assert "homeName(r.home)" in row
