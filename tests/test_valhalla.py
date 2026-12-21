@@ -189,6 +189,10 @@ async def test_the_card_asks_home_assistant(hass, hass_ws_client, server, public
     assert r["offroad_miles"] == 0 and r["miles"] > 1.8 and r["coordinates"][0] == pytest.approx([-82.2, 41.4], abs=1e-4)
     assert server.asked[-1][1]["costing"] == "pedestrian"
     assert (await ask(type="clan_radar/roads/home", lat=41.5, lon=-82.5))["result"] == pytest.approx({"miles": 10, "minutes": 15})
+    # How far someone is from whoever's looking: any two spots.
+    assert (await ask(type="clan_radar/roads/route", lat=41.5, lon=-82.5, to_lat=41.2, to_lon=-82.1))["result"] == pytest.approx(
+        {"miles": 10, "minutes": 15})
+    assert server.asked[-1][1]["locations"] == [{"lat": 41.5, "lon": -82.5}, {"lat": 41.2, "lon": -82.1}]
     server.mode = "no road"
     assert (await ask(type="clan_radar/roads/match", points=[[42, -82], [42.1, -82]]))["result"] is None
     server.mode = "moved"

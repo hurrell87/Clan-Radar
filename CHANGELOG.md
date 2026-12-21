@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.8.8
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **How far someone is from you.** In the people list, each person now shows the distance and drive time by road from where
+  you are, for example **12 mi · 18 min from you**, in place of how far they are from home. Your own entry, and a login with
+  no phone of its own like a wall display, still show **from home**. It uses the public route server, like the drive home
+  does. If your family has its own road server, it uses only that one. In private mode without your own road server, it
+  isn't shown. Nothing shows for someone less than 150 m away. Thanks to Jster42.
+
 ## 0.9.8.7
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

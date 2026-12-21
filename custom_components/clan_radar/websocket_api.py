@@ -28,7 +28,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     for cmd in (
         ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
         ws_access_list, ws_access_set, ws_hidden_set, ws_color_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
-        ws_settings_set, ws_places_set, ws_address_set, ws_geocode, ws_roads_match, ws_roads_home,
+        ws_settings_set, ws_places_set, ws_address_set, ws_geocode, ws_roads_match, ws_roads_home, ws_roads_route,
         ws_home_set, ws_travel_set, ws_travel_end, ws_checkin, ws_checkins, ws_checkin_subs,
     ):
         websocket_api.async_register_command(hass, cmd)
@@ -299,6 +299,27 @@ async def ws_roads_home(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     end = (home.attributes["latitude"], home.attributes["longitude"])
     try:
         got = await valhalla.drive(hass, fl.valhalla_urls, (msg["lat"], msg["lon"]), end)
+    except valhalla.ValhallaDown:
+        fl.note_down("roads")
+        return connection.send_error(msg["id"], "roads", "The road server couldn't be reached")
+    fl.note_up("roads")
+    connection.send_result(msg["id"], got)
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "clan_radar/roads/route",
+    vol.Required("lat"): _LAT, vol.Required("lon"): _LON, vol.Required("to_lat"): _LAT, vol.Required("to_lon"): _LON,
+})
+@websocket_api.async_response
+async def ws_roads_route(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """The drive from one spot to another: how far someone is from whoever's looking. Own road server only."""
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    if not fl.valhalla_urls:
+        return connection.send_error(msg["id"], "not_set", "No road server is set")
+    try:
+        got = await valhalla.drive(hass, fl.valhalla_urls, (msg["lat"], msg["lon"]), (msg["to_lat"], msg["to_lon"]))
     except valhalla.ValhallaDown:
         fl.note_down("roads")
         return connection.send_error(msg["id"], "roads", "The road server couldn't be reached")

@@ -328,6 +328,7 @@
  "time": "süre",
  "top {unit}": "en yüksek {unit}",
  "{dist} · {time} from home": "evden {dist} · {time}",
+ "{dist} · {time} from you": "senden {dist} · {time}",
  "{name} is back on OwnTracks.": "{name} yeniden OwnTracks'te.",
  "{name} is back on the map.": "{name} yeniden haritada.",
  "{name} is hidden from the map for everyone. Admins can show them again at the bottom of the People list.": "{name} herkes için haritadan gizlendi. Yöneticiler onu Kişiler listesinin en altından yeniden gösterebilir.",
