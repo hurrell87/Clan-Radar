@@ -48,7 +48,8 @@ def _fixes_for(fl, user, see) -> list[dict[str, Any]]:
     fixes = fl.data.get("address_fixes", [])
     if (user and user.is_admin) or see == "all":
         return fixes
-    here = [p for mid, p in fl.last.items() if mid in fl.members and access.can_see(fl, user, mid)]
+    # Next to where they're shown (#153), as the card looks addresses up there.
+    here = [p for mid in fl.last if mid in fl.members and access.can_see(fl, user, mid) and (p := fl.pin(mid))]
     return [f for f in fixes if any(spots.nearest([f], p["lat"], p["lon"], spots.NEAR_M) for p in here)]
 
 
