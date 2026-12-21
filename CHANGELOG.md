@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.9b11
+> [!NOTE]
+> **Test build, not released.**
+
+- **Fixed: everyone was told to update Clan Radar, also kids and wall displays.** Only an admin can install an update, so
+  now only admins see "Version … is available" in ⋮ → What's new, the Update mark next to it, and the note in
+  ⋮ → Troubleshooting. Everyone else still sees what's new.
+
 ## 0.9.9b10
 > [!NOTE]
 > **Test build, not released.**

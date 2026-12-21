@@ -170,6 +170,10 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-21: 0.9.9b11 on branch update-admins-only: `_update_info` returns `{}` for anyone but an admin (`_isAdmin`), so
+ the What's new version line, the menu's Update mark and the Troubleshooting note are admin-only like the top banner.
+ `{}` and not `{hidden: true}`: that would remove What's new from the menu.
+
 - 2026-12-21: 0.9.9b10 on branch BETA-RELEASE: `_zoneOf` matches people from another home (`fl_remote`) only by
   coordinates to this home's zones, never by their state name, so their Home no longer shows this home's address.
 

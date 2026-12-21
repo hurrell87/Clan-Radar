@@ -39,7 +39,7 @@ def test_release_metadata_is_consistent():
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs node")
 def test_old_title_and_renamed_update_entities():
-    js = "const tr = s => s; class Card {\n" + _method("_title() {") + _method("_update_info() {") + """}
+    js = "const tr = s => s; class Card {\n_isAdmin() { return true; }\n" + _method("_title() {") + _method("_update_info() {") + """}
 const c = new Card();
 const titles = [undefined, 'Family Locator', 'Clan Radar', 'ClanRadar', 'Our family'].map(title => {
   c._config = {title}; return c._title();
