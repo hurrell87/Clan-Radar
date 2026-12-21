@@ -77,6 +77,11 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   through another home, making a loop. People passed around it got a new id at each home, so no home knew them as the same
   person, not even its own. *Check:* clans are tested with three homes, in a chain and with every pair trying to link, and each
   home holds exactly one entry per real person, also after someone leaves. A home joins a clan once (`already_in`).
+- **0.9.9b3's `already_in` also refused a home whose only link had ended, so it could never join again (found by a tester).**
+  It keeps the clan with no links. *Check:* when adding a refusal, test every way to reach that state: joined twice, cut off, a
+  link ended, after a restart.
+- **Deleting a clan failed with a `KeyError` when a sync dropped the same person mid-delete (0.9.9b1 to b3, found by a tester).**
+  *Check:* code that awaits inside a loop over stored ids uses `pop(key, None)`, and a test runs another change during the await.
 - **A login whose phone was linked only in Clan Radar passed for a wall display and got everyone's trips (found testing
   0.9.9b1, also in 0.9.8.5 and older).** The tests always put the tracker on the Home Assistant person too. *Check:* test a permission
   with every way someone can be set up, and when something new widens what "all" means (clans: other homes), logins that
@@ -154,6 +159,10 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-20: 0.9.9b4 on branch BETA-RELEASE: `already_in` only while the clan here still has links, and `_drop_people` uses
+  `pop(pid, None)`. The tester's v2 design (homes as the top level, signed home lists) is in pull request #157,
+  `docs/design/clans-homes.md`, with open questions for Jonathan. Clans stay test builds until he decides.
 
 - 2026-12-20: 0.9.9b3 on branch BETA-RELEASE (renamed from beta-clans-do-not-install): `async_join` refuses a clan this home is already in (`already_in`)
   and sends a bye on the new link, because the inviting home made it before we learn the clan's id. Clans stay a tree, which

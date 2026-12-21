@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.9b4
+> [!NOTE]
+> **Test build, not released.**
+
+- **Fixed: a home whose only link to a clan ended couldn't join it again.** It was told it was already in the clan. Now it can
+  join with a new invite. A home that's still linked is refused, as in 0.9.9b3.
+- **Fixed: deleting a clan could fail with an unknown error** when the other home sent an update at the same moment. Delete
+  works the first time now.
+
 ## 0.9.9b3
 > [!NOTE]
 > **Test build, not released.**

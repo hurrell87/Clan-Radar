@@ -430,8 +430,9 @@ class Clans:
 
     async def _drop_people(self, which) -> None:
         for pid in [pid for pid, p in self.people.items() if which(p)]:
-            self.people.pop(pid)
-            await self.hass.async_add_executor_job(self.fl.db.delete_member, pid)
+            # While the last delete was waiting, a sync or a delete of the clan may have dropped this one already.
+            if self.people.pop(pid, None) is not None:
+                await self.hass.async_add_executor_job(self.fl.db.delete_member, pid)
 
     # ---------- inviting another home ----------
     def _can_invite(self, user: User | None, c: dict[str, Any]) -> bool:
@@ -556,8 +557,8 @@ class Clans:
         if welcome.get("t") != "welcome" or not isinstance(cid, str) or not (len(cid) == 16 and cid.isalnum()) \
                 or not name or not isinstance(their_url, str) or not their_url.startswith(("https://", "http://")):
             raise Refused("unreachable")
-        if cid in self.clans:
-            # Already in this clan through another home. A second link would make a loop: everyone passed around it
+        if cid in self.clans and self.clans[cid]["links"]:
+            # Already in this clan through another home. (A home whose last link ended is cut off: it may join again.) A second link would make a loop: everyone passed around it
             # comes back as a new copy, again and again, and nobody who leaves is ever gone. Clans stay a tree.
             # Their home has made the link already: tell it to drop it.
             await self._post({"url": their_url, "key": key, "seq_out": 0}, {"t": "bye"}, quiet=True)

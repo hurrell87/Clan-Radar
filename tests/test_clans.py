@@ -527,3 +527,41 @@ async def test_a_home_already_in_the_clan_cant_join_it_again(hass, hass_client_n
     assert err.value.code == "already_in"
     assert list(fl.clans.clans[cid]["links"]) == [lid]           # nothing added here
     assert [(u, m["t"]) for u, m in sent if u == their] == [("https://home-c.example/api/webhook/" + "d" * 48, "bye")]  # theirs ends too
+
+
+async def test_a_home_cut_off_from_its_clan_can_join_it_again(hass, hass_client_no_auth, home, aioclient_mock):
+    """Found testing 0.9.9b3: a home whose only link ended keeps the clan with no links, and was refused as already in it."""
+    fl, mom, dad, kid, sent = home
+    cid = await fl.clans.async_create(dad, "Cousins", None)
+    client, lid, _path = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    await fl.clans.async_end_link(None, cid, lid)
+    assert fl.clans.clans[cid]["links"] == {} and "dad" in fl.clans.clans[cid]["people"]
+    other = "https://home-c.example/api/webhook/" + "c" * 48
+    their = "https://home-c.example/api/webhook/" + "d" * 48
+    aioclient_mock.post(other, json={"d": clan_wire.seal(KEY, {"t": "welcome", "cid": cid, "name": "Cousins", "url": their})})
+    assert await fl.clans.async_join(dad, other + "#k=" + KEY, None) == cid
+    (new,) = fl.clans.clans[cid]["links"].values()
+    assert new["url"] == their and "dad" in fl.clans.clans[cid]["people"]
+    assert not [m for u, m in sent if u == their and m["t"] == "bye"]
+
+
+async def test_a_person_dropped_twice_at_once_is_no_error(hass, hass_client_no_auth, home):
+    """Found testing 0.9.9b2: deleting a clan while a sync dropped the same person failed with a KeyError."""
+    fl, mom, dad, kid, sent = home
+    cid = await fl.clans.async_create(dad, "Cousins", None)
+    client, lid, path = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    bob = "clan_" + "b2" * 6
+    people = [{"rid": r, "name": n, "kid": False} for r, n in ((ANN, "Ann"), (bob, "Bob"))]
+    assert await _sync(client, path, 1, people) == 200
+    assert len(fl.clans.people) == 2
+    real = fl.db.delete_member
+    def meanwhile(pid):   # while the first delete waits, a sync drops everyone too
+        for other in list(fl.clans.people):
+            fl.clans.people.pop(other, None)
+        return real(pid)
+    fl.db.delete_member = meanwhile
+    try:
+        await fl.clans.async_delete(dad, cid)
+    finally:
+        fl.db.delete_member = real
+    assert cid not in fl.clans.clans and fl.clans.people == {}
