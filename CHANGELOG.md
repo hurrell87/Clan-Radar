@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.8.7
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: All movement went back to the last 3 hours when you tapped Show this time.** The From and To dates you picked were
+  replaced every few seconds as locations came in, so the map showed the last 3 hours instead. The dates you pick now stay
+  until you tap **Show this time**, go back, or open someone else.
+
 ## 0.9.8.6
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

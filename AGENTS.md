@@ -26,6 +26,9 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 Mistakes that reached people, and the check that would have caught each one. When Jonathan corrects something, or an issue
 turns out to be our bug, add a line here in the same pull request, with a test that fails without the fix.
 
+- **All movement's From and To went back to the last 3 hours before Show this time (0.9.8.6 and older, found by a tester).** The
+  picked dates lived only in the box, and the side panel redraws on blur and on every location update. *Check:* for any box in
+  the side panel, pick a value, leave the box, wait through a few location updates, then press its button, on phone and computer.
 - **Icons vanished all over Home Assistant (0.9.2 to 0.9.7, #138, #143).** Our old name was added to Home Assistant's list of
   running integrations. *Check:* anything that touches Home Assistant itself, and not just Clan Radar, gets tested from the
   outside: after a restart, default icons and translations load and the log has no new errors or warnings.
@@ -151,6 +154,10 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-20: 0.9.8.7 on branch range-dates, from main: the All movement From/To values go into `_rgDraft` on input and change,
+  and the panel and Show this time use them, because `_renderSide` redraws on blur and on every location update. Card only.
+  Also on BETA-RELEASE in 0.9.9b5.
 
 - 2026-12-20: 0.9.8.6 on branch parked-stop, from main: `PARKED_S` in movement.py (5 minutes within `PARK_RADIUS_M` of where
   the car came to rest ends a drive; a parked end relabels the whole stay as stop) and `_afoot` (at rest stays at rest until
