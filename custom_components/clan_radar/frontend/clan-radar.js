@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.5  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.6  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.5';
+  const CARD_VER = '2.30.6';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -24,8 +24,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.9.9b6';
+  const NEW_VERSION = '0.9.9b7';
   const NEW_IN = [
+    'See how far each person is from you by road, next to their name.',
     'Clans: groups that see each other on the map, also with someone from another home with their own Home Assistant. Open ⋮ → Clans to start one and send an invite link.',
     "New Year's headbands with the year on December 31 and January 1, and hearts with Cupid's arrow on Valentine's Day. Turn holidays off in Settings.",
     'Check in: tell the family where you are. Turn on Get check-ins in Settings to hear about theirs.',
@@ -870,6 +871,25 @@
     }
     if (privateMode) throw new Error('private mode');
     const url = SNAP_URL.car.replace('/match/', '/route/') + lon.toFixed(5) + ',' + lat.toFixed(5) + ';' + hLon.toFixed(5) + ',' + hLat.toFixed(5) + '?overview=false';
+    const res = await snapQueued(() => fetch(url).then((r) => r.json()));
+    if (res.code !== 'Ok' || !res.routes || !res.routes.length) throw new Error('no route');
+    return { mi: res.routes[0].distance / 1609.34, min: res.routes[0].duration / 60 };
+  }
+
+  // The drive from whoever's looking to someone: with the family's own road server when there is one; in private mode
+  // only with it.
+  async function driveBetween(lat, lon, toLat, toLon) {
+    if (WEB_PORTAL) throw new Error('browser road lookup disabled');
+    await geoReady;
+    if (ownRoads) {
+      const got = await geoWS({ type: 'clan_radar/roads/route', lat, lon, to_lat: toLat, to_lon: toLon });
+      if (!ownRoads) throw new Error('no route');
+      noteUp('roads');
+      if (!got) throw new Error('no route');
+      return { mi: got.miles, min: got.minutes };
+    }
+    if (privateMode) throw new Error('private mode');
+    const url = SNAP_URL.car.replace('/match/', '/route/') + lon.toFixed(5) + ',' + lat.toFixed(5) + ';' + toLon.toFixed(5) + ',' + toLat.toFixed(5) + '?overview=false';
     const res = await snapQueued(() => fetch(url).then((r) => r.json()));
     if (res.code !== 'Ok' || !res.routes || !res.routes.length) throw new Error('no route');
     return { mi: res.routes[0].distance / 1609.34, min: res.routes[0].duration / 60 };
@@ -3163,6 +3183,39 @@
         .finally(() => { rec.loading = false; rec.at = Date.now(); this._sig = ''; this._update(); });
     }
 
+    // Where whoever's looking is: their own person, when it has a location.
+    _mePos() {
+      const h = this._hass, uid = h.user && h.user.id;
+      if (!uid) return null;
+      for (const [id, s] of Object.entries(h.states)) {
+        if (id.startsWith('person.') && s.attributes.user_id === uid && s.attributes.latitude != null) {
+          return { id, lat: +s.attributes.latitude, lon: +s.attributes.longitude };
+        }
+      }
+      return null;
+    }
+
+    // How far someone is from whoever's looking, by road. Nothing for themselves, or under 150 m apart. Worked out again
+    // when either has moved about 100 m, and at most every 2 minutes.
+    _ensureAway(pid) {
+      if (WEB_PORTAL || (privateMode && !ownRoads) || this._lite()) return;
+      const me = this._mePos(), a = this._hass.states[pid].attributes;
+      this._away = this._away || {};
+      if (!me || me.id === pid || a.latitude == null || miles(me.lat, me.lon, +a.latitude, +a.longitude) < 0.093) {
+        delete this._away[pid];
+        return;
+      }
+      const key = me.lat.toFixed(3) + ',' + me.lon.toFixed(3) + '>' + (+a.latitude).toFixed(3) + ',' + (+a.longitude).toFixed(3);
+      const cur = this._away[pid];
+      if (cur && (cur.loading || (cur.key === key && cur.ok) || Date.now() - cur.at < 120000)) return;
+      const rec = { key, loading: true, at: Date.now(), mi: cur ? cur.mi : null, min: cur ? cur.min : null };
+      this._away[pid] = rec;
+      driveBetween(me.lat, me.lon, +a.latitude, +a.longitude)
+        .then((r) => { rec.mi = r.mi; rec.min = r.min; rec.ok = true; })
+        .catch(() => {})
+        .finally(() => { rec.loading = false; rec.at = Date.now(); this._sig = ''; this._update(); });
+    }
+
     _snapTrips(rec) {
       for (const t of rec.trips) {
         snapTrip(t).then((s) => {
@@ -3350,7 +3403,7 @@
       if (this._panel === 'trips' && this._person && this._canHist(this._person)) this._ensureCheckins(this._person, false);
       this._root.querySelectorAll('.modes button').forEach((b) => b.classList.toggle('on', b.dataset.m === this._mode));
       for (const p of persons) if (this._canHist(p)) this._ensureHist(p, false);
-      for (const p of persons) this._ensureDrive(p);
+      for (const p of persons) { this._ensureDrive(p); this._ensureAway(p); }
       this._root.querySelector('.wrap').classList.toggle('holiday', this._holiday() === 'xmas');  // whichever map is showing
       this._applyFull();  // also once their settings have loaded
       if (this._mapFailed) this._basicMap();
@@ -4949,6 +5002,8 @@
           if (dr && dr.mi != null) chips.push(`<span class="chip"><ha-icon icon="mdi:car"></ha-icon>${tr('{dist} · {time} from home', { dist: dist(dr.mi), time: fmtDur(dr.min * 60000) })}</span>`);
           else chips.push(`<span class="chip dim"><ha-icon icon="mdi:car"></ha-icon>${tr('Working out the drive home…')}</span>`);
         }
+        const away = has && this._away && this._away[id];
+        if (away && away.mi != null) chips.push(`<span class="chip"><ha-icon icon="mdi:map-marker-distance"></ha-icon>${tr('{dist} · {time} from you', { dist: dist(away.mi), time: fmtDur(away.min * 60000) })}</span>`);
         const batE = this._devEnt(trk, '_battery_level');
         const bat = batE ? h.states[batE] : null;
         const bRaw = bat ? parseFloat(bat.state) : tState && tState.attributes.battery_level != null ? +tState.attributes.battery_level : NaN;

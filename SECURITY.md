@@ -120,7 +120,7 @@ asked for:
 | Satellite and street map tiles | Esri, OpenFreeMap | The map area being viewed |
 | Street addresses and place names | Overture Maps and OpenFreeMap | Which neighbourhood (1-2 km across) Home Assistant downloads, once. Never a spot. The house is found at home |
 | Typing an address to add a place | OpenStreetMap Nominatim | What you typed |
-| Trip lines that follow the roads, and the drive time home | OSRM (project-osrm.org, routing.openstreetmap.de) | The trip's points / the start and home coordinates |
+| Trip lines that follow the roads, the drive time home, and how far someone is from you | OSRM (project-osrm.org, routing.openstreetmap.de) | The trip's points / the start and home coordinates / your coordinates and theirs |
 | "Are you OK?" and alert notifications | The Home Assistant app's push service (Google Firebase on Android, Apple on iPhone) | The notification text |
 
 You can use your own Nominatim or Photon server for street addresses, with no fallback to the public one: see

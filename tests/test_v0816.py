@@ -341,6 +341,25 @@ const pts = [{ t: 1e6, lat: 41, lon: -82 }, { t: 2e6, lat: 41.1, lon: -82.1 }];
 
 
 @needs_node
+@pytest.mark.parametrize(("own", "private", "want_ws", "want_hosts"), [
+    (False, False, [], ["router.project-osrm.org"]),          # the default public route server
+    (True, False, ["clan_radar/roads/route"], []),            # the family's own road server, never a public one
+    (True, True, ["clan_radar/roads/route"], []),
+    (False, True, [], []),                                    # private mode with no own server: not worked out at all
+])
+def test_how_far_someone_is_from_you_asks_the_right_server(own, private, want_ws, want_hosts):
+    out = _run_card("""
+setGeo(true, OWN, PRIVATE, async (m) => { ws.push(m.type); return { miles: 12, minutes: 18 }; });
+(async () => {
+  const got = await driveBetween(41.1, -82.1, 41.3, -82.4).catch(() => null);
+  console.log(JSON.stringify({ asked, ws, got }));
+})();
+""".replace("OWN", json.dumps(own)).replace("PRIVATE", json.dumps(private)))
+    assert out["ws"] == want_ws and out["asked"] == want_hosts
+    assert out["got"] == ({"mi": 12, "min": 18} if own else None)
+
+
+@needs_node
 @pytest.mark.parametrize("err", ["geocoder_down", "geocoder"])
 @pytest.mark.parametrize("said", [[], ["geocoder"]])
 def test_the_card_and_the_address_server(err, said):

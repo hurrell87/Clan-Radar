@@ -41,6 +41,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 | 📍 **Live family map** | Everyone on one map (street, satellite or 3D) with their place, speed and phone battery. Each pin shows their status, like "Driving · 45 mph" or "School · 20 min". |
 | 🚗 **Driving and walking** | Shows "Driving" or "Walking" while someone is moving, then the place name when they arrive. Stop-and-go traffic stays "Driving" instead of flipping to Walking and Stopped. |
 | 🛣️ **Real drive time home** | Distance and time home **by road**, never a straight line. |
+| 📏 **How far from you** | Next to each name: how far they are from you and how long the drive is, by road. |
 | 🧭 **Trips** | Every trip is logged with start, end, miles, time, average and top speed. Trip lines follow the real roads. |
 | 🌲 **Off-road aware** | Leave the road on an ATV or a trail and the line follows exactly where you went instead of jumping to the nearest road. |
 | 📶 **No-signal gaps filled in** | The phone saves its path while it has no signal and sends it later. The map draws that stretch as a dotted line. |
@@ -83,7 +84,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 - **No router ports to open.** Phones reach your home over HTTPS through Home Assistant Cloud or a Cloudflare Tunnel.
 - **No ads, no tracking and nothing sold.** The code is open for anyone to check.
 
-- **What does leave your home:** to draw trips along roads and estimate drive times, the map asks a free public service (OSRM) about coordinates, and the map tiles come from Esri and OpenFreeMap. Addresses are looked up at home: your Home Assistant downloads a neighbourhood map once and finds the house itself, so no service is told where anyone is to get an address. They see the coordinates asked about, never names. **[Private mode](docs/private-mode.md)** stops the address, road and drive time lookups. Notifications go through Apple's or Google's push service, like any app notification.
+- **What does leave your home:** to draw trips along roads and estimate drive times (home, and from you to someone), the map asks a free public service (OSRM) about coordinates, and the map tiles come from Esri and OpenFreeMap. Addresses are looked up at home: your Home Assistant downloads a neighbourhood map once and finds the house itself, so no service is told where anyone is to get an address. They see the coordinates asked about, never names. **[Private mode](docs/private-mode.md)** stops the address, road and drive time lookups. Notifications go through Apple's or Google's push service, like any app notification.
 
 The full details, including which service sees what, are in **[SECURITY.md](SECURITY.md)**.
 
