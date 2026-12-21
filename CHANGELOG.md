@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.9b5
+> [!NOTE]
+> **Test build, not released.** Clans version 2: a clan is made of homes, and each home's people are under it.
+
+- **Homes can link to a clan any way they like now**, including a triangle where every home links to every other. Each
+  person shows up once. Before, a home could join a clan through only one other home.
+- **Each home signs its own list of people.** Another home passes that list on but can't change it, so no home can add,
+  move or hide someone from another home. People also see which home someone is from.
+- **A home that isn't heard from for 30 minutes shows as out of reach.** Its people stay where they were last seen.
+  After 7 days it's removed. A home that leaves the clan tells the others, and it stays gone.
+- **Fixed: a home that rejoined a clan it was cut off from lost everyone else in it** (0.9.9b4).
+- **Clans from earlier test builds are deleted when you update.** They can't talk to this version. Make the clan again
+  and send new invites. A home that hasn't updated gets **The other home has a different version of Clan Radar.**
+
 ## 0.9.9b4
 > [!NOTE]
 > **Test build, not released.**

@@ -3,10 +3,17 @@
 A clan can hold people from different homes. Each home sends the other the people it shares and their
 locations as encrypted JSON to a webhook. This file makes the ids and links, seals and opens the messages,
 and cleans everything that comes in: nothing from another home is trusted as it arrives.
+
+Version 2: a clan is made of homes, and each home's people are nested under it. A home has its own signing key; its id
+is the key's fingerprint. It signs its own list of people (with where they are now) and numbers it with a version only it
+raises. Other homes pass that list on unchanged, so a home in the middle can't add, move or hide anyone, and an older copy
+never replaces a newer one.
 """
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import math
 import re
@@ -15,10 +22,16 @@ import time
 import unicodedata
 from urllib.parse import urlsplit
 
+from nacl.exceptions import BadSignatureError
+from nacl.signing import SigningKey, VerifyKey
+
 from .crypto import decrypt_payload, encrypt_payload, new_key
 
+WIRE = 2                  # what hello, welcome and sync say; a home on another version is told to update
 MAX_BYTES = 262144
+MAX_PEOPLE = 50           # in one home's list
 RID_RE = re.compile(r"clan_[a-f0-9]{12}")
+HOME_RE = re.compile(r"[a-f0-9]{32}")
 POINT_FIELDS = ("tst", "lat", "lon", "acc", "vel", "alt", "cog", "batt", "bs", "conn", "trig", "backfilled")
 STATUSES = {"waiting_for_phone", "live", "online", "stationary", "no_signal", "phone_dead", "location_off"}
 MOTIONS = {"drive", "drive_stopped", "walk", "stop"}
@@ -157,3 +170,57 @@ def clean_snap(d: object) -> dict:
         "drive_home_minutes": int(round(float(dhn))) if _num(dhn) and 0 <= dhn <= 10000 else None,
         "pin": out_pin,
     }
+
+
+# ---------- homes (version 2) ----------
+def new_home_key() -> str:
+    """A home's signing key, made once and kept with Clan Radar's data (hex seed)."""
+    return SigningKey.generate().encode().hex()
+
+
+def home_pub(seed: str) -> str:
+    return base64.b64encode(SigningKey(bytes.fromhex(seed)).verify_key.encode()).decode("ascii")
+
+
+def home_id(pub: str) -> str:
+    """A home's id is the fingerprint of its public key: nobody can claim it without the key."""
+    return hashlib.sha256(base64.b64decode(pub)).hexdigest()[:32]
+
+
+def _canon(d: dict) -> bytes:
+    return json.dumps(d, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+def sign_home(seed: str, doc: dict) -> dict:
+    """A home's list, signed. Whoever passes it on sends exactly this."""
+    body = {k: v for k, v in doc.items() if k != "sig"}
+    return {**body, "sig": base64.b64encode(SigningKey(bytes.fromhex(seed)).sign(_canon(body)).signature).decode("ascii")}
+
+
+def check_home(d: object, cid: str, now: float | None = None) -> dict | None:
+    """Another home's list, if its signature is that home's and it's for this clan; cleaned. None otherwise."""
+    if not isinstance(d, dict) or not isinstance(d.get("sig"), str):
+        return None
+    hid, pub, ver = d.get("home"), d.get("pub"), d.get("ver")
+    if not (isinstance(hid, str) and HOME_RE.fullmatch(hid) and isinstance(pub, str) and len(pub) < 100
+            and _int(ver) and ver > 0 and d.get("cid") == cid):
+        return None
+    try:
+        raw_pub = base64.b64decode(pub, validate=True)
+        if len(raw_pub) != 32 or hashlib.sha256(raw_pub).hexdigest()[:32] != hid:
+            return None
+        VerifyKey(raw_pub).verify(_canon({k: v for k, v in d.items() if k != "sig"}), base64.b64decode(d["sig"], validate=True))
+    except (ValueError, BadSignatureError):
+        return None
+    people = d.get("people")
+    if not isinstance(people, list):
+        return None
+    out = []
+    for raw in people[:MAX_PEOPLE]:
+        person = clean_person(raw)
+        if not person:
+            continue
+        person["snap"] = clean_snap(raw.get("snap"))
+        person["last"] = clean_point(raw.get("last"), now) if raw.get("last") is not None else None
+        out.append(person)
+    return {"home": hid, "ver": ver, "label": clean_name(d.get("label")) or "", "left": d.get("left") is True, "people": out}

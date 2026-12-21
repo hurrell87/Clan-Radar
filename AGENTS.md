@@ -80,6 +80,9 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **0.9.9b3's `already_in` also refused a home whose only link had ended, so it could never join again (found by a tester).**
   It keeps the clan with no links. *Check:* when adding a refusal, test every way to reach that state: joined twice, cut off, a
   link ended, after a restart.
+- **0.9.9b4 let a cut-off home join its clan again, but replaced the clan's entry and lost everyone else in it here (found by
+  a tester).** Its test only had one person, who was also the one joining. *Check:* a test of a change to shared data has
+  someone in it besides the person doing the change, and checks they're still there.
 - **Deleting a clan failed with a `KeyError` when a sync dropped the same person mid-delete (0.9.9b1 to b3, found by a tester).**
   *Check:* code that awaits inside a loop over stored ids uses `pop(key, None)`, and a test runs another change during the await.
 - **A login whose phone was linked only in Clan Radar passed for a wall display and got everyone's trips (found testing
@@ -159,6 +162,19 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-20: 0.9.9b5, clans version 2 (branch `clans-v2-homes`, pull request into BETA-RELEASE). It follows
+  `docs/design/clans-homes.md` in pull request #157. Each home has an Ed25519 key in `data["clan_home"]`, and its id is the
+  key's fingerprint. Each home signs its own list per clan (`_my_doc`; `clan_wire.sign_home` / `check_home`) and numbers it
+  with a version only it raises. Other homes pass the list on unchanged.
+  - Held lists are in `c["homes"][home]`. `via` is the links that last named that home. A home no link names is dropped
+    (`_forget`). One not newer for `STALE_S` isn't passed on, and the card gets `fl_unreachable`. After `FORGET_S` it's dropped.
+  - Leaving: the bye carries a signed list with `left: true`, which is kept for `FORGET_S` so older copies can't bring the home back.
+  - A person's id is `person_id(clan, home, rid)`, the same whichever way their home's list came. `already_in` is gone.
+  - Locks are per clan, and `_end_link` must be called with the lock held.
+  - Points aren't signed: a home in between could change history, but not who is in the clan or their newest reading.
+  - On the first start, clans from 0.9.9b1 to b4 are deleted (`data["clan_wire"]`). hello and welcome carry `v` and
+    `home`. A home on another version gets 426 or `update_needed`.
 
 - 2026-12-20: 0.9.9b4 on branch BETA-RELEASE: `already_in` only while the clan here still has links, and `_drop_people` uses
   `pop(pid, None)`. The tester's v2 design (homes as the top level, signed home lists) is in pull request #157,
