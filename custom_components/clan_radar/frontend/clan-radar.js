@@ -293,7 +293,7 @@
     link_used: 'That invite was already used or has run out. Ask for a new one.',
     unreachable: "Couldn't reach the other Home Assistant. Check that both homes are online and try again.",
     own_link: 'That invite is from this home. Add people here with Add instead.',
-    already_in: 'Your home is already in this clan through another home.',
+    update_needed: 'The other home has a different version of Clan Radar. Update Clan Radar in both homes, then try again.',
     no_phone: "Your login has no phone in Clan Radar, so there's nobody to share. Ask an admin to add you.",
     not_allowed: "Your login isn't allowed to do that.",
     name: 'Give the clan a name.',

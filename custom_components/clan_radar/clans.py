@@ -6,8 +6,13 @@ still decide what each login sees there.
 A person in another home (another Home Assistant) joins with a link that someone in the clan sends them. Each pair of
 homes then has a "link": one webhook on each side and a key only those two know. Every few seconds each side sends the
 other the people it shares (with the clan's name), what's new in their location history and how they are right now, as
-one sealed message (clan_wire.py). Nothing goes through anyone else's server. A home that hears of someone through one
-link passes them on to its other links in the same clan, so everyone in a clan sees everyone.
+one sealed message (clan_wire.py). Nothing goes through anyone else's server.
+
+A clan is made of homes, and each home's people are nested under it (version 2). Every home has its own signing key and
+signs its own list of people, numbered with a version only it raises. A home passes the lists it holds on to its other
+links unchanged, so everyone in a clan sees everyone, whatever shape the links make (a chain, a triangle, more): a list
+that comes round a second way is the same home with the same version, not new people. A home nobody lists any more, or
+that hasn't been heard of for a week, is dropped; one that left sends a signed last list saying so.
 
 Who can do what:
 - Anyone can start a clan. They join it themselves; an admin can add anyone in the home.
@@ -23,6 +28,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import html
+import json
 import logging
 import secrets
 import time
@@ -51,12 +57,14 @@ _LOGGER = logging.getLogger(__name__)
 INVITE_HOURS = 24
 MAX_CLANS = 20            # per home
 MAX_LINKS = 20            # other homes per clan
-MAX_REMOTE = 50           # people from other homes per link
+MAX_HOMES = 20            # other homes per clan, however they're linked
 POINTS_PER_SEND = 800     # keeps one message well under clan_wire.MAX_BYTES
 HEARTBEAT_S = 300         # tell the other side we're here even when nobody moved
 BACKOFF_MAX_S = 900
 CONNECTING_S = 600  # a new link says "Connecting" this long at most
 FAILING_AFTER_S = 1800
+STALE_S = FAILING_AFTER_S  # a home not heard of this long isn't passed on, and the map says so
+FORGET_S = 7 * 86400       # and after this long it's dropped (a home that left: its last list is kept this long)
 TICK_S = 5
 ACK = "clan_radar"  # in our own replies, so an empty answer from Home Assistant isn't taken for one
 INVITE_PAGE = ("This is an invite to a clan in Clan Radar. To join, open Clan Radar in your own Home Assistant, tap ⋮ → Clans → "
@@ -72,9 +80,10 @@ class Refused(Exception):
         self.code = code
 
 
-def remote_id(lid: str, rid: str) -> str:
-    """Our own id for someone from another home: different for every link, so another home can't take over an id."""
-    return "clan_" + hashlib.sha256(f"{lid}:{rid}".encode()).hexdigest()[:12]
+def person_id(cid: str, home: str, rid: str) -> str:
+    """Our own id for someone from another home: the same whichever way their home's list came, and only their home
+    (which holds the key its id is made from) can list them."""
+    return "clan_" + hashlib.sha256(f"{cid}:{home}:{rid}".encode()).hexdigest()[:12]
 
 
 def _iso(ts: float | None) -> str | None:
@@ -96,8 +105,22 @@ class Clans:
 
     @property
     def people(self) -> dict[str, dict[str, Any]]:
-        """People from other homes, by our own id for them (remote_id)."""
+        """People from other homes, by our own id for them (person_id)."""
         return self.fl.data.setdefault("clan_people", {})
+
+    @property
+    def home(self) -> dict[str, str]:
+        """This home's signing key and the id made from it. Made once; other homes know us by it."""
+        h = self.fl.data.setdefault("clan_home", {})
+        if "seed" not in h:
+            h["seed"] = clan_wire.new_home_key()
+            h["pub"] = clan_wire.home_pub(h["seed"])
+            h["id"] = clan_wire.home_id(h["pub"])
+        return h
+
+    def _lock(self, cid: str) -> asyncio.Lock:
+        """One per clan: a message on one link and a change from the card can't both change its homes at once."""
+        return self._locks.setdefault(cid, asyncio.Lock())
 
     def _rid_of(self, mid: str) -> str:
         """The id other homes know one of our people by. Not their member id: that's made from their name."""
@@ -117,9 +140,18 @@ class Clans:
     # ---------- start and stop ----------
     async def async_load(self) -> None:
         now = time.time()
+        if self.fl.data.get("clan_wire") != clan_wire.WIRE:
+            # Clans from the 0.9.9b test builds can't talk to this version: start over (they were never in a release).
+            for pid in list(self.people):
+                await self.hass.async_add_executor_job(self.fl.db.delete_member, pid)
+            self.fl.data["clans"], self.fl.data["clan_people"] = {}, {}
+            self.fl.data["clan_wire"] = clan_wire.WIRE
+            await self.fl.async_save()
+        _ = self.home
         for cid, c in self.clans.items():
             c.setdefault("people", {})
             c.setdefault("links", {})
+            c.setdefault("homes", {})
             for hook, inv in list(c.setdefault("invites", {}).items()):
                 if inv.get("expires", 0) > now:
                     self._register_invite(hook)
@@ -132,9 +164,10 @@ class Clans:
             # Say hello right away after a restart: the other home hears we're back and sends what it held back.
             link["next"], link["fail"] = 0, 0
             link.pop("roster", None)
+            link["sent_ver"] = {}   # send every list in full once: the other side may have lost what it held
         for pid, p in list(self.people.items()):
             c = self.clans.get(p.get("clan"))
-            if not c or p.get("link") not in c["links"]:
+            if not c or p.get("home") not in c["homes"] or c["homes"][p["home"]].get("left"):
                 self.people.pop(pid)
         # Every few seconds, not a loop that never ends: Home Assistant (and its tests) can wait for every task to finish.
         self._unsub = async_track_time_interval(self.hass, self._tick, timedelta(seconds=TICK_S))
@@ -242,7 +275,8 @@ class Clans:
                     "kid": self.fl.is_kid(mid),
                 } for mid, e in c["people"].items() if mid in self.fl.members],
                 # Names of people from other homes, for whoever may manage the clan; where they are only for its members.
-                "remote": [{"id": pid, "name": p["name"], "kid": p.get("kid", False), "link": p["link"]}
+                "remote": [{"id": pid, "name": p["name"], "kid": p.get("kid", False), "link": p.get("link"),
+                            "home": c["homes"].get(p["home"], {}).get("label", "")}
                            for pid, p in self.people.items() if p["clan"] == cid],
                 "links": [{
                     "id": lid, "can_remove": self._can_unlink(user, c, lid),
@@ -270,6 +304,11 @@ class Clans:
             "friendly_name": p["name"], "source_type": "gps", "member_id": pid, "fl_clan": p["clan"], "fl_remote": True,
             "status": snap.get("status") or "waiting_for_phone", "motion": snap.get("motion"),
         }
+        held = (self.clans.get(p["clan"]) or {}).get("homes", {}).get(p.get("home")) or {}
+        if held:
+            a["fl_home"] = held.get("label", "")
+            if time.time() - held.get("fresh_at", 0) > STALE_S:
+                a["fl_unreachable"] = True   # their home hasn't been heard of for a while: this is where they were
         if pin:
             a.update(latitude=pin["lat"], longitude=pin["lon"], gps_accuracy=pin.get("acc") or 0)
         if last:
@@ -306,7 +345,8 @@ class Clans:
             own = self._own(user)
             mid = own[0] if own else None
         cid = secrets.token_hex(8)
-        self.clans[cid] = {"name": name, "by": user.id, "at": int(time.time()), "people": {}, "links": {}, "invites": {}}
+        self.clans[cid] = {"name": name, "by": user.id, "at": int(time.time()), "people": {}, "links": {}, "invites": {},
+                           "homes": {}}
         if mid is not None:
             self._check_pick(user, mid)
             self.clans[cid]["people"][mid] = self._entry(user, mid)
@@ -365,29 +405,37 @@ class Clans:
         self.kick()
 
     async def async_remove(self, user: User, cid: str, mid: str) -> None:
-        """Take one of our people out. Other homes drop them (and their history) on the next message."""
+        """Take one of our people out. Other homes drop them (and their history) when our next list comes."""
         c = self._get(cid)
         if not (user.is_admin or mid in self._own(user)):
             raise Refused("not_allowed")
-        c["people"].pop(mid, None)
-        await self._leave_if_empty(cid, c)
+        async with self._lock(cid):
+            c["people"].pop(mid, None)
+            await self._leave_if_empty(cid, c)
         await self.fl.async_save()
         self.kick()
 
     async def _leave_if_empty(self, cid: str, c: dict[str, Any]) -> None:
         """Nobody here is in a clan with other homes any more: this home leaves it, so they stop sending."""
         if not c["people"] and c["links"]:
-            for lid in list(c["links"]):
-                await self.async_end_link(None, cid, lid)
-            for hook in list(c.get("invites", {})):
-                c["invites"].pop(hook)
-                await self._drop_hook(hook)
-            self.clans.pop(cid, None)
+            await self._leave(cid, c)
+
+    async def _leave(self, cid: str, c: dict[str, Any]) -> None:
+        """This home is out of the clan. Every link is told, with a signed last list saying so, which the other homes pass
+        on: a home that hears of us the long way round knows we left and doesn't take an older list for news."""
+        last = self._my_doc(cid, c, left=True)
+        for lid in list(c["links"]):
+            await self._end_link(cid, lid, left=last)
+        for hook in list(c.get("invites", {})):
+            c["invites"].pop(hook)
+            await self._drop_hook(hook)
+        await self._drop_people(lambda p: p["clan"] == cid)
+        self.clans.pop(cid, None)
 
     async def async_remove_remote(self, user: User, pid: str) -> None:
-        """Stop seeing someone from another home: an admin, or anyone in that clan, can end their home's link."""
+        """Stop seeing someone from another home: an admin, or anyone in that clan, can end the link they come through."""
         p = self.people.get(pid)
-        if not p:
+        if not p or not p.get("link"):
             raise Refused("not_found")
         await self.async_end_link(user, p["clan"], p["link"])
 
@@ -395,38 +443,80 @@ class Clans:
         c = self._get(cid)
         if user is not None and not self._can_unlink(user, c, lid):
             raise Refused("not_allowed")
-        link = c["links"].pop(lid, None)
+        async with self._lock(cid):
+            await self._end_link(cid, lid, tell)
+
+    async def _end_link(self, cid: str, lid: str, tell: bool = True, left: dict[str, Any] | None = None) -> None:
+        """With the clan's lock held. Homes only that link brought go, with their people and history."""
+        c = self.clans.get(cid)
+        link = c and c["links"].pop(lid, None)
         if not link:
             return
         await self._drop_hook(link["hook"])
-        await self._drop_people(lambda p: p["link"] == lid and p["clan"] == cid)
+        for h in c["homes"].values():
+            if lid in h.get("via", []):
+                h["via"].remove(lid)
+        await self._forget(cid, c)
         await self.fl.async_save()
         if tell:
-            self.hass.async_create_task(self._post(link, {"t": "bye"}, quiet=True))
-        self.kick()  # the other links of this clan drop the people this one brought
+            self.hass.async_create_task(self._post(link, {"t": "bye", **({"left": left} if left else {})}, quiet=True))
+        self.kick()  # the other links of this clan stop hearing of the homes that went
 
     async def async_delete(self, user: User, cid: str) -> None:
         c = self._get(cid)
         if not (user.is_admin or c.get("by") == user.id):
             raise Refused("not_allowed")
-        for lid in list(c["links"]):
-            await self.async_end_link(None, cid, lid)
-        for hook in list(c.get("invites", {})):
-            await self._drop_hook(hook)
-        self.clans.pop(cid, None)
+        async with self._lock(cid):
+            if cid in self.clans:
+                await self._leave(cid, c)
+            self.clans.pop(cid, None)
         await self.fl.async_save()
 
     async def async_member_removed(self, mid: str) -> None:
         """Someone was taken out of Clan Radar: out of every clan too."""
         changed = False
         for cid, c in list(self.clans.items()):
-            if c["people"].pop(mid, None) is not None:
-                changed = True
-                await self._leave_if_empty(cid, c)
+            async with self._lock(cid):
+                if c["people"].pop(mid, None) is not None:
+                    changed = True
+                    await self._leave_if_empty(cid, c)
         self.fl.data.get("clan_rids", {}).pop(mid, None)
         if changed:
             await self.fl.async_save()
             self.kick()
+
+    async def _forget(self, cid: str, c: dict[str, Any]) -> None:
+        """Drop homes no link lists any more, or not heard of for a week, with their people; say which link each comes by."""
+        now = time.time()
+        homes, gone = c["homes"], c.setdefault("gone", {})
+        for hid, h in list(homes.items()):
+            if now - h.get("fresh_at", 0) > FORGET_S or (not h.get("via") and not h.get("left")):
+                homes.pop(hid)
+                if not h.get("left"):
+                    # A copy of its list may still be going round the other homes: only a newer one brings it back.
+                    gone[hid] = {"ver": h["ver"], "at": now}
+        for hid in [hid for hid, g in gone.items() if now - g["at"] > FORGET_S]:
+            gone.pop(hid)
+        live = {hid for hid, h in homes.items() if not h.get("left")}
+        await self._drop_people(lambda p: p["clan"] == cid and p.get("home") not in live)
+        for p in self.people.values():
+            if p["clan"] == cid and p["home"] in homes:
+                p["link"] = self._route(c, p["home"])
+
+    @staticmethod
+    def _new_way(c: dict[str, Any]) -> None:
+        """A new link in the clan: homes dropped before may really be reachable again, with lists that haven't changed. Forget
+        which were dropped, and sign our own list again now, so the homes that dropped us take it as new."""
+        c["gone"] = {}
+        c.setdefault("me", {})["at"] = 0
+        c["me"].pop("hash", None)
+
+    @staticmethod
+    def _route(c: dict[str, Any], hid: str) -> str | None:
+        """The link a home's list comes by: straight from that home when we're linked to it, otherwise the first that names it."""
+        via = (c["homes"].get(hid) or {}).get("via", [])
+        direct = [lid for lid in via if c["links"].get(lid, {}).get("home") == hid]
+        return (direct or via or [None])[0]
 
     async def _drop_people(self, which) -> None:
         for pid in [pid for pid, p in self.people.items() if which(p)]:
@@ -489,8 +579,10 @@ class Clans:
             hello = clan_wire.unseal(inv["secret"], body.get("d"))
         except Exception:  # noqa: BLE001 - not from someone with the link
             return web.json_response({"error": "bad"}, status=400)
-        url, key = hello.get("url"), hello.get("key")
-        if hello.get("t") != "hello" or not isinstance(url, str) or not url.startswith(("https://", "http://")) or len(url) > 500 \
+        if hello.get("t") == "hello" and hello.get("v") != clan_wire.WIRE:
+            return web.json_response({"error": "update_needed"}, status=426)  # the invite stays: they can update and try again
+        url, key, their_home = hello.get("url"), hello.get("key"), hello.get("home")
+        if hello.get("t") != "hello" or not isinstance(their_home, str) or not clan_wire.HOME_RE.fullmatch(their_home) or not isinstance(url, str) or not url.startswith(("https://", "http://")) or len(url) > 500 \
                 or not isinstance(key, str) or len(key) != 32 or not key.isalnum():
             return web.json_response({"error": "bad"}, status=400)
         # One use: whoever opened it first is in, and the link is gone.
@@ -498,14 +590,16 @@ class Clans:
         webhook.async_unregister(self.hass, hook)
         lid, my_hook = secrets.token_hex(8), clan_wire.new_hook_id()
         link = {"hook": my_hook, "url": url, "key": key, "at": int(time.time()), "by": inv["by"], "seq_out": 0, "seq_in": 0,
-                "sent": {}, "sigs": {}, "next": 0, "fail": 0}
+                "home": their_home, "sent": {}, "sent_ver": {}, "next": 0, "fail": 0}
         c["links"][lid] = link
+        self._new_way(c)
         self._register_link(lid, link)
         my_url = await self.fl.async_public_url(my_hook)
         await self.fl.async_save()
         self.hass.async_create_task(self.fl._delete_cloudhook(hook))  # noqa: SLF001
         self.kick()
-        return web.json_response({"d": clan_wire.seal(inv["secret"], {"t": "welcome", "cid": cid, "name": c["name"], "url": my_url})})
+        return web.json_response({"d": clan_wire.seal(inv["secret"], {
+            "t": "welcome", "v": clan_wire.WIRE, "home": self.home["id"], "cid": cid, "name": c["name"], "url": my_url})})
 
     def _invite_page(self, valid: bool, lang: str) -> str:
         from .i18n import tr  # noqa: PLC0415
@@ -533,11 +627,13 @@ class Clans:
         my_url = await self.fl.async_public_url(my_hook)
         try:
             async with async_get_clientsession(self.hass).post(
-                url, json={"d": clan_wire.seal(secret, {"t": "hello", "url": my_url, "key": key})},
+                url, json={"d": clan_wire.seal(secret, {"t": "hello", "v": clan_wire.WIRE, "home": self.home["id"], "url": my_url, "key": key})},
                 timeout=aiohttp.ClientTimeout(total=25),
             ) as r:
                 if r.status == 410:
                     raise Refused("link_used")
+                if r.status == 426:
+                    raise Refused("update_needed")
                 if r.status != 200:
                     raise Refused("link_used" if r.status in (400, 404) else "unreachable")
                 try:
@@ -557,25 +653,32 @@ class Clans:
         if welcome.get("t") != "welcome" or not isinstance(cid, str) or not (len(cid) == 16 and cid.isalnum()) \
                 or not name or not isinstance(their_url, str) or not their_url.startswith(("https://", "http://")):
             raise Refused("unreachable")
-        if cid in self.clans and self.clans[cid]["links"]:
-            # Already in this clan through another home. (A home whose last link ended is cut off: it may join again.) A second link would make a loop: everyone passed around it
-            # comes back as a new copy, again and again, and nobody who leaves is ever gone. Clans stay a tree.
+        their_home = welcome.get("home")
+        if welcome.get("v") != clan_wire.WIRE or not isinstance(their_home, str) or not clan_wire.HOME_RE.fullmatch(their_home):
             # Their home has made the link already: tell it to drop it.
             await self._post({"url": their_url, "key": key, "seq_out": 0}, {"t": "bye"}, quiet=True)
-            raise Refused("already_in")
+            raise Refused("update_needed")
+        if their_home == self.home["id"]:
+            await self._post({"url": their_url, "key": key, "seq_out": 0}, {"t": "bye"}, quiet=True)
+            raise Refused("own_link")
+        # Already in this clan (through another home, or cut off from it): join it again, keeping who's in it here. Each
+        # home's list is signed and numbered, so a second way round brings nobody twice.
         c = self.clans.get(cid)
         if c is None:
             if len(self.clans) >= MAX_CLANS:
+                await self._post({"url": their_url, "key": key, "seq_out": 0}, {"t": "bye"}, quiet=True)
                 raise Refused("too_many")
-            c = self.clans[cid] = {"name": name, "by": user.id, "at": int(time.time()), "people": {}, "links": {}, "invites": {}}
-        # Cut off and joining again: the clan here keeps everyone in it, their OKs and its open invites.
-        if mid not in c["people"]:
-            c["people"][mid] = self._entry(user, mid)
-        lid = secrets.token_hex(8)
-        link = {"hook": my_hook, "url": their_url, "key": key, "at": int(time.time()), "by": user.id, "seq_out": 0, "seq_in": 0,
-                "sent": {}, "sigs": {}, "next": 0, "fail": 0}
-        c["links"][lid] = link
-        self._register_link(lid, link)
+            c = self.clans[cid] = {"name": name, "by": user.id, "at": int(time.time()), "people": {}, "links": {}, "invites": {},
+                                   "homes": {}}
+        async with self._lock(cid):
+            if mid not in c["people"]:
+                c["people"][mid] = self._entry(user, mid)
+            lid = secrets.token_hex(8)
+            link = {"hook": my_hook, "url": their_url, "key": key, "at": int(time.time()), "by": user.id, "seq_out": 0,
+                    "seq_in": 0, "home": their_home, "sent": {}, "sent_ver": {}, "next": 0, "fail": 0}
+            c["links"][lid] = link
+            self._new_way(c)
+            self._register_link(lid, link)
         await self.fl.async_save()
         self.kick()
         return cid
@@ -592,7 +695,8 @@ class Clans:
         except Exception:  # noqa: BLE001
             return web.json_response({"error": "bad"}, status=400)
         seq = msg.get("seq")
-        async with self._locks.setdefault(lid, asyncio.Lock()):
+        need: list[str] = []
+        async with self._lock(cid):
             if lid not in c["links"]:
                 return web.json_response({"error": "gone"}, status=410)
             if not isinstance(seq, int) or isinstance(seq, bool) or seq <= link.get("seq_in", 0):
@@ -604,39 +708,112 @@ class Clans:
                 link["fail"], link["next"] = 0, 0
                 self.kick()
             if msg.get("t") == "bye":
-                await self.async_end_link(None, cid, lid, tell=False)
+                # A home leaving says so in a signed last list, which goes on to the homes that hear of it through us.
+                last = clan_wire.check_home(msg.get("left"), cid)
+                if last and last["left"] and last["home"] == link.get("home"):
+                    await self._take_home(cid, c, last, msg["left"])
+                await self._end_link(cid, lid, tell=False)
                 return web.json_response({"ok": True, "l": ACK})
-            if msg.get("t") == "sync":
-                await self._take_sync(cid, c, lid, msg)
-        return web.json_response({"ok": True, "l": ACK})
+            if msg.get("t") == "sync" and msg.get("v") == clan_wire.WIRE:
+                need = await self._take_sync(cid, c, lid, msg)
+        return web.json_response({"ok": True, "l": ACK, **({"need": need} if need else {})})
 
-    async def _take_sync(self, cid: str, c: dict[str, Any], lid: str, msg: dict[str, Any]) -> None:
+    async def _take_sync(self, cid: str, c: dict[str, Any], lid: str, msg: dict[str, Any]) -> list[str]:
+        """With the clan's lock held. Returns the homes they only named whose list we don't have: they send it in full."""
         name, named_at = clan_wire.clean_name(msg.get("name")), msg.get("named_at")
         if name and name != c["name"] and isinstance(named_at, (int, float)) and named_at > c.get("named_at", 0):
             c["name"], c["named_at"] = name, named_at
-        listed = msg.get("people")
+        listed = msg.get("homes")
         if not isinstance(listed, list):
-            return
+            return []
         now = time.time()
-        seen: set[str] = set()
-        mine = set(self.fl.data.get("clan_rids", {}).values())   # never take back our own people passed around
-        for raw in listed[:MAX_REMOTE]:
-            person = clan_wire.clean_person(raw)
-            if not person or person["rid"] in mine or person["rid"] in self.people:
-                continue  # our own, or someone we already have through this home under our id for them
-            pid = remote_id(lid, person["rid"])
-            other = self.people.get(pid)
-            if other and (other["link"] != lid or other["clan"] != cid):
+        me, homes = self.home["id"], c["homes"]
+        named: set[str] = set()
+        need: list[str] = []
+        changed = False
+        for raw in listed[: MAX_HOMES + 1]:
+            if isinstance(raw, dict) and "sig" not in raw:
+                # Only named, with the version: unchanged since they last sent it to us.
+                hid, ver = raw.get("home"), raw.get("ver")
+                if not isinstance(hid, str) or hid == me or not clan_wire._int(ver):  # noqa: SLF001
+                    continue
+                if hid in homes:
+                    named.add(hid)
+                if hid not in homes or homes[hid]["ver"] < ver:
+                    if clan_wire.HOME_RE.fullmatch(hid):
+                        need.append(hid)
                 continue
-            seen.add(pid)
-            p = self.people.setdefault(pid, {"clan": cid, "link": lid, "rid": person["rid"], "at": int(now)})
+            doc = clan_wire.check_home(raw, cid, now)
+            if not doc or doc["home"] == me:
+                continue   # not signed by the home it names, or our own list come back round
+            if doc["ver"] <= c.get("gone", {}).get(doc["home"], {}).get("ver", 0):
+                continue   # dropped, and this is an old copy still going round: it doesn't bring the home back
+            named.add(doc["home"])
+            c.get("gone", {}).pop(doc["home"], None)
+            held = homes.get(doc["home"])
+            if held and doc["ver"] <= held["ver"]:
+                continue   # the same list, or an older one, the long way round
+            if not held and len(homes) >= MAX_HOMES:
+                continue
+            await self._take_home(cid, c, doc, raw)
+            changed = True
+        for hid, h in homes.items():
+            via = set(h.get("via", []))
+            if hid in named and not h.get("left"):
+                via.add(lid)
+            else:
+                via.discard(lid)
+            if sorted(via) != h.get("via"):
+                h["via"] = sorted(via)
+                changed = True
+        await self._take_points(cid, homes, msg.get("points"), now)
+        before = len(self.people)
+        await self._forget(cid, c)
+        if changed or len(self.people) != before:
+            await self.fl.async_save()
+        else:
+            self._save_later()  # where people are changes every few seconds: no need to write the file each time
+        return need
+
+    async def _take_home(self, cid: str, c: dict[str, Any], doc: dict[str, Any], raw: dict[str, Any]) -> None:
+        """A newer list from one home: its people now, as it signed them. Whoever it no longer lists is gone, history too."""
+        hid, now = doc["home"], time.time()
+        held = c["homes"].get(hid) or {}
+        c["homes"][hid] = {"doc": raw, "ver": doc["ver"], "label": doc["label"], "left": doc["left"], "fresh_at": now,
+                           "via": [] if doc["left"] else held.get("via", [])}
+        keep: set[str] = set()
+        for person in [] if doc["left"] else doc["people"]:
+            pid = person_id(cid, hid, person["rid"])
+            keep.add(pid)
+            p = self.people.setdefault(pid, {"clan": cid, "home": hid, "rid": person["rid"], "at": int(now)})
             p["name"], p["kid"] = person["name"], person["kid"]
-            if "snap" in raw:
-                snap = clan_wire.clean_snap(raw["snap"])
-                if snap.get("place") != (p.get("snap") or {}).get("place"):
-                    p["changed"] = now
-                p["snap"] = snap
-            pts = [q for q in (clan_wire.clean_point(x, now) for x in (raw.get("points") or [])[:POINTS_PER_SEND]) if q]
+            snap = person["snap"]
+            if snap.get("place") != (p.get("snap") or {}).get("place"):
+                p["changed"] = now
+            p["snap"] = snap
+            last = person.get("last")
+            if last and last["tst"] >= (p.get("last") or {}).get("tst", 0):
+                p["last"] = last
+        await self._drop_people(lambda p: p["clan"] == cid and p.get("home") == hid and p_id(p) not in keep)
+
+    async def _take_points(self, cid: str, homes: dict[str, Any], entries: object, now: float) -> None:
+        """History for people their home lists. Not signed: a home in between could change it, but not who's in the clan."""
+        if not isinstance(entries, list):
+            return
+        budget = POINTS_PER_SEND
+        for e in entries:
+            if budget <= 0 or not isinstance(e, dict):
+                break
+            hid, rid = e.get("home"), e.get("rid")
+            if not isinstance(hid, str) or not isinstance(rid, str) or hid not in homes or homes[hid].get("left"):
+                continue
+            pid = person_id(cid, hid, rid)
+            p = self.people.get(pid)
+            raw = e.get("points")
+            if not p or not isinstance(raw, list):
+                continue
+            pts = [q for q in (clan_wire.clean_point(x, now) for x in raw[:budget]) if q]
+            budget -= len(pts)
             if pts:
                 # Their newest reading first, then the history: the map can ask in between, and must never see them
                 # without a battery or a last-seen time.
@@ -644,13 +821,6 @@ class Clans:
                 if newest["tst"] >= (p.get("last") or {}).get("tst", 0):
                     p["last"] = newest
                 await self.hass.async_add_executor_job(self.fl.db.add_many, pid, [{**q, "received": int(now)} for q in pts])
-        # Whoever the other home didn't list any more is out of the clan: their history goes too.
-        gone = [pid for pid, p in self.people.items() if p["link"] == lid and p["clan"] == cid and pid not in seen]
-        await self._drop_people(lambda p: p_id(p) in gone)
-        if gone:
-            await self.fl.async_save()
-        else:
-            self._save_later()  # where people are changes every few seconds: no need to write the file each time
 
     # ---------- sending ----------
     async def _tick(self, _now: Any = None) -> None:
@@ -661,12 +831,34 @@ class Clans:
             self._busy.add(lid)
             self.hass.async_create_task(self._send_one(cid, c, lid, link), eager_start=False)
 
-    def _outgoing(self, c: dict[str, Any], lid: str) -> list[tuple[str, str, dict[str, Any]]]:
-        """(who, rid, snap) for everyone this link should see: our shared people, and people from the clan's other homes."""
-        out = [(mid, self._rid_of(mid), self._snap(mid)) for mid in self._shared(c)]
+    def _my_doc(self, cid: str, c: dict[str, Any], left: bool = False) -> dict[str, Any]:
+        """Our own list for this clan, signed. A new version when anything in it changes, and at least every HEARTBEAT_S,
+        so the other homes know we're still here. Versions are seconds (or one more than the last), so a home that left
+        and joined again still counts up."""
+        h, now = self.home, time.time()
+        people = []
+        for mid in [] if left else self._shared(c):
+            last = self.fl.last.get(mid)
+            people.append({"rid": self._rid_of(mid), "name": self._name(mid), "kid": self._kid(mid), "snap": self._snap(mid),
+                           "last": clan_wire.clean_point(last, now) if isinstance(last, dict) else None})
+        body = {"home": h["id"], "pub": h["pub"], "cid": cid, "label": clan_wire.clean_name(self.hass.config.location_name) or "",
+                "left": left, "people": people}
+        mine = c.setdefault("me", {})
+        digest = hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()
+        if left or digest != mine.get("hash") or now - mine.get("at", 0) >= HEARTBEAT_S:
+            ver = max(mine.get("ver", 0) + 1, int(now))
+            mine.update(ver=ver, hash=digest, at=now, doc=clan_wire.sign_home(h["seed"], {**body, "ver": ver}))
+        return mine["doc"]
+
+    def _outgoing(self, cid: str, c: dict[str, Any], peer: str | None, now: float) -> list[tuple[str, str, str]]:
+        """(who, home, rid) for everyone whose history this link should get: our shared people, and people of the clan's
+        other homes we hear of, except the home at the other end of the link (it has its own)."""
+        me = self.home["id"]
+        out = [(mid, me, self._rid_of(mid)) for mid in self._shared(c)]
         for pid, p in self.people.items():
-            if p["clan"] is not None and c is self.clans.get(p["clan"]) and p["link"] != lid:
-                out.append((pid, pid, p.get("snap") or {}))
+            h = c["homes"].get(p.get("home")) if p["clan"] == cid else None
+            if h and p["home"] != peer and not h.get("left") and now - h.get("fresh_at", 0) <= STALE_S:
+                out.append((pid, p["home"], p["rid"]))
         return out
 
     def _snap(self, mid: str) -> dict[str, Any]:
@@ -684,45 +876,49 @@ class Clans:
     async def _send_one(self, cid: str, c: dict[str, Any], lid: str, link: dict[str, Any]) -> None:
         try:
             now = time.time()
-            people, sent_to, sigs_to = [], {}, {}
+            peer = link.get("home")
+            sent_ver = link.setdefault("sent_ver", {})
+            for hid in link.pop("need", None) or []:
+                sent_ver.pop(hid, None)
+            # Every home's list we hold goes on (not theirs back to them, nor one not heard of for a while), in full only
+            # when this link hasn't had that version yet. The other side drops a home nobody names any more.
+            docs = [self._my_doc(cid, c)]
+            # Nor one we hear of by this link: named back, each side would keep it alive for the other after it's gone.
+            docs += [h["doc"] for hid, h in c["homes"].items()
+                     if hid != peer and (h.get("left") or (now - h.get("fresh_at", 0) <= STALE_S and self._route(c, hid) != lid))]
+            out = [{"home": d["home"], "ver": d["ver"]} if sent_ver.get(d["home"]) == d["ver"] else d for d in docs]
+            changed = any("sig" in d for d in out)
+            points, sent_to = [], {}
             budget = POINTS_PER_SEND
-            changed = False
-            for who, rid, snap in self._outgoing(c, lid):
+            for who, hid, rid in self._outgoing(cid, c, peer, now):
                 since = link["sent"].get(who)
                 if since is None:
                     # Someone new to this link: where they are now (with their battery), then everything from here on.
                     # Their history from before stays home.
                     newest = (self.fl.last.get(who) if who in self.fl.members else (self.people.get(who) or {}).get("last")) or {}
                     since = min(link["at"], newest.get("tst", link["at"]) - 1)
-                pts = []
-                if budget > 0:
-                    rows = await self.hass.async_add_executor_job(self.fl.db.track, who, int(since) + 1, int(now) + 60, budget)
-                    pts = [dict(zip(DB_FIELDS, r)) for r in rows]
-                    budget -= len(pts)
-                sig = repr(sorted(snap.items())) if isinstance(snap, dict) else ""
-                entry: dict[str, Any] = {"rid": rid, "name": self._name(who), "kid": self._kid(who)}
-                if sig != link["sigs"].get(who):
-                    entry["snap"] = snap
-                    changed = True
+                if budget <= 0:
+                    break
+                rows = await self.hass.async_add_executor_job(self.fl.db.track, who, int(since) + 1, int(now) + 60, budget)
+                pts = [dict(zip(DB_FIELDS, r)) for r in rows]
+                budget -= len(pts)
                 if pts:
-                    entry["points"] = [{k: q[k] for k in clan_wire.POINT_FIELDS} for q in pts]
+                    points.append({"home": hid, "rid": rid, "points": [{k: q[k] for k in clan_wire.POINT_FIELDS} for q in pts]})
                     sent_to[who] = pts[-1]["tst"]
                     changed = True
-                people.append(entry)
-                sigs_to[who] = sig
-            roster = repr(sorted((e["rid"], e["name"], e["kid"]) for e in people)) + c["name"]
+            roster = repr(sorted((d["home"], d["ver"]) for d in docs)) + c["name"]
             if not changed and roster == link.get("roster") and now - link.get("ok_at", 0) < HEARTBEAT_S:
                 return
-            # The other side drops anyone not listed, so everyone is listed each time; snaps only when they changed.
-            ok = await self._post(link, {"t": "sync", "name": c["name"], "named_at": c.get("named_at", c.get("at", 0)), "people": people})
+            ok = await self._post(link, {"t": "sync", "v": clan_wire.WIRE, "home": self.home["id"], "name": c["name"],
+                                         "named_at": c.get("named_at", c.get("at", 0)), "homes": out, "points": points})
             if lid not in c["links"]:
                 return
             if ok:
                 # Only someone whose points went out counts as sent. Otherwise their newest point, still being saved when
                 # this went, would be skipped for good.
-                now_in = {who for who, _r, _s in self._outgoing(c, lid)}
+                now_in = {who for who, _h, _r in self._outgoing(cid, c, peer, now)}
                 link["sent"] = {who: sent_to.get(who, link["sent"].get(who)) for who in now_in if who in sent_to or who in link["sent"]}
-                link["sigs"] = sigs_to
+                link["sent_ver"] = {d["home"]: d["ver"] for d in docs}
                 link["roster"] = roster
                 link["fail"], link["next"], link["ok_at"] = 0, 0, now
                 if budget <= 0:
@@ -762,7 +958,10 @@ class Clans:
                     body = await r.json(content_type=None)
                 except ValueError:
                     return False
-                return isinstance(body, dict) and body.get("ok") is True and body.get("l") == ACK
+                ok = isinstance(body, dict) and body.get("ok") is True and body.get("l") == ACK
+                if ok and isinstance(body.get("need"), list):
+                    link["need"] = [h for h in body["need"][:MAX_HOMES + 1] if isinstance(h, str)]
+                return ok
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as err:
             if not quiet:
                 _LOGGER.debug("Clan link not reached: %s", err)
@@ -770,4 +969,4 @@ class Clans:
 
 
 def p_id(p: dict[str, Any]) -> str:
-    return remote_id(p["link"], p["rid"])
+    return person_id(p["clan"], p["home"], p["rid"])

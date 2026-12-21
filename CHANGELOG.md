@@ -9,6 +9,19 @@
   public route server, like the drive home does. If your family has its own road server, it uses only that one. In private
   mode without your own road server, it isn't shown. Nothing shows for yourself, or for someone less than 150 m away.
 
+## 0.9.9b6
+> [!NOTE]
+> **Test build, not released.** Clans version 2: a clan is made of homes, and each home's people are under it.
+
+- **Homes can link to a clan any way they like now**, including a triangle where every home links to every other. Each
+  person shows up once. Before, a home could join a clan through only one other home.
+- **Each home signs its own list of people.** Another home passes that list on but can't change it, so no home can add,
+  move or hide someone from another home. People also see which home someone is from.
+- **A home that isn't heard from for 30 minutes shows as out of reach.** Its people stay where they were last seen.
+  After 7 days it's removed. A home that leaves the clan tells the others, and it stays gone.
+- **Clans from earlier test builds are deleted when you update.** They can't talk to this version. Make the clan again
+  and send new invites. A home that hasn't updated gets **The other home has a different version of Clan Radar.**
+
 ## 0.9.9b5
 > [!NOTE]
 > **Test build, not released.**

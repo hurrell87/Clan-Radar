@@ -1,7 +1,8 @@
 """Clans (clans.py, clan_wire.py): groups that see each other, also with people from another Home Assistant.
 
-The other home is played here by sealing messages with the link's key and posting them to our webhooks, and by
-catching what we send it. tests/two_homes.py runs two real Home Assistants against each other.
+The other home is played here (Other: its own signing key and signed lists) by sealing messages with the link's key and
+posting them to our webhooks, and by catching what we send it. tests/two_homes.py runs two real Home Assistants against
+each other.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
 from custom_components.clan_radar import clan_wire
-from custom_components.clan_radar.clans import Refused, remote_id
+from custom_components.clan_radar.clans import FORGET_S, STALE_S, Refused, person_id
 from custom_components.clan_radar.const import DOMAIN
 
 CLIENT_ID = "https://example.com/app"
@@ -73,6 +74,23 @@ def test_nothing_from_another_home_is_taken_as_it_comes():
     assert clan_wire.clean_snap(None)["place"] == "not_home"
 
 
+def test_a_home_list_counts_only_as_its_home_signed_it():
+    a, b = Other("A"), Other("B")
+    cid = "c" * 16
+    doc = a.doc(cid, [{"rid": ANN, "name": "Ann", "snap": {"place": "home"}, "points": [{"tst": int(time.time()), "lat": 1, "lon": 2}]}])
+    got = clan_wire.check_home(doc, cid)
+    assert got["home"] == a.id and got["label"] == "A" and [p["name"] for p in got["people"]] == ["Ann"]
+    assert got["people"][0]["snap"]["place"] == "home" and got["people"][0]["last"]["lat"] == 1
+    assert clan_wire.check_home(doc, "d" * 16) is None                                         # another clan
+    assert clan_wire.check_home({**doc, "ver": doc["ver"] + 1}, cid) is None                    # changed on the way
+    assert clan_wire.check_home({**doc, "people": []}, cid) is None                             # someone hidden
+    assert clan_wire.check_home({**doc, "home": b.id}, cid) is None                             # claims another home
+    assert clan_wire.check_home(clan_wire.sign_home(a.seed, {**doc, "home": b.id}), cid) is None  # signed, wrong key for it
+    assert clan_wire.check_home({**doc, "sig": "x"}, cid) is None and clan_wire.check_home("x", cid) is None
+    many = a.doc(cid, [{"rid": f"clan_{i:012x}", "name": f"P{i}"} for i in range(80)])
+    assert len(clan_wire.check_home(many, cid)["people"]) == clan_wire.MAX_PEOPLE
+
+
 # ---------- one home ----------
 async def _token(hass, user):
     return hass.auth.async_create_access_token(await hass.auth.async_create_refresh_token(user, CLIENT_ID))
@@ -124,28 +142,74 @@ async def _call(ws, **msg):
     return await ws.receive_json()
 
 
-async def _link_other_home(hass, hass_client_no_auth, fl, cid, user):
-    """What the other home does with an invite: say hello with its own address and a new key."""
+class Other:
+    """Another home: its own signing key, and the signed list of its people it sends."""
+
+    def __init__(self, label="Cousins' house"):
+        self.seed = clan_wire.new_home_key()
+        self.pub = clan_wire.home_pub(self.seed)
+        self.id = clan_wire.home_id(self.pub)
+        self.label = label
+        self.ver = 0
+
+    def doc(self, cid, people, left=False):
+        self.ver += 1
+        listed = []
+        for p in people:
+            d = {"rid": p["rid"], "name": p["name"], "kid": p.get("kid", False), "snap": p.get("snap") or {}}
+            if p.get("points"):
+                d["last"] = max(p["points"], key=lambda q: q["tst"])
+            listed.append(d)
+        return clan_wire.sign_home(self.seed, {"home": self.id, "pub": self.pub, "cid": cid, "ver": self.ver, "label": self.label,
+                                               "left": left, "people": listed})
+
+    def sync(self, cid, seq, people, name="Cousins", named_at=1, more=()):
+        return {"t": "sync", "v": 2, "home": self.id, "seq": seq, "name": name, "named_at": named_at,
+                "homes": [self.doc(cid, people), *more],
+                "points": [{"home": self.id, "rid": p["rid"], "points": p["points"]} for p in people if p.get("points")]}
+
+
+LINKED: dict[str, tuple[str, Other]] = {}   # our webhook path for a link -> (clan, the home at the other end)
+
+
+async def _link_other_home(hass, hass_client_no_auth, fl, cid, user, other=None):
+    """What the other home does with an invite: say hello with its own address, a new key and its home id."""
+    other = other or Other()
     before = set(fl.clans.clans[cid]["links"])
     inv = await fl.clans.async_invite(user, cid)
     url, secret = clan_wire.parse_invite_link(inv["link"])
     client = await hass_client_no_auth()
     path = url.split("home-a.example")[1]
-    r = await client.post(path, json={"d": clan_wire.seal(secret, {"t": "hello", "url": "https://home-b.example/api/webhook/" + "b" * 48, "key": KEY})})
+    hello = {"t": "hello", "v": 2, "home": other.id, "url": "https://home-b.example/api/webhook/" + "b" * 48, "key": KEY}
+    r = await client.post(path, json={"d": clan_wire.seal(secret, hello)})
     assert r.status == 200
     welcome = clan_wire.unseal(secret, (await r.json())["d"])
-    assert welcome["t"] == "welcome" and welcome["cid"] == cid
+    assert welcome["t"] == "welcome" and welcome["cid"] == cid and welcome["v"] == 2 and welcome["home"] == fl.clans.home["id"]
     # One use only.
-    again = await client.post(path, json={"d": clan_wire.seal(secret, {"t": "hello", "url": "https://evil.example/x", "key": KEY})})
+    again = await client.post(path, json={"d": clan_wire.seal(secret, {**hello, "url": "https://evil.example/x"})})
     assert again.status in (404, 410, 200) and "d" not in (await again.json(content_type=None) or {})
     (lid,) = set(fl.clans.clans[cid]["links"]) - before
     their_path = welcome["url"].split("home-a.example")[1]
+    LINKED[their_path] = (cid, other)
     return client, lid, their_path
 
 
-async def _sync(client, path, seq, people, name="Cousins", named_at=1):
-    r = await client.post(path, json={"d": clan_wire.seal(KEY, {"t": "sync", "seq": seq, "name": name, "named_at": named_at, "people": people})})
+async def _sync(client, path, seq, people, name="Cousins", named_at=1, more=(), key=KEY):
+    cid, other = LINKED[path]
+    r = await client.post(path, json={"d": clan_wire.seal(key, other.sync(cid, seq, people, name, named_at, more))})
     return r.status
+
+
+def _pid(path, rid):
+    cid, other = LINKED[path]
+    return person_id(cid, other.id, rid)
+
+
+def _ours(msg):
+    """Our own list in a sync we sent: (its people by name, points by rid)."""
+    doc = msg["homes"][0]
+    assert "sig" in doc, "our list only named, not sent"
+    return {p["name"]: p for p in doc["people"]}, {e["rid"]: e["points"] for e in msg["points"]}
 
 
 ANN = "clan_" + "a1" * 6
@@ -202,7 +266,7 @@ async def test_another_home_joins_and_shares(hass, hass_ws_client, hass_client_n
     snap = {"status": "online", "motion": "drive", "place": "not_home", "pin": {"lat": 41.003, "lon": -82.0, "acc": 10}}
     assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann", "kid": False, "snap": snap, "points": pts}]) == 200
     await hass.async_block_till_done()
-    pid = remote_id(lid, ANN)
+    pid = _pid(path, ANN)
     assert fl.clans.people[pid]["name"] == "Ann" and fl.clans.people[pid]["last"]["tst"] == pts[-1]["tst"]
     # Seen by Dad only: not the kid still waiting, not Mom (admin, not in it). Dad may see everyone's trips at home, and an
     # admin ticked other homes too.
@@ -247,9 +311,11 @@ async def test_another_home_joins_and_shares(hass, hass_ws_client, hass_client_n
     link = fl.clans.clans[cid]["links"][lid]
     await fl.clans._send_one(cid, fl.clans.clans[cid], lid, link)
     out = [m for _u, m in sent if m["t"] == "sync"][-1]
-    names = {p["name"]: p for p in out["people"]}
-    assert set(names) == {"Dad"} and [q["tst"] for q in names["Dad"]["points"]] == [now - 30]
-    assert names["Dad"]["rid"].startswith("clan_") and "snap" in names["Dad"]
+    names, pts = _ours(out)
+    assert set(names) == {"Dad"} and [q["tst"] for q in pts[names["Dad"]["rid"]]] == [now - 30]
+    assert names["Dad"]["rid"].startswith("clan_") and "snap" in names["Dad"] and names["Dad"]["last"]["tst"] == now - 30
+    assert out["homes"][0]["home"] == fl.clans.home["id"] and clan_wire.check_home(out["homes"][0], cid)
+    assert {d["home"] for d in out["homes"]} == {fl.clans.home["id"]}   # theirs isn't sent back to them
     # Nothing new: no message until the heartbeat.
     n = len(sent)
     await fl.clans._send_one(cid, fl.clans.clans[cid], lid, link)
@@ -257,7 +323,7 @@ async def test_another_home_joins_and_shares(hass, hass_ws_client, hass_client_n
     # An admin says OK for the kid: now shared too.
     await fl.clans.async_approve(mom, cid, "kid")
     await fl.clans._send_one(cid, fl.clans.clans[cid], lid, link)
-    assert {p["name"] for p in sent[-1][1]["people"]} == {"Dad", "Kid"}
+    assert set(_ours(sent[-1][1])[0]) == {"Dad", "Kid"}
 
 
 async def test_replays_and_strangers_are_ignored(hass, hass_client_no_auth, home):
@@ -267,14 +333,21 @@ async def test_replays_and_strangers_are_ignored(hass, hass_client_no_auth, home
     assert await _sync(client, path, 5, [{"rid": ANN, "name": "Ann"}]) == 200
     assert await _sync(client, path, 5, [{"rid": ANN, "name": "Renamed"}]) == 200   # same number again: ignored
     assert await _sync(client, path, 3, []) == 200                                  # older: ignored
-    assert fl.clans.people[remote_id(lid, ANN)]["name"] == "Ann"
+    assert fl.clans.people[_pid(path, ANN)]["name"] == "Ann"
     r = await client.post(path, json={"d": clan_wire.seal("Z" * 32, {"t": "bye", "seq": 9})})
     assert r.status == 400 and fl.clans.clans[cid]["links"]
-    # They can't pass off one of our own people, or slip in more than allowed.
-    our = fl.clans._rid_of("dad")
-    assert await _sync(client, path, 6, [{"rid": our, "name": "Fake Dad"}, *[{"rid": f"clan_{i:012x}", "name": f"P{i}"} for i in range(80)]]) == 200
-    assert not any(p["name"] == "Fake Dad" for p in fl.clans.people.values())
-    assert len(fl.clans.people) == 49   # 50 looked at, the fake one skipped
+    # They can't speak for this home, or for a home they don't hold the key of, or slip in more than allowed.
+    cid_, other = LINKED[path]
+    me = fl.clans.home["id"]
+    fake_us = clan_wire.sign_home(other.seed, {"home": me, "pub": other.pub, "cid": cid, "ver": 9, "label": "x", "left": False,
+                                               "people": [{"rid": fl.clans._rid_of("dad"), "name": "Fake Dad"}]})
+    stranger = Other()
+    claims = clan_wire.sign_home(other.seed, {**stranger.doc(cid, [{"rid": ANN, "name": "Fake Stranger"}]), "pub": other.pub})
+    many = [{"rid": f"clan_{i:012x}", "name": f"P{i}"} for i in range(80)]
+    assert await _sync(client, path, 6, many, more=(fake_us, claims)) == 200
+    assert not any(p["name"].startswith("Fake") for p in fl.clans.people.values())
+    assert set(fl.clans.clans[cid]["homes"]) == {other.id}
+    assert len(fl.clans.people) == 50
 
 
 async def test_leaving_deletes_what_the_other_home_sent(hass, hass_client_no_auth, home):
@@ -285,7 +358,7 @@ async def test_leaving_deletes_what_the_other_home_sent(hass, hass_client_no_aut
     pt = {"tst": now - 10, "lat": 41.0, "lon": -82.0}
     bob = "clan_" + "b2" * 6
     assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann", "points": [pt]}, {"rid": bob, "name": "Bob", "points": [pt]}]) == 200
-    ann, bobid = remote_id(lid, ANN), remote_id(lid, bob)
+    ann, bobid = _pid(path, ANN), _pid(path, bob)
     # They take Bob out: he and his history go.
     assert await _sync(client, path, 2, [{"rid": ANN, "name": "Ann"}]) == 200
     assert bobid not in fl.clans.people and await hass.async_add_executor_job(fl.db.latest, bobid) is None
@@ -296,8 +369,10 @@ async def test_leaving_deletes_what_the_other_home_sent(hass, hass_client_no_aut
     assert cid not in fl.clans.clans and not fl.clans.people
     assert await hass.async_add_executor_job(fl.db.latest, ann) is None
     assert sent[-1][1]["t"] == "bye"
+    last = clan_wire.check_home(sent[-1][1]["left"], cid)   # signed, saying we left, for the homes that hear of us through them
+    assert last["left"] and last["home"] == fl.clans.home["id"] and last["people"] == []
     # Their webhook is gone too.
-    r = await client.post(path, json={"d": clan_wire.seal(KEY, {"t": "sync", "seq": 3, "people": []})})
+    r = await client.post(path, json={"d": clan_wire.seal(KEY, LINKED[path][1].sync(cid, 3, []))})
     assert r.status == 200 and not fl.clans.people   # Home Assistant answers unknown webhooks without saying so
 
 
@@ -322,12 +397,64 @@ async def test_people_from_one_home_are_passed_to_the_other(hass, hass_client_no
     assert await _sync(client, path_b, 1, [{"rid": ANN, "name": "Ann", "snap": {"place": "home"}}]) == 200
     c = fl.clans.clans[cid]
     await fl.clans._send_one(cid, c, lid_c, c["links"][lid_c])
-    to_c = sent[-1][1]["people"]
-    assert {p["name"] for p in to_c} == {"Dad", "Ann"}
-    c["links"][lid_b]["sigs"] = {}   # so something goes out
+    to_c = sent[-1][1]["homes"]
+    b = LINKED[path_b][1]
+    assert {d["home"] for d in to_c} == {fl.clans.home["id"], b.id}
+    assert {p["name"] for d in to_c for p in d["people"]} == {"Dad", "Ann"}
+    assert next(d for d in to_c if d["home"] == b.id)["sig"]   # B's list as B signed it, unchanged
+    c["links"][lid_b]["sent_ver"] = {}   # so something goes out
+    c["links"][lid_b]["roster"] = None
     await fl.clans._send_one(cid, c, lid_b, c["links"][lid_b])
     assert sent[-1][0].startswith("https://home-b.example")
-    assert {p["name"] for p in sent[-1][1]["people"]} == {"Dad"}
+    assert {d["home"] for d in sent[-1][1]["homes"]} == {fl.clans.home["id"]}
+
+
+async def test_a_home_heard_of_through_a_link_isnt_named_back_on_it(hass, hass_client_no_auth, home):
+    """Found testing three homes on 0.9.9b5: B knew C only through A. When A's link to C ended, B still named C back to A,
+    so A and B kept C alive for each other. A doesn't name a home back on the link it hears of it by, and an old copy of a
+    dropped home's list doesn't bring it back."""
+    fl, mom, dad, kid, sent = home
+    cid = await fl.clans.async_create(dad, "Cousins", None)
+    client, lid_b, path_b = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    _c2, lid_e, _pe = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    d = Other("D")
+    d_list = d.doc(cid, [{"rid": ANN, "name": "Ann"}])
+    assert await _sync(client, path_b, 1, [], more=(d_list,)) == 200
+    c = fl.clans.clans[cid]
+    await fl.clans._send_one(cid, c, lid_b, c["links"][lid_b])
+    assert d.id not in {x["home"] for x in sent[-1][1]["homes"]}          # not back to B
+    await fl.clans._send_one(cid, c, lid_e, c["links"][lid_e])
+    assert d.id in {x["home"] for x in sent[-1][1]["homes"]}              # on to E
+    # B stops naming D: D goes. B's old copy of D's list, come round again, doesn't bring D back; a newer one does.
+    assert await _sync(client, path_b, 2, []) == 200
+    assert d.id not in c["homes"] and not fl.clans.people
+    assert await _sync(client, path_b, 3, [], more=(d_list,)) == 200
+    assert d.id not in c["homes"] and not fl.clans.people
+    assert await _sync(client, path_b, 4, [], more=(d.doc(cid, [{"rid": ANN, "name": "Ann"}]),)) == 200
+    assert [p["name"] for p in fl.clans.people.values()] == ["Ann"]
+
+
+async def test_a_new_link_brings_back_a_dropped_home(hass, hass_client_no_auth, home):
+    """Found testing three homes on 0.9.9b5: home C, cut off, joined again, but its list hadn't changed, so the homes that
+    had dropped it took it for an old copy until its next re-sign. A new link forgets which homes were dropped, and our own
+    list goes out with a new version."""
+    fl, mom, dad, kid, sent = home
+    cid = await fl.clans.async_create(dad, "Cousins", None)
+    client, lid_b, path_b = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    d = Other("D")
+    d_list = d.doc(cid, [{"rid": ANN, "name": "Ann"}])
+    assert await _sync(client, path_b, 1, [], more=(d_list,)) == 200
+    c = fl.clans.clans[cid]
+    await fl.clans._send_one(cid, c, lid_b, c["links"][lid_b])
+    ver = sent[-1][1]["homes"][0]["ver"]
+    assert await _sync(client, path_b, 2, []) == 200
+    assert d.id in c["gone"]
+    _c2, lid_e, _pe = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    assert c["gone"] == {}
+    assert await _sync(client, path_b, 3, [], more=(d_list,)) == 200
+    assert [p["name"] for p in fl.clans.people.values()] == ["Ann"]
+    await fl.clans._send_one(cid, c, lid_e, c["links"][lid_e])
+    assert sent[-1][1]["homes"][0]["ver"] > ver
 
 
 async def test_removing_someone_from_clan_radar_takes_them_out_of_clans(hass, hass_client_no_auth, home):
@@ -351,10 +478,10 @@ async def test_clans_come_back_after_a_restart(hass, hass_client_no_auth, home):
     await hass.async_block_till_done()
     fl2 = hass.data[DOMAIN]
     assert fl2 is not fl and fl2.clans.clans[cid]["links"][lid]["seq_in"] == 1
-    assert fl2.clans.people[remote_id(lid, ANN)]["name"] == "Ann"
+    assert fl2.clans.people[_pid(path, ANN)]["name"] == "Ann"
     # The webhook works again after the restart.
     assert await _sync(client, path, 2, [{"rid": ANN, "name": "Ann B"}]) == 200
-    assert fl2.clans.people[remote_id(lid, ANN)]["name"] == "Ann B"
+    assert fl2.clans.people[_pid(path, ANN)]["name"] == "Ann B"
 
 
 async def test_relay_passes_clan_hooks(hass, hass_client_no_auth, home):
@@ -432,7 +559,7 @@ async def test_someone_new_brings_where_they_are_now(hass, home):
     c["links"]["L1"] = {"hook": "c" * 48, "url": "https://home-b.example/x", "key": KEY, "at": now, "seq_out": 0, "seq_in": 0,
                         "sent": {}, "sigs": {}, "next": 0, "fail": 0}
     await fl.clans._send_one(cid, c, "L1", c["links"]["L1"])
-    pts = sent[-1][1]["people"][0]["points"]
+    (pts,) = _ours(sent[-1][1])[1].values()
     assert [q["tst"] for q in pts] == [now - 600] and pts[0]["batt"] == 55
 
 
@@ -446,12 +573,12 @@ async def test_a_spot_saved_just_after_the_first_message_still_goes(hass, home):
     c["links"]["L1"] = {"hook": "c" * 48, "url": "https://home-b.example/x", "key": KEY, "at": now, "seq_out": 0, "seq_in": 0,
                         "sent": {}, "sigs": {}, "next": 0, "fail": 0}
     await fl.clans._send_one(cid, c, "L1", c["links"]["L1"])
-    assert "points" not in sent[-1][1]["people"][0]
+    assert sent[-1][1]["points"] == []
     await hass.async_add_executor_job(fl.db.add, "dad", {"tst": now - 120, "lat": 41.4, "lon": -82.2, "acc": 9, "batt": 61, "received": now, "backfilled": 0})
     fl.last["dad"] = {"tst": now - 120, "lat": 41.4, "lon": -82.2, "acc": 9, "batt": 61}
     c["links"]["L1"]["ok_at"] = 0  # due again
     await fl.clans._send_one(cid, c, "L1", c["links"]["L1"])
-    assert [q["batt"] for q in sent[-1][1]["people"][0]["points"]] == [61]
+    assert [q["batt"] for q in sent[-1][1]["points"][0]["points"]] == [61]
 
 
 async def test_a_kid_cant_bring_in_or_remove_another_home(hass, hass_ws_client, hass_client_no_auth, home):
@@ -467,12 +594,12 @@ async def test_a_kid_cant_bring_in_or_remove_another_home(hass, hass_ws_client, 
     client, lid, path = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
     assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann"}]) == 200
     assert (await _call(kws, type="clan_radar/clans", action="end_link", clan=cid, link=lid))["error"]["code"] == "not_allowed"
-    assert (await _call(kws, type="clan_radar/clans", action="remove_remote", person=remote_id(lid, ANN)))["error"]["code"] == "not_allowed"
+    assert (await _call(kws, type="clan_radar/clans", action="remove_remote", person=_pid(path, ANN)))["error"]["code"] == "not_allowed"
     assert fl.clans.card_info(kid)["clans"][0]["links"][0]["can_remove"] is False
     assert fl.clans.card_info(dad)["clans"][0]["links"][0]["can_remove"] is True
     assert fl.clans.clans[cid]["links"]
     dws = await _ws(hass, hass_ws_client, dad)
-    assert (await _call(dws, type="clan_radar/clans", action="remove_remote", person=remote_id(lid, ANN)))["success"]
+    assert (await _call(dws, type="clan_radar/clans", action="remove_remote", person=_pid(path, ANN)))["success"]
     assert not fl.clans.clans[cid]["links"] and not fl.clans.people
 
 
@@ -512,21 +639,133 @@ async def test_a_new_link_says_connecting_until_the_other_home_is_heard(hass, ha
     assert waiting() is False
 
 
-async def test_a_home_already_in_the_clan_cant_join_it_again(hass, hass_client_no_auth, home, aioclient_mock):
-    """Found testing three homes: a home in the clan through one home also joined through another. Everyone passed around
-    the loop came back as a new copy each time (19 of the home's own people), and someone who left never went away."""
+def _welcome(cid, other, their, v=2):
+    return {"d": clan_wire.seal(KEY, {"t": "welcome", "v": v, "home": other.id, "cid": cid, "name": "Cousins", "url": their})}
+
+
+async def _post_on(client, link, msg):
+    """What a home we joined sends us on that link."""
+    r = await client.post("/api/webhook/" + link["hook"], json={"d": clan_wire.seal(link["key"], msg)})
+    return r.status
+
+
+async def test_a_clan_can_be_a_triangle(hass, hass_client_no_auth, home, aioclient_mock):
+    """Found testing three homes on 0.9.9b2: a home in the clan through one home also joined through another, and everyone
+    passed around the loop came back as a new copy each time. With signed, numbered lists, each person is here once
+    whichever way their home's list comes, and a home that goes is gone."""
     fl, mom, dad, kid, sent = home
     cid = await fl.clans.async_create(dad, "Cousins", None)
-    client, lid, _path = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    client, lid_b, path_b = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    b, cc = LINKED[path_b][1], Other("C")
     other = "https://home-c.example/api/webhook/" + "c" * 48
     their = "https://home-c.example/api/webhook/" + "d" * 48
-    welcome = {"d": clan_wire.seal(KEY, {"t": "welcome", "cid": cid, "name": "Cousins", "url": their})}
-    aioclient_mock.post(other, json=welcome)
+    aioclient_mock.post(other, json=_welcome(cid, cc, their))
+    assert await fl.clans.async_join(dad, other + "#k=" + KEY, None) == cid
+    c = fl.clans.clans[cid]
+    (lid_c,) = set(c["links"]) - {lid_b}
+    link_c = c["links"][lid_c]
+    assert link_c["home"] == cc.id and set(c["people"]) == {"dad"}
+    ann, cat = {"rid": ANN, "name": "Ann"}, {"rid": "clan_" + "c3" * 6, "name": "Cat"}
+    c_list = cc.doc(cid, [cat])
+    # B sends its own list and C's (B is linked to C too); C sends its own and B's.
+    assert await _sync(client, path_b, 1, [ann], more=(c_list,)) == 200
+    b_list = b.doc(cid, [ann])
+    assert await _post_on(client, link_c, {"t": "sync", "v": 2, "home": cc.id, "seq": 1, "name": "Cousins", "named_at": 1,
+                                           "homes": [c_list, b_list], "points": []}) == 200
+    names = sorted(p["name"] for p in fl.clans.people.values())
+    assert names == ["Ann", "Cat"]
+    assert sorted(c["homes"][cc.id]["via"]) == sorted([lid_b, lid_c])
+    assert fl.clans.people[person_id(cid, cc.id, cat["rid"])]["link"] == lid_c   # straight from their home when we can
+    # Our own list, come back round, is never taken for someone else's.
+    await fl.clans._send_one(cid, c, lid_b, c["links"][lid_b])
+    ours = sent[-1][1]["homes"][0]
+    assert await _sync(client, path_b, 2, [ann], more=(c_list, ours)) == 200
+    assert sorted(p["name"] for p in fl.clans.people.values()) == ["Ann", "Cat"]
+    # An older copy of C's list that comes the long way round doesn't undo a newer one.
+    newer = cc.doc(cid, [cat, {"rid": "clan_" + "c4" * 6, "name": "Cody"}])
+    assert await _post_on(client, link_c, {"t": "sync", "v": 2, "home": cc.id, "seq": 2, "name": "Cousins", "named_at": 1,
+                                           "homes": [newer], "points": []}) == 200
+    assert await _sync(client, path_b, 3, [ann], more=(c_list,)) == 200
+    assert sorted(p["name"] for p in fl.clans.people.values()) == ["Ann", "Cat", "Cody"]
+    # B stops naming C: C still comes straight. Then C's link ends: nobody names C any more, so C and its people go.
+    assert await _sync(client, path_b, 4, [ann]) == 200
+    assert c["homes"][cc.id]["via"] == [lid_c] and len(fl.clans.people) == 3
+    await fl.clans.async_end_link(None, cid, lid_c)
+    assert cc.id not in c["homes"] and sorted(p["name"] for p in fl.clans.people.values()) == ["Ann"]
+
+
+async def test_a_home_that_left_stays_gone(hass, hass_client_no_auth, home):
+    """A home that left says so in a signed last list. An older list of it, still going round, doesn't bring it back."""
+    fl, mom, dad, kid, sent = home
+    cid = await fl.clans.async_create(dad, "Cousins", None)
+    client, lid_b, path_b = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    cc = Other("C")
+    old = cc.doc(cid, [{"rid": ANN, "name": "Ann"}])
+    assert await _sync(client, path_b, 1, [], more=(old,)) == 200
+    assert [p["name"] for p in fl.clans.people.values()] == ["Ann"]
+    assert await _sync(client, path_b, 2, [], more=(cc.doc(cid, [], left=True),)) == 200
+    assert not fl.clans.people and fl.clans.clans[cid]["homes"][cc.id]["left"]
+    assert await _sync(client, path_b, 3, [], more=(old,)) == 200
+    assert not fl.clans.people
+    # The last list is passed on, so the homes linked through us know too.
+    _c2, lid_d, _p = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    c = fl.clans.clans[cid]
+    await fl.clans._send_one(cid, c, lid_d, c["links"][lid_d])
+    assert any(d["home"] == cc.id and d["left"] for d in sent[-1][1]["homes"])
+
+
+async def test_a_home_not_heard_of_goes_quiet_then_goes(hass, hass_client_no_auth, home):
+    fl, mom, dad, kid, sent = home
+    cid = await fl.clans.async_create(dad, "Cousins", None)
+    client, lid_b, path_b = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    _c2, lid_d, _p = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    cc = Other("C")
+    assert await _sync(client, path_b, 1, [], more=(cc.doc(cid, [{"rid": ANN, "name": "Ann", "snap": {"place": "home",
+                                                                                                    "pin": {"lat": 1, "lon": 2}}}]),)) == 200
+    c, pid = fl.clans.clans[cid], person_id(cid, cc.id, ANN)
+    held = c["homes"][cc.id]
+    held["fresh_at"] = time.time() - STALE_S - 60
+    st = next(s for s in fl.clans.card_info(dad)["clan_states"] if s["attributes"]["member_id"] == pid)
+    assert st["attributes"]["fl_unreachable"] and st["attributes"]["fl_home"] == "C"
+    await fl.clans._send_one(cid, c, lid_d, c["links"][lid_d])
+    assert cc.id not in {d["home"] for d in sent[-1][1]["homes"]}   # not passed on
+    held["fresh_at"] = time.time() - FORGET_S - 60
+    assert await _sync(client, path_b, 2, []) == 200
+    assert cc.id not in c["homes"] and pid not in fl.clans.people
+
+
+async def test_a_home_on_another_version_is_told_to_update(hass, hass_client_no_auth, home, aioclient_mock):
+    fl, mom, dad, kid, sent = home
+    cid = await fl.clans.async_create(dad, "Cousins", None)
+    inv = await fl.clans.async_invite(dad, cid)
+    url, secret = clan_wire.parse_invite_link(inv["link"])
+    client = await hass_client_no_auth()
+    old_hello = {"t": "hello", "url": "https://home-b.example/api/webhook/" + "b" * 48, "key": KEY}
+    r = await client.post(url.split("home-a.example")[1], json={"d": clan_wire.seal(secret, old_hello)})
+    assert r.status == 426 and not fl.clans.clans[cid]["links"]
+    assert fl.clans.clans[cid]["invites"]   # still there: they can update and use it
+    other = "https://home-c.example/api/webhook/" + "c" * 48
+    their = "https://home-c.example/api/webhook/" + "d" * 48
+    aioclient_mock.post(other, json=_welcome(cid, Other(), their, v=None))
     with pytest.raises(Refused) as err:
         await fl.clans.async_join(dad, other + "#k=" + KEY, None)
-    assert err.value.code == "already_in"
-    assert list(fl.clans.clans[cid]["links"]) == [lid]           # nothing added here
-    assert [(u, m["t"]) for u, m in sent if u == their] == [("https://home-c.example/api/webhook/" + "d" * 48, "bye")]  # theirs ends too
+    assert err.value.code == "update_needed"
+    assert [m["t"] for u, m in sent if u == their] == ["bye"]
+
+
+async def test_clans_from_the_test_builds_are_cleared(hass, home):
+    """0.9.9b clans can't talk to this version, and were never in a release: they're deleted on the first start."""
+    fl, mom, dad, kid, sent = home
+    fl.data["clans"] = {"0" * 16: {"name": "Old", "people": {}, "links": {}, "invites": {}}}
+    fl.data["clan_people"] = {"clan_" + "1" * 12: {"clan": "0" * 16, "link": "x", "rid": ANN, "name": "Ann"}}
+    fl.data.pop("clan_wire")
+    home_id = fl.clans.home["id"]
+    await fl.async_save()
+    assert await hass.config_entries.async_reload(fl.entry.entry_id)
+    await hass.async_block_till_done()
+    fl2 = hass.data[DOMAIN]
+    assert fl2.clans.clans == {} and fl2.clans.people == {} and fl2.data["clan_wire"] == 2
+    assert fl2.clans.home["id"] == home_id   # the home's key stays
 
 
 async def test_a_home_cut_off_from_its_clan_can_join_it_again(hass, hass_client_no_auth, home, aioclient_mock):
@@ -548,7 +787,7 @@ async def test_a_home_cut_off_from_its_clan_can_join_it_again(hass, hass_client_
     assert before["links"] == {} and set(before["people"]) == {"dad", "grandpa", "kid"}
     other = "https://home-c.example/api/webhook/" + "c" * 48
     their = "https://home-c.example/api/webhook/" + "d" * 48
-    aioclient_mock.post(other, json={"d": clan_wire.seal(KEY, {"t": "welcome", "cid": cid, "name": "Cousins", "url": their})})
+    aioclient_mock.post(other, json=_welcome(cid, Other(), their))
     assert await fl.clans.async_join(dad, other + "#k=" + KEY, None) == cid
     c = fl.clans.clans[cid]
     (new,) = c["links"].values()
