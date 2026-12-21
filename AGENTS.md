@@ -164,6 +164,23 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-20: 0.9.9b6, clans version 2 (branch `clans-v2-homes`, pull request into BETA-RELEASE). It follows
+  `docs/design/clans-homes.md` in pull request #157. Each home has an Ed25519 key in `data["clan_home"]`, and its id is the
+  key's fingerprint. Each home signs its own list per clan (`_my_doc`; `clan_wire.sign_home` / `check_home`) and numbers it
+  with a version only it raises. Other homes pass the list on unchanged.
+  - Held lists are in `c["homes"][home]`. `via` is the links that last named that home. A home no link names is dropped
+    (`_forget`). One not newer for `STALE_S` isn't passed on, and the card gets `fl_unreachable`. After `FORGET_S` it's dropped.
+  - Leaving: the bye carries a signed list with `left: true`, which is kept for `FORGET_S` so older copies can't bring the home back.
+  - A person's id is `person_id(clan, home, rid)`, the same whichever way their home's list came. `already_in` is gone.
+  - Locks are per clan, and `_end_link` must be called with the lock held.
+  - A home is never named back on the link it's heard of by (`_route`). A home dropped because no link names it is kept in
+    `c["gone"]` with its version, and only a newer list brings it back. Without both, two homes kept a cut-off home alive
+    for each other (found live on three homes). A new link clears `gone` and re-signs our list (`_new_way`): otherwise a
+    cut-off home that joins again with an unchanged list is taken for an old copy until its next re-sign.
+  - Points aren't signed: a home in between could change history, but not who is in the clan or their newest reading.
+  - On the first start, clans from 0.9.9b1 to b5 are deleted (`data["clan_wire"]`). hello and welcome carry `v` and
+    `home`. A home on another version gets 426 or `update_needed`.
+
 - 2026-12-20: 0.9.9b5 on branch BETA-RELEASE: `async_join` reuses the clan here when a cut-off home joins again (b3 had made it
   always create one, and b4's rejoin then wiped the people, OKs and invites).
 

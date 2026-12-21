@@ -245,6 +245,13 @@ whether they can follow someone live.
 is never shown on the map or in the People list, and it sees everything by default, like an admin, without being
 able to change anything. To limit one, use **Phones → Permissions for wall displays and other logins**. Details and limits are in [SECURITY.md](SECURITY.md#permissions-for-each-login).
 
+## Clans
+
+A clan is a group of people who see each other on the map, also with people from another home that has its own Home
+Assistant, like grandparents or cousins. Tap **⋮** → **Clans** to start one and send an invite link. Clans are in test
+builds only for now. See **[docs/clans.md](docs/clans.md)**, and [SECURITY.md](SECURITY.md#clans-with-other-homes-test-builds)
+for what another home receives.
+
 ## Saved places and alerts
 
 Both are under the People list. Tap **Alerts** or **Saved places** to open them.
