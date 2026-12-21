@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.9b9
+> [!NOTE]
+> **Test build, not released.**
+
+- **Fixed: the home name an admin sets never showed at the other homes** (#167). People from another home now show their
+  home's name, in the people list and under ⋮ → Clans, and still **Another home** when it has none.
+
 ## 0.9.9b8
 > [!NOTE]
 > **Test build, not released.**

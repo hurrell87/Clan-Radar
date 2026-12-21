@@ -80,6 +80,9 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **0.9.9b3's `already_in` also refused a home whose only link had ended, so it could never join again (found by a tester).**
   It keeps the clan with no links. *Check:* when adding a refusal, test every way to reach that state: joined twice, cut off, a
   link ended, after a restart.
+- **The home name an admin sets in Clans never showed at the other home (0.9.9b8, #167, found by a tester).** The other home
+  got it (`fl_home`, `remote[].home`) but the card still said "Another home" everywhere. My live test checked the data, not
+  the screen. *Check:* a change people are meant to see is checked on the card itself, at the home that should see it.
 - **…and 0.9.9b4's rejoin replaced the clan with a new one holding only the person who joined (found by a tester).** The b3
   change had turned "use the clan if it's there" into "always make a new one", which only showed once rejoining was allowed.
   The b4 test had just one person, the one who joined, so it passed anyway. *Check:* a test of keeping something has more in
@@ -163,6 +166,9 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-21: 0.9.9b9 on branch BETA-RELEASE: the card shows `fl_home` (`_homeLabel`) on people from another home and each
+  home's name in ⋮ → Clans (#167).
 
 - 2026-12-21: 0.9.9b8 on branch BETA-RELEASE, Jonathan's answers on clans v2: `FORGET_S` 30 days, `MAX_HOMES` 20 (homes that
   left don't count), `clan_wire.MAX_PEOPLE` 30 and `_room` refuses a 31st (`too_many_people`), `home_label` / `async_home_name`

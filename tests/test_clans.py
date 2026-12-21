@@ -889,3 +889,15 @@ async def test_an_admin_names_this_home_for_other_homes(hass, hass_ws_client, ha
     await ws.send_json({"id": 1, "type": "clan_radar/clans", "action": "home_name", "name": "Grandma's"})
     r = await ws.receive_json()
     assert r["success"] and r["result"]["home_name"] == "Grandma's"
+
+
+def test_the_card_shows_the_other_homes_name():
+    """#167: the name an admin sets reached the other home but the card still said "Another home"."""
+    from pathlib import Path
+
+    card = (Path(__file__).parents[1] / "custom_components/clan_radar/frontend/clan-radar.js").read_text(encoding="utf-8")
+    assert "(s && s.attributes.fl_home) || tr('Another home')" in card
+    chip = card[card.index("if (remote) chips.unshift("):][:200]
+    assert "this._homeLabel(id)" in chip and "tr('Another home')" not in chip
+    row = card[card.index("for (const lid of [...new Set(c.remote.map((r) => r.link))])"):][:700]
+    assert "r.home || tr('Another home')" in row
