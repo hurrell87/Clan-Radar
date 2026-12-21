@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.14  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.29.15  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.14';
+  const CARD_VER = '2.29.15';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -24,7 +24,7 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.9.8.6';
+  const NEW_VERSION = '0.9.8.7';
   const NEW_IN = [
     "New Year's headbands with the year on December 31 and January 1, and hearts with Cupid's arrow on Valentine's Day. Turn holidays off in Settings.",
     'Check in: tell the family where you are. Turn on Get check-ins in Settings to hear about theirs.',
@@ -89,6 +89,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8.7', ['All movement went back to the last 3 hours when you tapped Show this time. The dates you pick now stay.']],
     ['0.9.8.6', ['Someone parked at a restaurant or a store showed Driving for up to 15 minutes. Five minutes without the car moving now shows Stopped, from when they pulled in.', 'A phone lying still could flicker to Walking.']],
     ['0.9.8.5', ['After Home Assistant restarted, someone parked at a house could still show at the neighbours\u2019 until their phone sent a new reading.']],
     ['0.9.8.4', ['Someone parked at a house could show at the neighbours\u2019 after one rough reading from their phone. Their pin now stays on the house.', 'An Any place alert for several people could miss an iPhone when someone had a very long name.', 'An alert saved while the alert list was still loading showed its old settings.']],
@@ -3928,6 +3929,13 @@
 
     _formInput(e) {
       const t = e.target, f = this._form;
+      if (t.name === 'rgfrom' || t.name === 'rgto') {
+        // Kept until Show this time: the panel redraws on every location update and when the box is left, and it
+        // used to put the default last 3 hours back before anyone could tap Show this time.
+        if (!this._rgDraft || this._rgDraft.pid !== this._person) this._rgDraft = { pid: this._person };
+        this._rgDraft[t.name] = t.value;
+        return;
+      }
       if (t.dataset && t.dataset.private != null) {
         if (e.type !== 'change') return;
         if (!t.checked) { this._privateSet(false); return; }
@@ -4034,13 +4042,15 @@
         return;
       }
       if (act === 'range-show' || act === 'range-clear') {
-        if (act === 'range-clear') this._range = null;
+        if (act === 'range-clear') { this._range = null; this._rgDraft = null; }
         else {
           const side = this._root.querySelector('.side');
-          const fv = side.querySelector('[name=rgfrom]').value, tv = side.querySelector('[name=rgto]').value;
+          const dr = this._rgDraft && this._rgDraft.pid === this._person ? this._rgDraft : {};
+          const fv = dr.rgfrom || side.querySelector('[name=rgfrom]').value, tv = dr.rgto || side.querySelector('[name=rgto]').value;
           const from = new Date(fv).getTime(), to = new Date(tv).getTime();
           if (!(from < to)) { this._flash = tr('Pick a start time before the end time.'); this._sig = ''; return this._update(); }
           this._range = { pid: this._person, from, to: Math.min(to, Date.now()) };
+          this._rgDraft = null;
         }
         this._trip = null; this._follow = false; this._followTrail = false;
         this._refresh(true);
@@ -5263,9 +5273,10 @@
         const loc = (ms) => { const d = new Date(ms); const z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
         const rg = this._range && this._range.pid === pid ? this._range : null;
         const f = rg ? rg.from : Date.now() - 3 * 3600e3, t = rg ? rg.to : Date.now();
+        const dr = this._rgDraft && this._rgDraft.pid === pid ? this._rgDraft : {};
         html += `<div class="rangebox"><div class="sec">${tr('All movement')}</div>
           <div class="hint">${tr('Every saved point is drawn on the map: driving and walking in their own colours. Pick a time to look back at.')}</div>
-          <div class="rg"><label>${tr('From')}<input type="datetime-local" name="rgfrom" value="${loc(f)}"></label><label>${tr('To')}<input type="datetime-local" name="rgto" value="${loc(t)}"></label></div>
+          <div class="rg"><label>${tr('From')}<input type="datetime-local" name="rgfrom" value="${esc(dr.rgfrom || loc(f))}"></label><label>${tr('To')}<input type="datetime-local" name="rgto" value="${esc(dr.rgto || loc(t))}"></label></div>
           <div class="row"><button class="btn small" data-act="range-show">${tr('Show this time')}</button>${rg ? `<button class="btn small ghost" data-act="range-clear">${tr('Back to {range}', { range: tr({ 24: 'last 24 hours', 72: 'last 3 days', 168: 'last 7 days' }[this._hours] || 'last 24 hours') })}</button>` : ''}<button class="btn small ghost" data-act="move-off">${tr('Trips only')}</button></div>
           <div class="legend"><span><i style="background:${PREF.speedGradient ? "linear-gradient(90deg,#16bf66,#facc15,#ff851b,#ef3038)" : esc(PREF.cDrive)}"></i>${tr('Driving')}</span><span><i style="background:${esc(PREF.cWalk)};box-shadow:0 0 0 2px #07101d inset"></i>${tr('Walking')}</span></div></div>`;
       } else if (this._trk(pid)) {
