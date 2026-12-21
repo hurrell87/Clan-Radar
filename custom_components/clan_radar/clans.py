@@ -563,9 +563,12 @@ class Clans:
             # Their home has made the link already: tell it to drop it.
             await self._post({"url": their_url, "key": key, "seq_out": 0}, {"t": "bye"}, quiet=True)
             raise Refused("already_in")
-        if len(self.clans) >= MAX_CLANS:
-            raise Refused("too_many")
-        c = self.clans[cid] = {"name": name, "by": user.id, "at": int(time.time()), "people": {}, "links": {}, "invites": {}}
+        c = self.clans.get(cid)
+        if c is None:
+            if len(self.clans) >= MAX_CLANS:
+                raise Refused("too_many")
+            c = self.clans[cid] = {"name": name, "by": user.id, "at": int(time.time()), "people": {}, "links": {}, "invites": {}}
+        # Cut off and joining again: the clan here keeps everyone in it, their OKs and its open invites.
         if mid not in c["people"]:
             c["people"][mid] = self._entry(user, mid)
         lid = secrets.token_hex(8)

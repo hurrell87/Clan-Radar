@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.9b5
+> [!NOTE]
+> **Test build, not released.**
+
+- **Fixed: a home that joined its clan again lost everyone else in it.** In 0.9.9b4, only the person who joined again came
+  back; everyone else from that home in the clan, kids' OKs and open invites were gone. Now the clan stays as it was and
+  gets the new link.
+- **Fixed: All movement went back to the last 3 hours when you tapped Show this time** (also in 0.9.8.7). The dates you pick
+  now stay until you tap it.
+
 ## 0.9.9b4
 > [!NOTE]
 > **Test build, not released.**

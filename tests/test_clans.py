@@ -530,18 +530,32 @@ async def test_a_home_already_in_the_clan_cant_join_it_again(hass, hass_client_n
 
 
 async def test_a_home_cut_off_from_its_clan_can_join_it_again(hass, hass_client_no_auth, home, aioclient_mock):
-    """Found testing 0.9.9b3: a home whose only link ended keeps the clan with no links, and was refused as already in it."""
+    """Found testing 0.9.9b3: a home whose only link ended keeps the clan with no links, and was refused as already in it.
+    Then 0.9.9b4 let it join, but replaced the clan with a new one holding only the person who joined: everyone else in it
+    here, kids' OKs and open invites were lost."""
+    from homeassistant.components import webhook
+
     fl, mom, dad, kid, sent = home
     cid = await fl.clans.async_create(dad, "Cousins", None)
+    await fl.clans.async_add(mom, cid, "grandpa")
+    await fl.clans.async_add(kid, cid, "kid")
+    await fl.clans.async_approve(mom, cid, "kid")
     client, lid, _path = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    inv = await fl.clans.async_invite(dad, cid)
+    hook = clan_wire.parse_invite_link(inv["link"])[0].rsplit("/", 1)[1]
     await fl.clans.async_end_link(None, cid, lid)
-    assert fl.clans.clans[cid]["links"] == {} and "dad" in fl.clans.clans[cid]["people"]
+    before = fl.clans.clans[cid]
+    assert before["links"] == {} and set(before["people"]) == {"dad", "grandpa", "kid"}
     other = "https://home-c.example/api/webhook/" + "c" * 48
     their = "https://home-c.example/api/webhook/" + "d" * 48
     aioclient_mock.post(other, json={"d": clan_wire.seal(KEY, {"t": "welcome", "cid": cid, "name": "Cousins", "url": their})})
     assert await fl.clans.async_join(dad, other + "#k=" + KEY, None) == cid
-    (new,) = fl.clans.clans[cid]["links"].values()
-    assert new["url"] == their and "dad" in fl.clans.clans[cid]["people"]
+    c = fl.clans.clans[cid]
+    (new,) = c["links"].values()
+    assert new["url"] == their
+    assert c is before and set(c["people"]) == {"dad", "grandpa", "kid"}   # everyone here is still in it
+    assert c["people"]["kid"]["ok"] is True and c["people"]["grandpa"]["ok"] is True
+    assert hook in c["invites"] and hook in hass.data[webhook.DOMAIN]     # the open invite still works
     assert not [m for u, m in sent if u == their and m["t"] == "bye"]
 
 
