@@ -328,6 +328,7 @@
  "time": "tid",
  "top {unit}": "maks. {unit}",
  "{dist} · {time} from home": "{dist} · {time} fra hjemmet",
+ "{dist} · {time} from you": "{dist} · {time} fra dig",
  "{name} is back on OwnTracks.": "{name} er tilbage på OwnTracks.",
  "{name} is back on the map.": "{name} er tilbage på kortet.",
  "{name} is hidden from the map for everyone. Admins can show them again at the bottom of the People list.": "{name} er skjult fra kortet for alle. Administratorer kan vise personen igen nederst i listen Personer.",

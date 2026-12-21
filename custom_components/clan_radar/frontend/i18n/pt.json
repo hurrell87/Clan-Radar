@@ -328,6 +328,7 @@
  "time": "tempo",
  "top {unit}": "máx. {unit}",
  "{dist} · {time} from home": "{dist} · {time} de casa",
+ "{dist} · {time} from you": "{dist} · {time} de você",
  "{name} is back on OwnTracks.": "{name} voltou a usar o OwnTracks.",
  "{name} is back on the map.": "{name} voltou ao mapa.",
  "{name} is hidden from the map for everyone. Admins can show them again at the bottom of the People list.": "{name} está oculto no mapa para todos. Administradores podem mostrá-lo de novo no fim da lista de Pessoas.",

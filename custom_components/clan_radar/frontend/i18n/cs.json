@@ -328,6 +328,7 @@
  "time": "čas",
  "top {unit}": "max. {unit}",
  "{dist} · {time} from home": "{dist} · {time} od domova",
+ "{dist} · {time} from you": "{dist} · {time} od tebe",
  "{name} is back on OwnTracks.": "{name} je zpět na OwnTracks.",
  "{name} is back on the map.": "{name} je zpět na mapě.",
  "{name} is hidden from the map for everyone. Admins can show them again at the bottom of the People list.": "{name} – skryto na mapě pro všechny. Správci to mohou vrátit dole v seznamu Osoby.",

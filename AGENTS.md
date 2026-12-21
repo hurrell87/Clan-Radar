@@ -160,6 +160,12 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-20: 0.9.9b6 (branch `distance-to-person`), ported from the tester's old family-map card: "{dist} · {time} from
+  you" in the people list. The card's `_ensureAway` and `driveBetween` work like `_ensureDrive` and `driveHome`: the
+  viewer's own person to theirs, cached for 2 minutes and on a grid of about 100 m. The own road server goes through the new
+  `clan_radar/roads/route`, and the public server is OSRM. Made in parallel with clans v2 (0.9.9b5), so the version lines
+  conflict: merge v2 first.
+
 - 2026-12-20: 0.9.9b4 on branch BETA-RELEASE: `already_in` only while the clan here still has links, and `_drop_people` uses
   `pop(pid, None)`. The tester's v2 design (homes as the top level, signed home lists) is in pull request #157,
   `docs/design/clans-homes.md`, with open questions for Jonathan. Clans stay test builds until he decides.
