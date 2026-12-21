@@ -56,6 +56,9 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **A new setup screen was only updated in English, and 69 of 106 texts were missing in every other language (0.9.8.1, #145).**
   *Check:* change a text in `strings.json` and every file in `translations/` together. `tests/test_translations.py` fails if a
   language misses a text, has one too many, or has different `{placeholders}`. Button names quoted inside a text change with the button.
+- **Someone from another home who was at their own home showed this home's address (0.9.9b1 to b9).** `_zoneOf` turned
+  their state `home` into this home's `zone.home`, and `_placeAddress` gave its address. *Check:* in clan tests, put people
+  from the other home at their own Home and at their saved places, and read each one's address on the card.
 - **Holiday headbands were cut off at the top of the map and covered names when people stood together (caught before 0.9.8.1 went
   out).** *Check:* anything that makes a pin bigger is looked at on the real map: someone at the top edge, several people in one
   place, a phone and a computer.
@@ -166,6 +169,9 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-21: 0.9.9b10 on branch BETA-RELEASE: `_zoneOf` matches people from another home (`fl_remote`) only by
+  coordinates to this home's zones, never by their state name, so their Home no longer shows this home's address.
 
 - 2026-12-21: 0.9.9b9 on branch BETA-RELEASE: the card shows `fl_home` (`_homeLabel`) on people from another home and each
   home's name in ⋮ → Clans (#167).

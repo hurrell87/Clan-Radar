@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.9b10
+> [!NOTE]
+> **Test build, not released.**
+
+- **Fixed: someone from another home who was at their own home showed this home's address.** Their Home is their home, not
+  yours, so the card took your Home's address and showed it under their name. Now only a saved place here that they're really
+  standing in shows its address; otherwise it's looked up from where they are, like anywhere else.
+
 ## 0.9.9b9
 > [!NOTE]
 > **Test build, not released.**
