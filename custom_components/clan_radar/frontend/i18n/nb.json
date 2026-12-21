@@ -574,5 +574,10 @@
  "Hide Check in button": "Skjul «Sjekk inn»-knappen",
  "Other settings are in the code editor.": "Andre innstillinger finner du i kodeeditoren.",
  "person deleted in Home Assistant": "person slettet i Home Assistant",
- "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Personen ble slettet i Home Assistant, men blir værende i Clan Radar til du trykker på Fjern her. Har personen en ekstra oppføring, fjern den som ikke brukes."
+ "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Personen ble slettet i Home Assistant, men blir værende i Clan Radar til du trykker på Fjern her. Har personen en ekstra oppføring, fjern den som ikke brukes.",
+ "Rename": "Endre navn",
+ "Rename {name}": "Endre navn på {name}",
+ "This is the name everyone sees on the map and in OwnTracks. It doesn’t change their Home Assistant person.": "Dette er navnet alle ser på kartet og i OwnTracks. Personen i Home Assistant endres ikke.",
+ "Type a name.": "Skriv et navn.",
+ "Couldn’t save. Try again.": "Kunne ikke lagre. Prøv igjen."
 }

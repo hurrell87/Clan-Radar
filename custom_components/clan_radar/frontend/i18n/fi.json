@@ -574,5 +574,10 @@
  "Hide Check in button": "Piilota Ilmoittaudu-painike",
  "Other settings are in the code editor.": "Muut asetukset ovat koodieditorissa.",
  "person deleted in Home Assistant": "henkilö poistettu Home Assistantista",
- "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Henkilö poistettiin Home Assistantista, mutta hän pysyy Clan Radarissa, kunnes napautat tästä Poista. Jos hänellä on toinen merkintä, poista se, jota ei käytetä."
+ "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Henkilö poistettiin Home Assistantista, mutta hän pysyy Clan Radarissa, kunnes napautat tästä Poista. Jos hänellä on toinen merkintä, poista se, jota ei käytetä.",
+ "Rename": "Nimeä uudelleen",
+ "Rename {name}": "Nimeä {name} uudelleen",
+ "This is the name everyone sees on the map and in OwnTracks. It doesn’t change their Home Assistant person.": "Tämän nimen kaikki näkevät kartalla ja OwnTracksissa. Henkilö Home Assistantissa ei muutu.",
+ "Type a name.": "Kirjoita nimi.",
+ "Couldn’t save. Try again.": "Tallennus epäonnistui. Yritä uudelleen."
 }

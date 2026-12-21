@@ -574,5 +574,10 @@
  "Hide Check in button": "Ocultar el botón «Estoy aquí»",
  "Other settings are in the code editor.": "Los demás ajustes están en el editor de código.",
  "person deleted in Home Assistant": "persona eliminada en Home Assistant",
- "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Su persona de Home Assistant se eliminó, pero sigue en Clan Radar hasta que toques Quitar aquí. Si tiene una segunda entrada, quita la que no se usa."
+ "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Su persona de Home Assistant se eliminó, pero sigue en Clan Radar hasta que toques Quitar aquí. Si tiene una segunda entrada, quita la que no se usa.",
+ "Rename": "Renombrar",
+ "Rename {name}": "Renombrar a {name}",
+ "This is the name everyone sees on the map and in OwnTracks. It doesn’t change their Home Assistant person.": "Es el nombre que todos ven en el mapa y en OwnTracks. No cambia su persona de Home Assistant.",
+ "Type a name.": "Escribe un nombre.",
+ "Couldn’t save. Try again.": "No se pudo guardar. Inténtalo de nuevo."
 }

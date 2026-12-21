@@ -477,17 +477,17 @@ async def test_subscriber_gets_the_message_and_tapping_opens_the_person(hass, fa
     }
 
 
-async def test_message_uses_the_home_assistant_persons_name(hass, family):
-    """A member called "JC" linked to Jo's person checks in as Jo."""
+async def test_message_uses_the_name_in_clan_radar(hass, family):
+    """The name typed in Clan Radar, the one the map shows, even when their Home Assistant person has another."""
     fl = family.fl
-    await fl.async_update_member("kid", name="JC")
-    hass.states.async_set("person.kid", "home", {"device_trackers": [TRK.format("kid")], "friendly_name": "Jo Carter",
+    await fl.async_update_member("kid", name="Jo")
+    hass.states.async_set("person.kid", "home", {"device_trackers": [TRK.format("kid")], "friendly_name": "Homeserver",
                                                  "user_id": family.kid.id})
     svc, calls = _phone(hass, family.dad, "Pixel Dad")
     await _subscribe(fl, family.dad, svc)
     await checkin.async_check_in(fl, family.kid, place="Mom's")
-    await fl.async_update_member("tess", name="TC")  # not linked, but a person uses her tracker: the person's name
-    hass.states.async_set("person.tess", "home", {"device_trackers": [TRK.format("tess")], "friendly_name": "Tess Carter",
+    await fl.async_update_member("tess", name="Tess")  # not linked, but a person uses her tracker: still her own name
+    hass.states.async_set("person.tess", "home", {"device_trackers": [TRK.format("tess")], "friendly_name": "Admin",
                                                   "user_id": family.tess.id})
     await checkin.async_check_in(fl, family.tess, place="School")
     await hass.async_block_till_done(wait_background_tasks=True)
