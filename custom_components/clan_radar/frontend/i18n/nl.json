@@ -570,5 +570,9 @@
  "Happy Holidays from Clan Radar!": "Fijne feestdagen van Clan Radar!",
  "Happy New Year from Clan Radar!": "Gelukkig nieuwjaar van Clan Radar!",
  "Happy Valentine's Day from Clan Radar!": "Fijne Valentijnsdag van Clan Radar!",
- "Turn off": "Uitzetten"
+ "Turn off": "Uitzetten",
+ "Hide Check in button": "Knop ‘Inchecken’ verbergen",
+ "Other settings are in the code editor.": "Overige instellingen staan in de code-editor.",
+ "person deleted in Home Assistant": "persoon verwijderd in Home Assistant",
+ "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "De persoon is in Home Assistant verwijderd, maar blijft in Clan Radar tot je hier op Verwijderen tikt. Is er een tweede item voor deze persoon, verwijder dan het item dat niet gebruikt wordt."
 }

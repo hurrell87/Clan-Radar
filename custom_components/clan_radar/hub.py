@@ -2045,10 +2045,23 @@ class ClanRadar:
             **self.status(mid),
             "motion": self.motion(mid),
         }
+        info["person_gone"] = self.person_gone(m)
         if p:
             info["last"] = {k: p.get(k) for k in ("tst", "lat", "lon", "acc", "vel", "batt", "bs", "conn", "backfilled")}
             info["spot"] = self.spot(mid)
         return info
+
+    def person_gone(self, m: dict[str, Any]) -> bool:
+        """Linked to a Home Assistant person who has since been deleted.
+
+        Clan Radar keeps its own list of people, so deleting the person in Home Assistant leaves them here, and
+        the Phones list says so. Only once people have loaded (a restart isn't a deletion), and only when
+        Home Assistant doesn't know the person at all, not when it's just unavailable.
+        """
+        pid = m.get("person")
+        if not pid or "person" not in self.hass.config.components or self.hass.states.get(pid) is not None:
+            return False
+        return er.async_get(self.hass).async_get(pid) is None
 
 
 def member_device_info(m: dict[str, Any]) -> DeviceInfo:

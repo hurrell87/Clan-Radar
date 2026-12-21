@@ -570,5 +570,9 @@
  "Happy Holidays from Clan Radar!": "Clan Radar'dan mutlu bayramlar!",
  "Happy New Year from Clan Radar!": "Clan Radar'dan mutlu yıllar!",
  "Happy Valentine's Day from Clan Radar!": "Clan Radar'dan Sevgililer Gününüz kutlu olsun!",
- "Turn off": "Kapat"
+ "Turn off": "Kapat",
+ "Hide Check in button": "“Buradayım” düğmesini gizle",
+ "Other settings are in the code editor.": "Diğer ayarlar kod düzenleyicisinde.",
+ "person deleted in Home Assistant": "kişi Home Assistant'ta silindi",
+ "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Kişi Home Assistant'ta silindi ama buradan Kaldır'a dokunana kadar Clan Radar'da kalır. İkinci bir kaydı varsa, kullanılmayanı kaldır."
 }

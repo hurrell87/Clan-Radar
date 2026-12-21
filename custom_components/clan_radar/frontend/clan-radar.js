@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.16  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.29.17  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.16';
+  const CARD_VER = '2.29.17';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -24,8 +24,10 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.9.8.8';
+  const NEW_VERSION = '0.9.8.9';
   const NEW_IN = [
+    'Hide the Check in button on a card, for example a wall display: tick Hide Check in button in the card editor.',
+    'The Phones list now says when someone\u2019s Home Assistant person was deleted, so you know to remove them in Clan Radar too.',
     'See how far each person is from you by road, next to their name.',
     "New Year's headbands with the year on December 31 and January 1, and hearts with Cupid's arrow on Valentine's Day. Turn holidays off in Settings.",
     'Check in: tell the family where you are. Turn on Get check-ins in Settings to hear about theirs.',
@@ -90,6 +92,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8.9', ['Checking in while parked could name the place next door after a rough reading from the phone. It now goes by where the map shows them.']],
     ['0.9.8.7', ['All movement went back to the last 3 hours when you tapped Show this time. The dates you pick now stay.']],
     ['0.9.8.6', ['Someone parked at a restaurant or a store showed Driving for up to 15 minutes. Five minutes without the car moving now shows Stopped, from when they pulled in.', 'A phone lying still could flicker to Walking.']],
     ['0.9.8.5', ['After Home Assistant restarted, someone parked at a house could still show at the neighbours\u2019 until their phone sent a new reading.']],
@@ -1421,7 +1424,50 @@
     .stats b{font-size:15px}
   }`;
 
+  // The card editor (#168, by Xento): only the Hide Check in button switch. Everything else is set in the code editor,
+  // so it says so rather than look like the card has no other settings.
+  class PeopleMapEditor extends HTMLElement {
+    set hass(hass) {
+      if (!hass) return;
+      // The same language as the card, so opening the editor never switches the card's preview to another one.
+      const cl = PREF.lang !== 'auto' ? PREF.lang : this._config && this._config.language;
+      loadLang(cl && cl !== 'auto' ? cl : (hass.locale && hass.locale.language) || hass.language, () => this._text());
+      this._text();
+    }
+
+    _text() {
+      this._label.textContent = tr('Hide Check in button');
+      this._hint.textContent = tr('Other settings are in the code editor.');
+    }
+
+    constructor() {
+      super();
+      const label = document.createElement('label');
+      this._toggle = document.createElement('input');
+      this._toggle.type = 'checkbox';
+      this._label = document.createElement('span');
+      this._hint = document.createElement('p');
+      this._text();
+      label.append(this._toggle, this._label);
+      this.attachShadow({ mode: 'open' }).append(label, this._hint);
+      this._toggle.addEventListener('change', () => {
+        this._config = { ...this._config, hide_check_in: this._toggle.checked };
+        this.dispatchEvent(new CustomEvent('config-changed', {
+          detail: { config: this._config }, bubbles: true, composed: true,
+        }));
+      });
+    }
+
+    setConfig(config) {
+      this._config = config;
+      this._toggle.checked = config.hide_check_in === true;
+    }
+  }
+  if (!customElements.get('people-map-card-editor')) customElements.define('people-map-card-editor', PeopleMapEditor);
+
   class PeopleMapCard extends HTMLElement {
+    static getConfigElement() { return document.createElement('people-map-card-editor'); }
+
     setConfig(c) {
       this._config = Object.assign({ hours: 24 }, c || {});
       this.toggleAttribute('full-page', this._config.full_page === true);
@@ -2925,6 +2971,7 @@
 
     // The Check in button: above the People list, or on your own trips page.
     _ciButtonHtml(pid) {
+      if (this._config?.hide_check_in === true) return '';
       const mine = (this._ci && this._ci.members) || [];
       const mids = pid ? this._membersForPid(pid).filter((m) => mine.includes(m)) : mine;
       if (!mids.length) return '';
@@ -4951,14 +4998,15 @@
         const st = (m.status === 'waiting_for_phone' && !ot ? tr(kind === 'findmy' ? 'Waiting for Find My' : 'Waiting for tracker') : (lbl[m.quiet || m.status] || m.status))
           + (ot && m.invite_pending && !m.connected ? ' · ' + tr('link sent') : '')
           + (fmi && fmi.backup_active ? ' · ' + tr('via Find My') : '')
-          + (fmi && fmi.state === 'reauth' ? ' · ' + tr('Find My sign-in expired') : '');
+          + (fmi && fmi.state === 'reauth' ? ' · ' + tr('Find My sign-in expired') : '')
+          + (m.person_gone ? ' · ' + tr('person deleted in Home Assistant') : '');
         const again = this._confirm === 'fll:' + m.id;
         const del = this._confirm === 'fl:' + m.id;
         // A row opens by itself while one of its buttons is waiting for "Tap again".
         const ro = this._phoneOpen === m.id || again || del;
         return `<div class="ph ${ro ? 'open' : ''}">
           <button class="phr" data-act="fl-row" data-id="${esc(m.id)}"><span class="dot ${ok(m) ? 'ok' : 'bad'}"></span><span class="pn">${esc(m.name)}</span><span class="pw">${esc([st, seen].filter(Boolean).join(' · '))}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>
-          ${ro ? `<div class="phx">${this._fmLine(m)}${m.app_backup ? `<div class="pw"><ha-icon icon="mdi:lifebuoy" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc(m.app_backup_active ? tr('Home Assistant app is filling in: OwnTracks has gone quiet') : tr('Backup: Home Assistant app'))}</div>` : ''}<div class="pw"><ha-icon icon="${SRC_ICON[kind] || SRC_ICON.other}" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc([SRC[kind] || SRC.other, ot ? plat : '', ot ? (m.encrypted ? '🔒 ' + tr('encrypted') : tr('not encrypted yet')) : tr('not encrypted')].filter(Boolean).join(' · '))}</div><div class="row">
+          ${ro ? `<div class="phx">${m.person_gone ? `<div class="pw"><ha-icon icon="mdi:account-alert-outline" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc(tr('Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn\u2019t used.'))}</div>` : ''}${this._fmLine(m)}${m.app_backup ? `<div class="pw"><ha-icon icon="mdi:lifebuoy" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc(m.app_backup_active ? tr('Home Assistant app is filling in: OwnTracks has gone quiet') : tr('Backup: Home Assistant app'))}</div>` : ''}<div class="pw"><ha-icon icon="${SRC_ICON[kind] || SRC_ICON.other}" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc([SRC[kind] || SRC.other, ot ? plat : '', ot ? (m.encrypted ? '🔒 ' + tr('encrypted') : tr('not encrypted yet')) : tr('not encrypted')].filter(Boolean).join(' · '))}</div><div class="row">
             ${ot ? `<button class="btn small ghost" data-act="fl-link" data-id="${esc(m.id)}">${again ? tr('Tap again') : m.connected ? tr('New phone') : tr('Send link')}</button>` : ''}
             ${m.connected ? `<button class="btn small ghost" data-act="drv-open" data-id="${esc(m.id)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving')}</button>` : ''}
             <button class="btn small ghost" data-act="src-open" data-id="${esc(m.id)}">${tr('Change source')}</button>

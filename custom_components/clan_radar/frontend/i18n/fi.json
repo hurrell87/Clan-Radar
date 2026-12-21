@@ -570,5 +570,9 @@
  "Happy Holidays from Clan Radar!": "Hyvää joulunaikaa toivottaa Clan Radar!",
  "Happy New Year from Clan Radar!": "Hyvää uutta vuotta toivottaa Clan Radar!",
  "Happy Valentine's Day from Clan Radar!": "Hyvää ystävänpäivää toivottaa Clan Radar!",
- "Turn off": "Poista käytöstä"
+ "Turn off": "Poista käytöstä",
+ "Hide Check in button": "Piilota Ilmoittaudu-painike",
+ "Other settings are in the code editor.": "Muut asetukset ovat koodieditorissa.",
+ "person deleted in Home Assistant": "henkilö poistettu Home Assistantista",
+ "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Henkilö poistettiin Home Assistantista, mutta hän pysyy Clan Radarissa, kunnes napautat tästä Poista. Jos hänellä on toinen merkintä, poista se, jota ei käytetä."
 }

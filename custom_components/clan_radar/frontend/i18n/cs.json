@@ -570,5 +570,9 @@
  "Happy Holidays from Clan Radar!": "Veselé svátky přeje Clan Radar!",
  "Happy New Year from Clan Radar!": "Šťastný nový rok přeje Clan Radar!",
  "Happy Valentine's Day from Clan Radar!": "Krásného Valentýna přeje Clan Radar!",
- "Turn off": "Vypnout"
+ "Turn off": "Vypnout",
+ "Hide Check in button": "Skrýt tlačítko „Ohlásit se“",
+ "Other settings are in the code editor.": "Další nastavení najdete v editoru kódu.",
+ "person deleted in Home Assistant": "osoba smazána v Home Assistantu",
+ "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Osoba byla v Home Assistantu smazána, ale v Clan Radar zůstane, dokud tu neklepneš na Odebrat. Pokud má druhý záznam, odeber ten, který se nepoužívá."
 }

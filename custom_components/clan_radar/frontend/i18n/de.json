@@ -570,5 +570,9 @@
  "Happy Holidays from Clan Radar!": "Frohe Feiertage wünscht Clan Radar!",
  "Happy New Year from Clan Radar!": "Ein frohes neues Jahr wünscht Clan Radar!",
  "Happy Valentine's Day from Clan Radar!": "Einen schönen Valentinstag wünscht Clan Radar!",
- "Turn off": "Ausschalten"
+ "Turn off": "Ausschalten",
+ "Hide Check in button": "„Einchecken“ ausblenden",
+ "Other settings are in the code editor.": "Weitere Einstellungen findest du im Code-Editor.",
+ "person deleted in Home Assistant": "Person in Home Assistant gelöscht",
+ "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Die Person wurde in Home Assistant gelöscht, bleibt aber in Clan Radar, bis du hier auf Entfernen tippst. Gibt es einen zweiten Eintrag für sie, entferne den, der nicht genutzt wird."
 }

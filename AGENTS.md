@@ -59,6 +59,9 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **A new setup screen was only updated in English, and 69 of 106 texts were missing in every other language (0.9.8.1, #145).**
   *Check:* change a text in `strings.json` and every file in `translations/` together. `tests/test_translations.py` fails if a
   language misses a text, has one too many, or has different `{placeholders}`. Button names quoted inside a text change with the button.
+- **New card text was written straight into the code in two languages instead of going through frontend/i18n (#168).**
+  *Check:* every text people see goes through `tr()`, with the phrase added to all 13 files in `frontend/i18n`, and a test
+  that each language has it (`test_new_texts_are_in_every_language`).
 - **Holiday headbands were cut off at the top of the map and covered names when people stood together (caught before 0.9.8.1 went
   out).** *Check:* anything that makes a pin bigger is looked at on the real map: someone at the top edge, several people in one
   place, a phone and a computer.
@@ -158,6 +161,14 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-21: 0.9.8.9 on branch release-0989, from main (has Neil's #164): Xento's #168 (hide_check_in, card editor) with
+  its two texts moved into frontend/i18n for all 13 languages and a "code editor" hint; `person_gone` in member_info and a
+  note in Phones when a member's linked Home Assistant person no longer exists (only once `person` has loaded); a guide
+  section on Clan Radar's people vs Home Assistant's people and OwnTracks friends. The status sensor was checked and left
+  on the raw reading: Home Assistant's zone test counts accuracy, so the rough wake-up reading still lands in the place.
+
+- 2026-12-21: hide-check-in adds an optional card editor checkbox and hide_check_in. Release version left to the maintainer.
 
 - 2026-12-21: 0.9.8.8 on branch distance-from-you, from main: Jster42's two distance commits from #165 (`_ensureAway`,
   `clan_radar/roads/route`) without clans, and "from you" replaces "from home" except on your own entry and for a login with
