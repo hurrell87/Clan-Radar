@@ -159,6 +159,8 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-21: hide-check-in adds an optional card editor checkbox and hide_check_in. Release version left to the maintainer.
+
 - 2026-12-21: 0.9.8.8 on branch distance-from-you, from main: Jster42's two distance commits from #165 (`_ensureAway`,
   `clan_radar/roads/route`) without clans, and "from you" replaces "from home" except on your own entry and for a login with
   no position (`_mePos`). Clans stay on BETA-RELEASE.
