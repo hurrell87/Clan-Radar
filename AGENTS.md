@@ -80,6 +80,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **0.9.9b3's `already_in` also refused a home whose only link had ended, so it could never join again (found by a tester).**
   It keeps the clan with no links. *Check:* when adding a refusal, test every way to reach that state: joined twice, cut off, a
   link ended, after a restart.
+- **…and 0.9.9b4's rejoin replaced the clan with a new one holding only the person who joined (found by a tester).** The b3
+  change had turned "use the clan if it's there" into "always make a new one", which only showed once rejoining was allowed.
+  The b4 test had just one person, the one who joined, so it passed anyway. *Check:* a test of keeping something has more in
+  it than the action puts back (other people, a kid's OK, an open invite), and checks each one is still there.
 - **Deleting a clan failed with a `KeyError` when a sync dropped the same person mid-delete (0.9.9b1 to b3, found by a tester).**
   *Check:* code that awaits inside a loop over stored ids uses `pop(key, None)`, and a test runs another change during the await.
 - **A login whose phone was linked only in Clan Radar passed for a wall display and got everyone's trips (found testing
@@ -160,11 +164,14 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
-- 2026-12-20: 0.9.9b6 (branch `distance-to-person`), ported from the tester's old family-map card: "{dist} · {time} from
+- 2026-12-20: 0.9.9b7 (branch `distance-to-person`), ported from the tester's old family-map card: "{dist} · {time} from
   you" in the people list. The card's `_ensureAway` and `driveBetween` work like `_ensureDrive` and `driveHome`: the
   viewer's own person to theirs, cached for 2 minutes and on a grid of about 100 m. The own road server goes through the new
-  `clan_radar/roads/route`, and the public server is OSRM. Made in parallel with clans v2 (0.9.9b5), so the version lines
+  `clan_radar/roads/route`, and the public server is OSRM. Made in parallel with clans v2 (0.9.9b6), so the version lines
   conflict: merge v2 first.
+
+- 2026-12-20: 0.9.9b5 on branch BETA-RELEASE: `async_join` reuses the clan here when a cut-off home joins again (b3 had made it
+  always create one, and b4's rejoin then wiped the people, OKs and invites).
 
 - 2026-12-20: 0.9.9b4 on branch BETA-RELEASE: `already_in` only while the clan here still has links, and `_drop_people` uses
   `pop(pid, None)`. The tester's v2 design (homes as the top level, signed home lists) is in pull request #157,
