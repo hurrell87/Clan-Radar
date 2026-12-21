@@ -574,5 +574,10 @@
  "Hide Check in button": "„Einchecken“ ausblenden",
  "Other settings are in the code editor.": "Weitere Einstellungen findest du im Code-Editor.",
  "person deleted in Home Assistant": "Person in Home Assistant gelöscht",
- "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Die Person wurde in Home Assistant gelöscht, bleibt aber in Clan Radar, bis du hier auf Entfernen tippst. Gibt es einen zweiten Eintrag für sie, entferne den, der nicht genutzt wird."
+ "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Die Person wurde in Home Assistant gelöscht, bleibt aber in Clan Radar, bis du hier auf Entfernen tippst. Gibt es einen zweiten Eintrag für sie, entferne den, der nicht genutzt wird.",
+ "Rename": "Umbenennen",
+ "Rename {name}": "{name} umbenennen",
+ "This is the name everyone sees on the map and in OwnTracks. It doesn’t change their Home Assistant person.": "Diesen Namen sehen alle auf der Karte und in OwnTracks. Die Person in Home Assistant bleibt unverändert.",
+ "Type a name.": "Gib einen Namen ein.",
+ "Couldn’t save. Try again.": "Speichern fehlgeschlagen. Versuch es noch mal."
 }

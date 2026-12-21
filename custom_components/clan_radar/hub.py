@@ -1124,11 +1124,17 @@ class ClanRadar:
 
     async def async_update_member(self, mid: str, **changes: Any) -> dict[str, Any]:
         m = self.members[mid]
+        if isinstance(changes.get("name"), str):
+            changes["name"] = changes["name"].strip() or None  # a blank name keeps the old one
         for key in ("name", "kid", "person"):
             if key in changes and changes[key] is not None:
                 m[key] = changes[key]
-        if "name" in changes and changes["name"]:
+        if changes.get("name"):
             m["tid"] = _initials(changes["name"])
+            # The phone's device in Home Assistant carries their name too, unless someone renamed it there.
+            dev = dr.async_get(self.hass).async_get_device(identifiers={(DOMAIN, mid)})
+            if dev and not dev.name_by_user:
+                dr.async_get(self.hass).async_update_device(dev.id, name=changes["name"])
         await self._save()
         async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
         return m

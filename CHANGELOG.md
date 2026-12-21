@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.8.10
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **The name you typed in Clan Radar is the one everyone sees.** The map and check-ins used to show the name of the
+  Home Assistant person someone is linked to, so someone linked to the admin's person showed up under the server's name.
+  Now the map, check-ins and OwnTracks all use the name in Clan Radar. If someone's name changed after updating, open
+  **Phones**, tap their name and tap **Rename**. Renaming also renames their phone's device in Home Assistant, unless you
+  gave it a name of your own there. Thanks to Steve Hess.
+
 ## 0.9.8.9
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

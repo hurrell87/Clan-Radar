@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.17  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.29.18  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.17';
+  const CARD_VER = '2.29.18';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -24,8 +24,9 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.9.8.9';
+  const NEW_VERSION = '0.9.8.10';
   const NEW_IN = [
+    'The name you typed in Clan Radar is now the one everyone sees, on the map, in check-ins and in OwnTracks. Change it in Phones \u2192 Rename.',
     'Hide the Check in button on a card, for example a wall display: tick Hide Check in button in the card editor.',
     'The Phones list now says when someone\u2019s Home Assistant person was deleted, so you know to remove them in Clan Radar too.',
     'See how far each person is from you by road, next to their name.',
@@ -225,10 +226,17 @@
   // Trackers that wait because the person's other tracker moved more recently (device_tracker.py): their status
   // attributes stand still, so the live ones come from Clan Radar's own list.
   let flHeld = {}, flHeldKey = '';
+  // The name typed in Clan Radar is the one everyone sees, also for someone linked to a Home Assistant person with
+  // another name (Steve: linked to the admin's person, the map showed the server's name).
+  let flNames = {};
   const setFlHeld = (list) => {
     flHeld = {};
-    for (const m of list || []) if (m.held) flHeld[m.id] = { status: m.status, mode: m.mode, watching: m.watching, connected: m.connected, motion: m.motion, since: null, quiet: null };
-    flHeldKey = JSON.stringify(flHeld);
+    flNames = {};
+    for (const m of list || []) {
+      if (m.held) flHeld[m.id] = { status: m.status, mode: m.mode, watching: m.watching, connected: m.connected, motion: m.motion, since: null, quiet: null };
+      if (m.person && m.name) flNames[m.person] = m.name;
+    }
+    flHeldKey = JSON.stringify([flHeld, flNames]);
   };
   const setFlOwners = (o) => { flOwners = o; flOwnersKey = JSON.stringify(o); };
   // Tags and trackers an admin added (⋮ Phones → + Add a tag or tracker): shown with their own name and icon.
@@ -275,6 +283,12 @@
         last_updated: ft.last_updated,
         attributes: Object.assign({}, st.attributes, { latitude: ft.attributes.latitude, longitude: ft.attributes.longitude, gps_accuracy: ft.attributes.gps_accuracy, source: fl, device_trackers: list }),
       });
+    }
+    for (const [pid, name] of Object.entries(flNames)) {
+      const st = (out || states)[pid];
+      if (!st || st.attributes.friendly_name === name) continue;
+      out = out || Object.assign({}, states);
+      out[pid] = Object.assign({}, st, { attributes: Object.assign({}, st.attributes, { friendly_name: name }) });
     }
     flCache = { src: states, key: flOwnersKey + flHeldKey, out: out || states };
     return out ? Object.assign(Object.create(Object.getPrototypeOf(h)), h, { states: out }) : h;
@@ -2315,6 +2329,18 @@
       return COLORS[i % COLORS.length];
     }
 
+    _renameFormHtml() {
+      const f = this._form;
+      return `<div class="form">
+        <div class="fh">${tr('Rename {name}', { name: esc(f.old) })}</div>
+        <div class="sub">${tr('This is the name everyone sees on the map and in OwnTracks. It doesn\u2019t change their Home Assistant person.')}</div>
+        <label class="f">${tr('Name')}</label>
+        <input class="in" name="name" maxlength="60" value="${esc(f.name)}">
+        ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
+        <div class="row"><button class="btn ghost" data-act="cancel">${tr('Cancel')}</button><button class="btn" data-act="rename-save">${f.saving ? tr('Saving…') : tr('Save')}</button></div>
+      </div>`;
+    }
+
     _colorFormHtml() {
       const f = this._form, name = esc(this._first(f.pid));
       const cur = (f.color || this._color(f.pid)).toLowerCase();
@@ -4020,7 +4046,7 @@
       if (!this._form) { this._drawPreview(); this._sig = ''; this._update(); return; }
       const k = this._form.kind;
       side.innerHTML = k === 'addr' ? this._addrFormHtml() : k === 'color' ? this._colorFormHtml() : k === 'thing' ? this._thingFormHtml() : k === 'alert' ? this._alertFormHtml() : k === 'fladd' ? this._flAddFormHtml() : k === 'fllink' ? this._flLinkHtml() : k === 'travel' ? this._travelFormHtml()
-        : k === 'access' ? this._accessFormHtml() : k === 'acclist' ? this._accListHtml() : k === 'source' ? this._sourceFormHtml() : k === 'srcwarn' ? this._srcWarnHtml() : k === 'fmlink' ? this._fmLinkHtml() : this._placeFormHtml();
+        : k === 'access' ? this._accessFormHtml() : k === 'acclist' ? this._accListHtml() : k === 'source' ? this._sourceFormHtml() : k === 'srcwarn' ? this._srcWarnHtml() : k === 'fmlink' ? this._fmLinkHtml() : k === 'rename' ? this._renameFormHtml() : this._placeFormHtml();
       this._drawPreview();
     }
 
@@ -4406,6 +4432,30 @@
         this._sig = ''; return this._update();
       }
       if (act === 'drv-metric' && this._drv) { this._drv.k = el.dataset.k; this._sig = ''; return this._update(); }
+      if (act === 'fl-rename') {
+        const m = this._flMember(el.dataset.id);
+        if (!m) return;
+        this._form = { kind: 'rename', mid: m.id, old: m.name, name: m.name };
+        return this._showForm();
+      }
+      if (act === 'rename-save' && f && f.kind === 'rename') {
+        const name = String(f.name || '').trim();
+        if (!name) { f.err = tr('Type a name.'); return this._showForm(); }
+        if (f.saving) return;
+        f.saving = true; f.err = null; this._showForm();
+        try {
+          await h.callWS({ type: 'clan_radar/update', member: f.mid, name });
+          this._form = null;
+          this._flAt = 0;
+          this._flRevision = (this._flRevision || 0) + 1;
+          this._showForm();
+          this._flPoll && this._flPoll();
+        } catch (e) {
+          f.saving = false; f.err = (e && e.message) || tr('Couldn\u2019t save. Try again.');
+          this._showForm();
+        }
+        return;
+      }
       if (act === 'fl-add') { this._form = { kind: 'fladd', name: '', person: '', kid: false }; return this._showForm(); }
       if (act === 'fl-save' && f && !f.saving) {
         if (!String(f.name || '').trim()) { f.err = tr('Type their name.'); return this._showForm(); }
@@ -5009,6 +5059,7 @@
           ${ro ? `<div class="phx">${m.person_gone ? `<div class="pw"><ha-icon icon="mdi:account-alert-outline" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc(tr('Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn\u2019t used.'))}</div>` : ''}${this._fmLine(m)}${m.app_backup ? `<div class="pw"><ha-icon icon="mdi:lifebuoy" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc(m.app_backup_active ? tr('Home Assistant app is filling in: OwnTracks has gone quiet') : tr('Backup: Home Assistant app'))}</div>` : ''}<div class="pw"><ha-icon icon="${SRC_ICON[kind] || SRC_ICON.other}" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc([SRC[kind] || SRC.other, ot ? plat : '', ot ? (m.encrypted ? '🔒 ' + tr('encrypted') : tr('not encrypted yet')) : tr('not encrypted')].filter(Boolean).join(' · '))}</div><div class="row">
             ${ot ? `<button class="btn small ghost" data-act="fl-link" data-id="${esc(m.id)}">${again ? tr('Tap again') : m.connected ? tr('New phone') : tr('Send link')}</button>` : ''}
             ${m.connected ? `<button class="btn small ghost" data-act="drv-open" data-id="${esc(m.id)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving')}</button>` : ''}
+            <button class="btn small ghost" data-act="fl-rename" data-id="${esc(m.id)}">${tr('Rename')}</button>
             <button class="btn small ghost" data-act="src-open" data-id="${esc(m.id)}">${tr('Change source')}</button>
             ${this._fmButtons(m)}
             <button class="btn small ghost danger" data-act="fl-del" data-id="${esc(m.id)}">${del ? tr('Tap again') : tr('Remove')}</button></div></div>` : ''}

@@ -162,6 +162,11 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-21: 0.9.8.10 on branch map-names (not released; more updates go into the same release): the map shows the
+  member's Clan Radar name instead of the linked person's friendly_name (`flNames` in setFlHeld, applied in flView, so
+  Home Assistant's own state never changes), check-ins use it too (`checkin.display_name`), Phones → Rename
+  (`clan_radar/update` with name; blank names are ignored; the device name follows unless renamed by the user).
+
 - 2026-12-21: 0.9.8.9 on branch release-0989, from main (has Neil's #164): Xento's #168 (hide_check_in, card editor) with
   its two texts moved into frontend/i18n for all 13 languages and a "code editor" hint; `person_gone` in member_info and a
   note in Phones when a member's linked Home Assistant person no longer exists (only once `person` has loaded); a guide
