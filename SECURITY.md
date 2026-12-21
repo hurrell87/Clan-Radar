@@ -89,6 +89,27 @@ you trust with that.
 - **"New phone"** makes a fresh link and immediately disconnects the old phone's secret address.
   **"Remove"** deletes the person, their secret address, their device in Home Assistant and (by default) their history.
 
+## Clans with other homes (test builds)
+
+A [clan](docs/clans.md) can include people from another home with its own Home Assistant. What leaves your home, and to whom:
+
+- **What's sent:** for each person your home shares in that clan: their name, whether they're a kid, how they are now
+  (place name, status, battery, the drive home), where they are now, and their location history from when the other home
+  joined. Nothing about anyone not in the clan. A kid is shared only after an admin allows it.
+- **Where it goes:** straight to the other home's Home Assistant, to a webhook made for that link. There's no central clan
+  server. If a home is reached through Nabu Casa or the clanradar.net relay, the message passes through that, sealed.
+- **Sealed:** every message is encrypted with a key only those two homes have (made for each link, from a one-use invite
+  that expires after 24 hours). The relay or Nabu Casa can see that a message went, not what's in it.
+- **Signed:** each home has its own signing key (Ed25519). Its id is the key's fingerprint. It signs its own list of people
+  with a version number only it raises. Other homes pass that list on unchanged, so no home can add, move or hide someone
+  from another home, or pass off an older list as new.
+- **Not signed:** location history passed on through a home in the middle. That home could change someone's older points,
+  but not who is in the clan or where they are now.
+- **What another home can do with it:** whatever its own admins can. Once sent, history can't be recalled; leaving or
+  removing a home tells the other homes to delete it, and Clan Radar does, but it can't check another Home Assistant.
+- **At home:** people from another home are never Home Assistant entities. Only logins whose own person is in the clan
+  see them, and their trips only once an admin allows **Also trips of people from other homes in their clans**.
+
 ## Outside services the map uses
 
 Some features use free public services. They receive no names or account details, but they do see what they are
