@@ -504,6 +504,14 @@ class Clans:
                 p["link"] = self._route(c, p["home"])
 
     @staticmethod
+    def _new_way(c: dict[str, Any]) -> None:
+        """A new link in the clan: homes dropped before may really be reachable again, with lists that haven't changed. Forget
+        which were dropped, and sign our own list again now, so the homes that dropped us take it as new."""
+        c["gone"] = {}
+        c.setdefault("me", {})["at"] = 0
+        c["me"].pop("hash", None)
+
+    @staticmethod
     def _route(c: dict[str, Any], hid: str) -> str | None:
         """The link a home's list comes by: straight from that home when we're linked to it, otherwise the first that names it."""
         via = (c["homes"].get(hid) or {}).get("via", [])
@@ -584,6 +592,7 @@ class Clans:
         link = {"hook": my_hook, "url": url, "key": key, "at": int(time.time()), "by": inv["by"], "seq_out": 0, "seq_in": 0,
                 "home": their_home, "sent": {}, "sent_ver": {}, "next": 0, "fail": 0}
         c["links"][lid] = link
+        self._new_way(c)
         self._register_link(lid, link)
         my_url = await self.fl.async_public_url(my_hook)
         await self.fl.async_save()
@@ -668,6 +677,7 @@ class Clans:
             link = {"hook": my_hook, "url": their_url, "key": key, "at": int(time.time()), "by": user.id, "seq_out": 0,
                     "seq_in": 0, "home": their_home, "sent": {}, "sent_ver": {}, "next": 0, "fail": 0}
             c["links"][lid] = link
+            self._new_way(c)
             self._register_link(lid, link)
         await self.fl.async_save()
         self.kick()

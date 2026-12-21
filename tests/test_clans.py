@@ -434,6 +434,29 @@ async def test_a_home_heard_of_through_a_link_isnt_named_back_on_it(hass, hass_c
     assert [p["name"] for p in fl.clans.people.values()] == ["Ann"]
 
 
+async def test_a_new_link_brings_back_a_dropped_home(hass, hass_client_no_auth, home):
+    """Found testing three homes on 0.9.9b5: home C, cut off, joined again, but its list hadn't changed, so the homes that
+    had dropped it took it for an old copy until its next re-sign. A new link forgets which homes were dropped, and our own
+    list goes out with a new version."""
+    fl, mom, dad, kid, sent = home
+    cid = await fl.clans.async_create(dad, "Cousins", None)
+    client, lid_b, path_b = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    d = Other("D")
+    d_list = d.doc(cid, [{"rid": ANN, "name": "Ann"}])
+    assert await _sync(client, path_b, 1, [], more=(d_list,)) == 200
+    c = fl.clans.clans[cid]
+    await fl.clans._send_one(cid, c, lid_b, c["links"][lid_b])
+    ver = sent[-1][1]["homes"][0]["ver"]
+    assert await _sync(client, path_b, 2, []) == 200
+    assert d.id in c["gone"]
+    _c2, lid_e, _pe = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
+    assert c["gone"] == {}
+    assert await _sync(client, path_b, 3, [], more=(d_list,)) == 200
+    assert [p["name"] for p in fl.clans.people.values()] == ["Ann"]
+    await fl.clans._send_one(cid, c, lid_e, c["links"][lid_e])
+    assert sent[-1][1]["homes"][0]["ver"] > ver
+
+
 async def test_removing_someone_from_clan_radar_takes_them_out_of_clans(hass, hass_client_no_auth, home):
     fl, mom, dad, kid, sent = home
     cid = await fl.clans.async_create(dad, "Cousins", None)

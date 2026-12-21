@@ -174,7 +174,8 @@ of the buttons as they appear in the card.
   - Locks are per clan, and `_end_link` must be called with the lock held.
   - A home is never named back on the link it's heard of by (`_route`). A home dropped because no link names it is kept in
     `c["gone"]` with its version, and only a newer list brings it back. Without both, two homes kept a cut-off home alive
-    for each other (found live on three homes).
+    for each other (found live on three homes). A new link clears `gone` and re-signs our list (`_new_way`): otherwise a
+    cut-off home that joins again with an unchanged list is taken for an old copy until its next re-sign.
   - Points aren't signed: a home in between could change history, but not who is in the clan or their newest reading.
   - On the first start, clans from 0.9.9b1 to b4 are deleted (`data["clan_wire"]`). hello and welcome carry `v` and
     `home`. A home on another version gets 426 or `update_needed`.
