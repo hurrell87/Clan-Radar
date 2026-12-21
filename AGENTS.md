@@ -155,6 +155,10 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-21: 0.9.8.8 on branch distance-from-you, from main: Jster42's two distance commits from #165 (`_ensureAway`,
+  `clan_radar/roads/route`) without clans, and "from you" replaces "from home" except on your own entry and for a login with
+  no position (`_mePos`). Clans stay on BETA-RELEASE.
+
 - 2026-12-20: 0.9.8.7 on branch range-dates, from main: the All movement From/To values go into `_rgDraft` on input and change,
   and the panel and Show this time use them, because `_renderSide` redraws on blur and on every location update. Card only.
   Also on BETA-RELEASE in 0.9.9b5.
