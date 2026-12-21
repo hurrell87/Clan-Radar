@@ -1410,7 +1410,38 @@
     .stats b{font-size:15px}
   }`;
 
+  class PeopleMapEditor extends HTMLElement {
+    set hass(hass) {
+      this._label.textContent = hass.language?.startsWith('de') ? 'Einchecken ausblenden' : 'Hide Check in button';
+    }
+
+    constructor() {
+      super();
+      const label = document.createElement('label');
+      this._toggle = document.createElement('input');
+      this._toggle.type = 'checkbox';
+      this._label = document.createElement('span');
+      this._label.textContent = 'Hide Check in button';
+      label.append(this._toggle, this._label);
+      this.attachShadow({ mode: 'open' }).append(label);
+      this._toggle.addEventListener('change', () => {
+        this._config = { ...this._config, hide_check_in: this._toggle.checked };
+        this.dispatchEvent(new CustomEvent('config-changed', {
+          detail: { config: this._config }, bubbles: true, composed: true,
+        }));
+      });
+    }
+
+    setConfig(config) {
+      this._config = config;
+      this._toggle.checked = config.hide_check_in === true;
+    }
+  }
+  if (!customElements.get('people-map-card-editor')) customElements.define('people-map-card-editor', PeopleMapEditor);
+
   class PeopleMapCard extends HTMLElement {
+    static getConfigElement() { return document.createElement('people-map-card-editor'); }
+
     setConfig(c) {
       this._config = Object.assign({ hours: 24 }, c || {});
       this.toggleAttribute('full-page', this._config.full_page === true);
@@ -2914,6 +2945,7 @@
 
     // The Check in button: above the People list, or on your own trips page.
     _ciButtonHtml(pid) {
+      if (this._config?.hide_check_in === true) return '';
       const mine = (this._ci && this._ci.members) || [];
       const mids = pid ? this._membersForPid(pid).filter((m) => mine.includes(m)) : mine;
       if (!mids.length) return '';
