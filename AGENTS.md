@@ -166,6 +166,8 @@ of the buttons as they appear in the card.
   member's Clan Radar name instead of the linked person's friendly_name (`flNames` in setFlHeld, applied in flView, so
   Home Assistant's own state never changes), check-ins use it too (`checkin.display_name`), Phones → Rename
   (`clan_radar/update` with name; blank names are ignored; the device name follows unless renamed by the user).
+- 2026-12-21: also in 0.9.8.10 (branch map-recenter): a hand move pauses auto framing as before, and `_idleFrame()`
+  restarts it after IDLE_REFRAME_MS (60 s) without another hand move; re-armed in connectedCallback, cleared on disconnect.
 
 - 2026-12-21: 0.9.8.9 on branch release-0989, from main (has Neil's #164): Xento's #168 (hide_check_in, card editor) with
   its two texts moved into frontend/i18n for all 13 languages and a "code editor" hint; `person_gone` in member_info and a
