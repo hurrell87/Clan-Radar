@@ -1430,15 +1430,45 @@ class ClanRadar:
             return pic
         return webhook.async_generate_path(ICON_HOOK_ID)
 
+    def _person_storage(self):
+        """The person storage collection, on new and older Home Assistant alike."""
+        data = self.hass.data.get("person")
+        if data is None:
+            return None
+        coll = getattr(data, "storage_collection", None)
+        if coll is None and isinstance(data, tuple) and len(data) > 1:
+            coll = data[1]
+        return coll
+
     async def async_set_picture(self, mid: str, picture: str | None) -> None:
-        """Set or clear a member's photo. Only native image-upload URLs are kept."""
+        """Set or clear a member's photo. Only native image-upload URLs are kept. The photo of a member
+        with a linked person is written to the person, so the person shows it everywhere in Home
+        Assistant and alert automations can read it off the entity that fires them. Only a member
+        without a person of their own keeps it in Clan Radar's member data."""
         m = self.members[mid]
-        old = m.get("picture")
         if picture:
             image_id = uploaded_image_id(picture)
             images = self.hass.data.get("image_upload")
             if images is None or image_id not in getattr(images, "data", {}):
                 raise HomeAssistantError("That photo was not uploaded")
+        old = m.get("picture")
+        person_id, coll, current = None, None, None
+        if person_eid := m.get("person"):
+            st = self.hass.states.get(person_eid)
+            coll = self._person_storage()
+            if st is not None and st.attributes.get("id") and st.attributes.get("editable", True) and coll is not None:
+                person_id = st.attributes["id"]
+                current = next((item for item in coll.async_items() if item.get("id") == person_id), None)
+        if current is not None:
+            old = current.get("picture") or old
+            # device_trackers goes along unchanged: the person schema fills in an empty list for a
+            # missing key, so an update without it would cut the person off from their trackers.
+            await coll.async_update_item(person_id, {
+                "picture": picture or None,
+                "device_trackers": current.get("device_trackers", []),
+            })
+            m.pop("picture", None)
+        elif picture:
             m["picture"] = picture
         else:
             m.pop("picture", None)
@@ -1455,6 +1485,13 @@ class ClanRadar:
         if image_id is None:
             return
         if any(m.get("picture") and uploaded_image_id_or_none(m["picture"]) == image_id for m in self.members.values()):
+            return
+        # Person storage is read here rather than person states: it is up to date at once, while a
+        # state only follows the change a task later and would still show the picture being replaced.
+        coll = self._person_storage()
+        if coll is not None and any(
+            uploaded_image_id_or_none(item.get("picture")) == image_id for item in coll.async_items()
+        ):
             return
         images = self.hass.data.get("image_upload")
         if images is not None and image_id in getattr(images, "data", {}):

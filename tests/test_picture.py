@@ -97,6 +97,41 @@ async def _call(ws, **msg):
     return await ws.receive_json()
 
 
+def _person_store(hass: HomeAssistant, *slugs: str):
+    """The person storage collection, the bits Clan Radar reads: editable people with ids."""
+    items = {s: {"id": s, "name": s.title(), "user_id": None, "device_trackers": [], "picture": None} for s in slugs}
+    store = SimpleNamespace(items=items)
+    store.async_items = lambda: list(items.values())
+
+    async def _update(item_id, updates):
+        # Home Assistant's update schema fills in an empty device_trackers list when the key is
+        # missing, so a faithful mock does the same: updates must carry the list along.
+        items[item_id].update({**updates, "device_trackers": updates.get("device_trackers", [])})
+        return items[item_id]
+
+    store.async_update_item = _update
+    hass.data["person"] = SimpleNamespace(storage_collection=store)
+    for s in slugs:
+        st = hass.states.get(f"person.{s}")
+        attrs = dict(st.attributes) if st else {}
+        attrs.update({"id": s, "editable": True})
+        hass.states.async_set(f"person.{s}", st.state if st else "home", attrs)
+    return store
+
+
+# ---------- write-through to the linked person ----------
+
+async def test_setting_a_photo_keeps_the_persons_trackers(hass, hass_ws_client, family):
+    """The person schema resets device_trackers missing from an update: the write must carry them."""
+    _images(hass, IMG_A)
+    store = _person_store(hass, "dad")
+    store.items["dad"]["device_trackers"] = ["device_tracker.dads_pixel"]
+    ws = await _ws(hass, hass_ws_client, family.dad)
+    r = await _call(ws, type="clan_radar/picture", picture=PIC_A)
+    assert r["success"], r
+    assert store.items["dad"]["device_trackers"] == ["device_tracker.dads_pixel"]
+
+
 # ---------- setting and clearing ----------
 
 async def test_a_member_sets_their_own_photo(hass, hass_ws_client, family):
@@ -225,3 +260,57 @@ async def test_checkins_carry_the_photo_or_the_icon(hass, hass_ws_client, family
     await hass.async_block_till_done()
     icons = [c.data.get("data", {}).get("icon_url") for c in mom_calls]
     assert icons[-1] == webhook.async_generate_path(ICON_HOOK_ID)
+
+
+async def test_a_linked_members_photo_is_written_to_their_person(hass, hass_ws_client, family):
+    """The alert automations read entity_picture off the entity that fires them, so the photo of a
+    member with a person of their own belongs on the person, not in Clan Radar's member data."""
+    _images(hass, IMG_A)
+    store = _person_store(hass, "dad")
+    ws = await _ws(hass, hass_ws_client, family.dad)
+    r = await _call(ws, type="clan_radar/picture", picture=PIC_A)
+    assert r["success"], r
+    assert store.items["dad"]["picture"] == PIC_A
+    assert "picture" not in family.fl.members["dad"]
+
+
+async def test_replacing_a_person_photo_drops_the_old_upload(hass, hass_ws_client, family):
+    store = _images(hass, IMG_A, IMG_B)
+    people = _person_store(hass, "dad")
+    ws = await _ws(hass, hass_ws_client, family.dad)
+    await _call(ws, type="clan_radar/picture", picture=PIC_A)
+    assert (await _call(ws, type="clan_radar/picture", picture=PIC_B))["success"]
+    assert people.items["dad"]["picture"] == PIC_B
+    assert store.deleted == [IMG_A]
+
+
+async def test_clearing_a_person_photo_drops_the_upload(hass, hass_ws_client, family):
+    store = _images(hass, IMG_A)
+    people = _person_store(hass, "dad")
+    ws = await _ws(hass, hass_ws_client, family.dad)
+    await _call(ws, type="clan_radar/picture", picture=PIC_A)
+    assert (await _call(ws, type="clan_radar/picture", picture=""))["success"]
+    assert people.items["dad"]["picture"] is None
+    assert store.deleted == [IMG_A]
+
+
+async def test_an_upload_shared_with_another_person_is_kept(hass, hass_ws_client, family):
+    store = _images(hass, IMG_A)
+    people = _person_store(hass, "dad", "mom")
+    people.items["mom"]["picture"] = PIC_A  # mom uses the same upload, set some other way
+    ws = await _ws(hass, hass_ws_client, family.dad)
+    await _call(ws, type="clan_radar/picture", picture=PIC_A)
+    assert (await _call(ws, type="clan_radar/picture", picture=""))["success"]
+    assert store.deleted == [], "mom still points at it"
+
+
+async def test_a_person_that_cant_be_edited_keeps_the_photo_on_the_member(hass, hass_ws_client, family):
+    """A YAML person (not editable, or no storage id) can't hold the photo: it stays in member data."""
+    _images(hass, IMG_A)
+    _person_store(hass, "dad")
+    st = hass.states.get("person.dad")
+    hass.states.async_set("person.dad", "home", {**st.attributes, "id": "dad", "editable": False})
+    ws = await _ws(hass, hass_ws_client, family.dad)
+    r = await _call(ws, type="clan_radar/picture", picture=PIC_A)
+    assert r["success"], r
+    assert family.fl.members["dad"]["picture"] == PIC_A

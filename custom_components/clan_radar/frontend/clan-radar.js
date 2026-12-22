@@ -3999,14 +3999,21 @@
       }
       if (r.days.length < 7) conditions.push({ condition: 'time', weekday: r.days });
       const phones = [...new Set(Object.values(subsOf(r)).flat())];
-      // Tapping the notification opens the dashboard the alert was made on.
+      // Tapping the notification opens the dashboard the alert was made on. Its icon is the person's
+      // photo: their entity_picture when they have one (the Clan Radar tracker carries it for someone
+      // with no person of their own), the Clan Radar icon otherwise.
       const open = r.open || (location.pathname || '/').split('?')[0] || '/';
-      const send = (message) => phones.map((svc) => ({
+      const picTpl = (who) => "{{ (state_attr((" + who + ") or '', 'entity_picture') or '/api/webhook/clan_radar_icon') }}";
+      const evd = "(trigger.get('event').data if trigger.get('event') else {})";
+      const icon = one ? picTpl(JSON.stringify(people[0]))
+        : r.type === 'speeding' ? picTpl(evd + ".get('person')")
+        : picTpl("trigger.get('entity_id')");
+      const send = (message, iconTpl) => phones.map((svc) => ({
         action: 'notify.' + svc,
-        data: { title: 'Clan Radar', message, data: { tag, clickAction: open, url: open, priority: 'high', ttl: 0, channel: 'Clan Radar alerts' } },
+        data: { title: 'Clan Radar', message, data: { tag, clickAction: open, url: open, priority: 'high', ttl: 0, channel: 'Clan Radar alerts', icon_url: iconTpl || icon } },
       }));
       const actions = perPerson
-        ? [{ repeat: { for_each: people, sequence: [{ condition: 'template', value_template: perPerson.there }, ...send(perPerson.msg)] } }]
+        ? [{ repeat: { for_each: people, sequence: [{ condition: 'template', value_template: perPerson.there }, ...send(perPerson.msg, picTpl('repeat.item'))] } }]
         : send(msg);
       return {
         id,

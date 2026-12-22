@@ -186,6 +186,15 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-21: Smart-alert automations the card writes now carry the alert person's photo as an `icon_url`
+ template (falls back to `/api/webhook/clan_radar_icon`), and the member tracker exposes the resolved photo as
+ `entity_picture` so the automation can read it off the entity that fires. A linked member's photo is written
+ through to the person (`entity_picture` everywhere in HA), not kept in member data. **Lesson:** the person
+ storage update schema fills in an empty `device_trackers` list when the key is missing — any
+ `async_update_item` on a person must carry the existing trackers along or the person is cut off from them.
+ Sandbox live tests caught this wiping Alice's trackers. 707 unit tests pass; clanradar-live-tests sandbox
+ suite 31/31 (companion 6, owntracks 11, pictures 14) on HA 2026.12.2.
+
 - 2026-12-21: 0.9.9b13 on branch member-photos-v0.9.9b12 (PR #179 into BETA-RELEASE): member photos. Card uploads
  through HA's image uploader (`clan_radar/picture` WS command, self via `resolve_member`, admin can set anyone's).
  Stored only as validated `/api/image/serve/<id>/<size>` URLs: on `m["picture"]` for members with no linked person,

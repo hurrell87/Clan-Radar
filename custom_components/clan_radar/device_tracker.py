@@ -93,8 +93,16 @@ class MemberTracker(TrackerEntity):
             # "is anyone home" stays about the family's house.
             "home_zone": info["home_zone"],
         }
-        if m_pic := self._fl.members.get(self._mid, {}).get("picture"):
-            attrs["entity_picture"] = m_pic
+        # The resolved photo (their upload or their person's), so alerts fired by this tracker
+        # can read it off the entity, whoever the member is. The Clan Radar icon fallback is left
+        # to the reader: no photo here means exactly that.
+        m = self._fl.members[self._mid]
+        pic = m.get("picture")
+        if not pic and (person := m.get("person")):
+            st = self.hass.states.get(person)
+            pic = st.attributes.get("entity_picture") if st else None
+        if pic:
+            attrs["entity_picture"] = pic
         if info.get("travel"):
             attrs["travel_zone"] = info["travel"]["zone"]
             attrs["travel_until"] = datetime.fromtimestamp(info["travel"]["until"], timezone.utc).isoformat()
