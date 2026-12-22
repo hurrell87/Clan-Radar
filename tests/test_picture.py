@@ -52,7 +52,7 @@ def _images(hass: HomeAssistant, *ids: str):
         store.data.pop(image_id, None)
         store.deleted.append(image_id)
     store.async_delete_item = _delete
-    hass.data["image"] = store
+    hass.data["image_upload"] = store
     return store
 
 

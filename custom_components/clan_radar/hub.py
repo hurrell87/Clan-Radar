@@ -1436,7 +1436,7 @@ class ClanRadar:
         old = m.get("picture")
         if picture:
             image_id = uploaded_image_id(picture)
-            images = self.hass.data.get("image")
+            images = self.hass.data.get("image_upload")
             if images is None or image_id not in getattr(images, "data", {}):
                 raise HomeAssistantError("That photo was not uploaded")
             m["picture"] = picture
@@ -1456,7 +1456,7 @@ class ClanRadar:
             return
         if any(m.get("picture") and uploaded_image_id_or_none(m["picture"]) == image_id for m in self.members.values()):
             return
-        images = self.hass.data.get("image")
+        images = self.hass.data.get("image_upload")
         if images is not None and image_id in getattr(images, "data", {}):
             await images.async_delete_item(image_id)
 
