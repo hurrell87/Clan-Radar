@@ -6,7 +6,8 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 
 ## Rules (always)
 
-1. **Pull requests only.** Work on a new branch (e.g. `v0.8.2`) and open a pull request into `main`. Never
+1. **Pull requests only.** Work on a new branch (e.g. `v0.8.2`) and open a pull request into `main`
+   (beta work: into `BETA-RELEASE`, see Beta releases). Never
    push to `main`, merge a pull request, create a tag or publish a release. When the pull request is ready, give
    Jonathan two links: the pull request, and a prefilled release link built from the new CHANGELOG section:
    `https://github.com/hurrell87/Clan-Radar/releases/new?tag=vX.Y.Z&target=main&title=vX.Y.Z&body=<URL-encoded changelog section>`
@@ -156,6 +157,21 @@ For version X.Y.Z, in the same pull request:
 3. A `## X.Y.Z` section at the top of `CHANGELOG.md`, in plain language for families (not developers).
 4. README and `docs/` sections for anything users see.
 
+### Beta releases (branch `BETA-RELEASE`)
+
+People who turned on the Pre-release switch get these; everyone else stays on the latest release from `main`.
+
+- **Target:** a pull request with beta work goes into `BETA-RELEASE`, not `main`. Fixes for everyone still go into `main`, and
+  `BETA-RELEASE` then takes them in, so a beta is never missing a fix that's already released.
+- **Version:** the next release's number plus `b` and a count: `0.9.9b4`, then `0.9.9b5`. No dot or dash before the `b`. Every pull
+  request that changes the integration goes up by one from what `BETA-RELEASE` has when it's merged, also if another one got
+  there first. Only docs or tests changed: the version stays. When `main` reaches or passes the number, betas move to a higher one.
+- **The same version in all three places:** `manifest.json`, `NEW_VERSION` in `clan-radar.js` and the top `##` section in
+  `CHANGELOG.md`. `CARD_VERSION` goes up when the card changed, as always.
+- **Release link** for Jonathan (the tag is the version with a `v`, and it's marked as a pre-release):
+  `https://github.com/hurrell87/Clan-Radar/releases/new?tag=vX.Y.ZbN&target=BETA-RELEASE&prerelease=1&title=vX.Y.ZbN&body=<URL-encoded changelog section>`
+- **When it's ready for everyone:** drop the `bN`, open a pull request from `BETA-RELEASE` into `main`, and release from `main`.
+
 ## Writing style for anything users read
 
 Plain, short and friendly: written for parents, not engineers. Say what changed and what to tap, using the names
@@ -170,13 +186,15 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
-- 2026-12-21: 0.9.9b12 on branch member-photos-v0.9.9b12 (PR #179 into BETA-RELEASE): member photos. Card uploads
+- 2026-12-21: 0.9.9b13 on branch member-photos-v0.9.9b12 (PR #179 into BETA-RELEASE): member photos. Card uploads
  through HA's image uploader (`clan_radar/picture` WS command, self via `resolve_member`, admin can set anyone's).
  Stored only as validated `/api/image/serve/<id>/<size>` URLs: on `m["picture"]` for members with no linked person,
  shown via `entity_picture` on the tracker. Check-ins, crash ask/alert, Find My and OwnTracks notices carry the
  photo as `data.icon_url`; other notices use `/api/webhook/clan_radar_icon` serving `brand/icon.png`. Replaced and
  removed members' uploads are deleted unless another member points at the same image id. 700 tests pass. Live-card
  click-through of Settings → Your photo and the admin Photo button not yet done.
+- 2026-12-21: 0.9.9b12 on branch clan-home-name: `homeName()` in the card shows another home's name unless it's empty or
+  just "Home" (also the translated word), else "Another home"; used by `_homeLabel` and the ⋮ → Clans rows (#167).
 
 - 2026-12-21: 0.9.9b11 on branch update-admins-only: `_update_info` returns `{}` for anyone but an admin (`_isAdmin`), so
  the What's new version line, the menu's Update mark and the Troubleshooting note are admin-only like the top banner.

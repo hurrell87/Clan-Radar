@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.9b12
+## 0.9.9b13
 > [!NOTE]
 > **Test build, not released.**
 
@@ -8,6 +8,15 @@
   check-ins and alerts your family gets about you. The middle of the photo is used, cropped square. Admins can
   also set a photo for anyone in the family — tap the person, then Photo — handy for someone with no login of
   their own. Alerts about a person show their photo; everything else shows the Clan Radar icon.
+
+## 0.9.9b12
+> [!NOTE]
+> **Test build, not released.**
+
+- **Fixed: a home nobody named showed as "Home" to the other homes in its clan.** Without a name set under ⋮ → Clans →
+  **This home in clans**, other homes see Home Assistant's own name, which is often just "Home". Next to someone from
+  another house that reads as if they're at home. A home named "Home" now shows as **Another home**, like a home with
+  no name. Thanks to Jster42 (#167).
 
 ## 0.9.9b11
 > [!NOTE]
