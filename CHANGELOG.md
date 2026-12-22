@@ -10,6 +10,9 @@
   Now the map, check-ins and OwnTracks all use the name in Clan Radar. If someone's name changed after updating, open
   **Phones**, tap their name and tap **Rename**. Renaming also renames their phone's device in Home Assistant, unless you
   gave it a name of your own there. Thanks to Steve Hess.
+- **The map centers everyone again by itself.** Moving or zooming the map by hand stops it from following people, so
+  coming back to it later could show home near the edge (with the list open, at the bottom). Now, once the map has been
+  left alone for a minute, it centers everyone again. The target button under Satellite/3D still does it right away.
 
 ## 0.9.8.9
 > [!CAUTION]

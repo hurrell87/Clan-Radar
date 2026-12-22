@@ -427,9 +427,9 @@ Set `hide_update_notification: true` on a `custom:people-map-card` to hide the u
 ### Automatic overview zoom
 
 The overview smoothly pans and zooms to keep family members in view.
-Moving or zooming the map manually pauses automatic framing until you tap
-**Re-center**. Set `auto_zoom: false` to keep framing manual even after
-re-centering. Individual and trip views are unaffected.
+Moving or zooming the map manually pauses automatic framing. It starts again
+by itself once the map has been left alone for a minute, or right away when you
+tap **Re-center**. Set `auto_zoom: false` to keep framing manual. Individual and trip views are unaffected.
 
 ```yaml
 type: custom:people-map-card

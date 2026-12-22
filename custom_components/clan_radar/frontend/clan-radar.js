@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.18  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.29.19  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.18';
+  const CARD_VER = '2.29.19';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -24,9 +24,11 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
+  const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
   const NEW_VERSION = '0.9.8.10';
   const NEW_IN = [
     'The name you typed in Clan Radar is now the one everyone sees, on the map, in check-ins and in OwnTracks. Change it in Phones \u2192 Rename.',
+    'Moved or zoomed the map? Leave it alone for a minute and it centers everyone again by itself. The target button still does it right away.',
     'Hide the Check in button on a card, for example a wall display: tick Hide Check in button in the card editor.',
     'The Phones list now says when someone\u2019s Home Assistant person was deleted, so you know to remove them in Clan Radar too.',
     'See how far each person is from you by road, next to their name.',
@@ -1554,12 +1556,14 @@
         this._mapRO?.observe(this._root.querySelector('.mapbox'));
         this._layoutRO?.observe(this);
         setTimeout(() => { if (this.isConnected) { this._layout(); this._mapObj?.resize(); } }, 150);
+        if (!this._autoFrame) this._idleFrame();   // moved by hand before leaving the page: still centers again
       }
       if (this._ciUrlChecked) this._ciFromUrl();  // a link followed while the card was off screen
     }
     disconnectedCallback() {
       cancelAnimationFrame(this._pinFrame);
       this._pinFrame = null;
+      clearTimeout(this._idleT); this._idleT = null;
       this._pinMoves?.clear();
       this._mapRO?.disconnect(); this._layoutRO?.disconnect();
       if (WEB_PORTAL) { this._io?.disconnect(); clearTimeout(this._qt); clearTimeout(this._rdT); this._hist = {}; this._raw = this._hass = null; if (this._mapObj) { this._mapObj.remove(); this._mapObj = null; this._mapReady = false; } }
@@ -2172,7 +2176,10 @@
         this._mapArrived(el);
         const map = new ml.Map({ container: el, style: buildStyle(), center, zoom: 13, maxZoom: 19.5, maxPitch: 70, attributionControl: false, antialias: false });
         map.on('movestart', (event) => {
-          if (event.originalEvent && !this._person && !this._trip) this._autoFrame = false;
+          if (event.originalEvent && !this._person && !this._trip) {
+            this._autoFrame = false;
+            this._idleFrame();
+          }
         });
         map.addControl(new ml.NavigationControl({ visualizePitch: true }), 'top-left');
         map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-right');
@@ -2621,6 +2628,20 @@
       clearTimeout(this._frameTimer);
       this._frameTimer = null;
       this._autoFrame = this._config.auto_zoom !== false;
+    }
+
+    // Moving the map by hand pauses the automatic framing (Re-center brings it back at once). Left alone for a
+    // minute, it picks up again by itself, so coming back later shows everyone centered (Steve: home ended up at
+    // the bottom with the list open after the family came home).
+    _idleFrame() {
+      clearTimeout(this._idleT);
+      this._idleT = setTimeout(() => {
+        this._idleT = null;
+        if (!this.isConnected || this._autoFrame || !this._mapObj) return;
+        if (this._mapObj.isMoving()) return this._idleFrame();   // still being dragged
+        this._resetFrame();
+        this._frameOverview(true);
+      }, IDLE_REFRAME_MS);
     }
 
     _frameOverview(settled = false) {
