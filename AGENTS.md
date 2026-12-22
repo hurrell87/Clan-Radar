@@ -170,6 +170,14 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-21: 0.9.9b12 on branch member-photos-v0.9.9b12 (PR #179 into BETA-RELEASE): member photos. Card uploads
+ through HA's image uploader (`clan_radar/picture` WS command, self via `resolve_member`, admin can set anyone's).
+ Stored only as validated `/api/image/serve/<id>/<size>` URLs: on `m["picture"]` for members with no linked person,
+ shown via `entity_picture` on the tracker. Check-ins, crash ask/alert, Find My and OwnTracks notices carry the
+ photo as `data.icon_url`; other notices use `/api/webhook/clan_radar_icon` serving `brand/icon.png`. Replaced and
+ removed members' uploads are deleted unless another member points at the same image id. 700 tests pass. Live-card
+ click-through of Settings → Your photo and the admin Photo button not yet done.
+
 - 2026-12-21: 0.9.9b11 on branch update-admins-only: `_update_info` returns `{}` for anyone but an admin (`_isAdmin`), so
  the What's new version line, the menu's Update mark and the Troubleshooting note are admin-only like the top banner.
  `{}` and not `{hidden: true}`: that would remove What's new from the menu.
