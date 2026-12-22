@@ -170,6 +170,9 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-21: 0.9.9b12 on branch clan-home-name: `homeName()` in the card shows another home's name unless it's empty or
+  just "Home" (also the translated word), else "Another home"; used by `_homeLabel` and the ⋮ → Clans rows (#167).
+
 - 2026-12-21: 0.9.9b11 on branch update-admins-only: `_update_info` returns `{}` for anyone but an admin (`_isAdmin`), so
  the What's new version line, the menu's Update mark and the Troubleshooting note are admin-only like the top banner.
  `{}` and not `{hidden: true}`: that would remove What's new from the menu.
