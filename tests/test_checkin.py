@@ -441,6 +441,7 @@ async def test_subscriber_gets_the_message_and_tapping_opens_the_person(hass, fa
         "title": "Clan Radar",
         "message": "Kid checked in at Football",
         "data": {"tag": f"cr_checkin_{out['id']}", "channel": "Clan Radar check-ins",
+                 "icon_url": "/api/webhook/clan_radar_icon",
                  "clickAction": "/family/map?member=kid", "url": "/family/map?member=kid"},
     }
 

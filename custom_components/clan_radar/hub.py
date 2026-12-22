@@ -14,6 +14,7 @@ import time
 import zlib
 from collections import deque
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
@@ -24,6 +25,7 @@ from homeassistant.components import webhook
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfLength
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, State, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers import entity_registry as er
@@ -193,6 +195,7 @@ class ClanRadar:
         self.other_seen: dict[str, tuple[float, float, float]] = hass.data.setdefault(f"{DOMAIN}_other_seen", {})
         self._app_active: dict[str, float] = {}  # member -> when the app backup switched on
         self._app_pinged: dict[str, float] = {}
+        self._icon_png: bytes | None = None  # brand/icon.png, read once for the notification icon hook
         # Driving reports: end time of the last event fired per member and kind (no repeats),
         # this week's totals for the sensors, and who has new points since those were worked out.
         self._ev_last: dict[str, dict[str, int]] = {}
@@ -298,7 +301,7 @@ class ClanRadar:
             body = tr("Street names are missing until it's back. Nothing is sent to the public lookup instead.")
         if not down:
             body = tr("Clan Radar is using it again.")
-        data = {"tag": f"cr_down_{what}", "channel": "Clan Radar notices", **self.open_card()}
+        data = {"tag": f"cr_down_{what}", "channel": "Clan Radar notices", "icon_url": self.icon_url(), **self.open_card()}
         told: list[str] = []
         for user in await self.hass.auth.async_get_users():
             if not user.is_admin or not user.is_active or user.system_generated or user.id in kids:
@@ -372,6 +375,7 @@ class ClanRadar:
                 self.data["invites"].pop(token)
         self.findmy = FindMyService(self)
         self.findmy.load()
+        self._register_icon_hook()
         self._listen_sources()
         self.clans = Clans(self)
         await self.clans.async_load()
@@ -390,6 +394,7 @@ class ClanRadar:
             webhook.async_unregister(self.hass, m["webhook_id"])
         for token in self.data["invites"]:
             webhook.async_unregister(self.hass, _invite_hook_id(token))
+        webhook.async_unregister(self.hass, ICON_HOOK_ID)
         await self.hass.async_add_executor_job(self.db.close)
         await self.hass.async_add_executor_job(self.addresses.close)
 
@@ -1291,6 +1296,7 @@ class ClanRadar:
             if isinstance(perms.get("see"), list):
                 perms["see"] = [x for x in perms["see"] if x not in gone]
         self._revoke_web_member(mid)
+        picture = m.pop("picture", None)
         webhook.async_unregister(self.hass, m["webhook_id"])
         await self._delete_cloudhook(m["webhook_id"])
         if self.findmy:
@@ -1304,6 +1310,7 @@ class ClanRadar:
             await self.clans.async_member_removed(mid)
         self._forget(mid)
         await self._save()
+        await self._delete_image(picture)
         self._listen_sources()
         async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
         reg = dr.async_get(self.hass)
@@ -1379,6 +1386,79 @@ class ClanRadar:
             self.hass, DOMAIN, "Clan Radar setup link", _invite_hook_id(token),
             self._handle_invite_hook, local_only=False, allowed_methods=("GET", "HEAD"),
         )
+
+    # ---------- photos and the notification icon ----------
+    @callback
+    def _register_icon_hook(self) -> None:
+        """A stable URL for the Clan Radar icon, for the icon on notifications. The phones fetch it
+        like an attachment: no login needed, and it holds nothing secret."""
+        webhook.async_register(
+            self.hass, DOMAIN, "Clan Radar icon", ICON_HOOK_ID,
+            self._handle_icon_hook, local_only=False, allowed_methods=("GET", "HEAD"),
+        )
+
+    async def _handle_icon_hook(self, hass: HomeAssistant, webhook_id: str, request: web.Request) -> web.Response:
+        if self._icon_png is None:
+            try:
+                self._icon_png = await self.hass.async_add_executor_job(
+                    (Path(__file__).parent / "brand" / "icon.png").read_bytes
+                )
+            except OSError:
+                self._icon_png = b""
+        if not self._icon_png:
+            return web.Response(status=404)
+        return web.Response(
+            body=self._icon_png, content_type="image/png",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+
+    def icon_url(self) -> str:
+        """The Clan Radar icon's URL, for notifications that aren't about one person."""
+        return webhook.async_generate_path(ICON_HOOK_ID)
+
+    def photo_url(self, mid: str) -> str | None:
+        """The photo the member's notifications and no-person views use: their uploaded picture, their
+        Home Assistant person's photo, or the Clan Radar icon."""
+        m = self.members.get(mid)
+        if m is None:
+            return None
+        if m.get("picture"):
+            return m["picture"]
+        st = self.hass.states.get(m.get("person") or "")
+        pic = st.attributes.get("entity_picture") if st else None
+        if pic:
+            return pic
+        return webhook.async_generate_path(ICON_HOOK_ID)
+
+    async def async_set_picture(self, mid: str, picture: str | None) -> None:
+        """Set or clear a member's photo. Only native image-upload URLs are kept."""
+        m = self.members[mid]
+        old = m.get("picture")
+        if picture:
+            image_id = uploaded_image_id(picture)
+            images = self.hass.data.get("image")
+            if images is None or image_id not in getattr(images, "data", {}):
+                raise HomeAssistantError("That photo was not uploaded")
+            m["picture"] = picture
+        else:
+            m.pop("picture", None)
+        await self._save()
+        async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
+        await self._delete_image(old)
+
+    async def _delete_image(self, picture: str | None) -> None:
+        """Drop an uploaded photo nobody points at anymore."""
+        try:
+            image_id = uploaded_image_id(picture)
+        except HomeAssistantError:
+            return
+        if image_id is None:
+            return
+        if any(m.get("picture") and uploaded_image_id_or_none(m["picture"]) == image_id for m in self.members.values()):
+            return
+        images = self.hass.data.get("image")
+        if images is not None and image_id in getattr(images, "data", {}):
+            await images.async_delete_item(image_id)
 
     # ---------- setup page ----------
     async def _handle_invite_hook(self, hass: HomeAssistant, webhook_id: str, request: web.Request) -> web.Response:
@@ -2049,6 +2129,7 @@ class ClanRadar:
             "held": mid in self.held,
             "findmy": self.findmy.info(mid) if self.findmy else None,
             "cfg_ver": m.get("cfg_ver", 1),
+            "picture": m.get("picture"),
             **self.home_info(mid),  # the Home they picked, what counts as Home now (travel mode included), travel
             **self.status(mid),
             "motion": self.motion(mid),
@@ -2097,6 +2178,37 @@ def _location_off(m: dict[str, Any], p: dict[str, Any]) -> bool:
 
 def _invite_hook_id(token: str) -> str:
     return f"fljoin_{token}"
+
+
+# The webhook id the icon URL is built from. Fixed on purpose: the phones' notification data holds it,
+# and it must stay the same one across restarts and members.
+ICON_HOOK_ID = "clan_radar_icon"
+
+# Only photos uploaded through Home Assistant's own image uploader count as a member photo: anything
+# else could point outside the home.
+_IMAGE_SERVE_PREFIX = "/api/image/serve/"
+_IMAGE_SERVE_SIZES = {"256x256", "512x512", "original"}
+
+
+def uploaded_image_id(picture: str | None) -> str:
+    """The image id in a native picture-upload URL, or an error."""
+    text = str(picture or "").strip()
+    if text.startswith(_IMAGE_SERVE_PREFIX):
+        image_id, _, size = text[len(_IMAGE_SERVE_PREFIX):].partition("/")
+        if (
+            len(image_id) == 32
+            and all(ch in "0123456789abcdef" for ch in image_id)
+            and size in _IMAGE_SERVE_SIZES
+        ):
+            return image_id
+    raise HomeAssistantError("Use a photo from the picture uploader")
+
+
+def uploaded_image_id_or_none(picture: str | None) -> str | None:
+    try:
+        return uploaded_image_id(picture)
+    except HomeAssistantError:
+        return None
 
 
 def _initials(name: str) -> str:

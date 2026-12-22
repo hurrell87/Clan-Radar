@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.9b12
+> [!NOTE]
+> **Test build, not released.**
+
+- **Your photo.** Open ⋮ → Settings → Your photo and choose a picture: it shows on your pin and on the
+  check-ins and alerts your family gets about you. The middle of the photo is used, cropped square. Admins can
+  also set a photo for anyone in the family — tap the person, then Photo — handy for someone with no login of
+  their own. Alerts about a person show their photo; everything else shows the Clan Radar icon.
+
 ## 0.9.9b11
 > [!NOTE]
 > **Test build, not released.**

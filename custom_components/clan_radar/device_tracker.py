@@ -93,6 +93,8 @@ class MemberTracker(TrackerEntity):
             # "is anyone home" stays about the family's house.
             "home_zone": info["home_zone"],
         }
+        if m_pic := self._fl.members.get(self._mid, {}).get("picture"):
+            attrs["entity_picture"] = m_pic
         if info.get("travel"):
             attrs["travel_zone"] = info["travel"]["zone"]
             attrs["travel_until"] = datetime.fromtimestamp(info["travel"]["until"], timezone.utc).isoformat()
