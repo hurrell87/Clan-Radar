@@ -579,5 +579,7 @@
  "Rename {name}": "Yeniden adlandır: {name}",
  "This is the name everyone sees on the map and in OwnTracks. It doesn’t change their Home Assistant person.": "Bu, herkesin haritada ve OwnTracks'te gördüğü isimdir. Home Assistant'taki kişi değişmez.",
  "Type a name.": "Bir isim yaz.",
- "Couldn’t save. Try again.": "Kaydedilemedi. Tekrar dene."
+ "Couldn’t save. Try again.": "Kaydedilemedi. Tekrar dene.",
+ "First add the tracker to Home Assistant with its own integration: Settings → Devices & services → Add integration, for example Tile or your car’s brand. Once Home Assistant shows it, pick it here to put it on the family map.": "Önce takip cihazını kendi entegrasyonuyla Home Assistant'a ekle: Ayarlar → Cihazlar ve Hizmetler → Entegrasyon ekle, örneğin Tile ya da arabanın markası. Home Assistant gösterince, aile haritasına koymak için buradan seç.",
+ "No trackers to add yet. First add the tracker’s own integration in Home Assistant: Settings → Devices & services → Add integration (for example Tile, or your car’s brand). Then come back here.": "Henüz eklenecek takip cihazı yok. Önce takip cihazının entegrasyonunu Home Assistant'ta ekle: Ayarlar → Cihazlar ve Hizmetler → Entegrasyon ekle (örneğin Tile ya da arabanın markası). Sonra buraya geri dön."
 }
