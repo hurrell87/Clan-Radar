@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.8.12
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Clearer steps for tags and trackers.** Clan Radar shows trackers Home Assistant already has; it doesn't connect to
+  tags itself. **+ Add a tag or tracker** now says so: first add the tracker to Home Assistant with its own integration
+  (**Settings → Devices & services → Add integration**, for example Tile or your car's brand), then pick it in Clan Radar.
+  AirTags can't be added, because Apple doesn't share their locations outside its own apps. The README explains it too,
+  and these texts are now in every language.
+
 ## 0.9.8.11
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

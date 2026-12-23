@@ -53,7 +53,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 | 👶 **Kid accounts** | Kids are tracked but can't change Clan Radar's settings or receive the parents' safety alerts. Their Home Assistant login isn't changed. |
 | 🔐 **Permissions per login** | Choose who each login can see, whether they see trip history, and whether they can follow someone live. |
 | 🔗 **2-minute setup** | Send a one-time link. They install OwnTracks and tap Connect. |
-| 🏷️ **Tags and trackers** | Car keys, a backpack or the family car on the same map: any Tile, AirTag, SmartTag or car tracker Home Assistant already sees. |
+| 🏷️ **Tags and trackers** | Car keys, a backpack or the family car on the same map: any tracker you've added to Home Assistant with its own integration, like a Tile or the car. |
 | 👣 **Retrace steps** | Turn on "Show all movement" to see every saved point as a line, walks included, for any day and time you pick. |
 | ⚙️ **Your own settings** | The ⋮ menu has settings just for you (miles or kilometres, clock, language, map style, who the map opens on), a check of your family's phones, and what's new. |
 | 🔒 **End-to-end encrypted** | Each location is encrypted on the phone and can only be unlocked by your Home Assistant. |
@@ -378,9 +378,16 @@ The ⋮ button at the top of the card keeps everything else off the main screen:
 
 ### Tags and trackers
 
-Phones → **+ Add a tag or tracker** puts anything Home Assistant already tracks on the family map with its own name and
-icon: a Tile on the keys, an AirTag or SmartTag shared into Home Assistant, the car, a GPS tracker. Tags only update
-when a phone with their app passes nearby, so they can be minutes or hours behind.
+Clan Radar doesn't connect to tags itself. It shows trackers that Home Assistant already has:
+
+1. **Add the tracker to Home Assistant first**, with its own integration: **Settings → Devices & services → Add
+   integration**, then search for its brand (for example Tile, or your car's brand). Sign in there if it asks. When it's
+   done, the tracker shows up in Home Assistant.
+2. **Then put it on the family map:** ⋮ → **Phones** → **+ Add a tag or tracker**, pick it, give it a name and an icon,
+   and tap **Add to map**.
+
+Only brands with a Home Assistant integration can be added. AirTags can't: Apple doesn't share their locations
+outside its own apps. Tags only update when a phone with their app passes nearby, so they can be minutes or hours behind.
 
 ## Troubleshooting
 

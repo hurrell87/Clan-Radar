@@ -579,5 +579,7 @@
  "Rename {name}": "Renombrar a {name}",
  "This is the name everyone sees on the map and in OwnTracks. It doesn’t change their Home Assistant person.": "Es el nombre que todos ven en el mapa y en OwnTracks. No cambia su persona de Home Assistant.",
  "Type a name.": "Escribe un nombre.",
- "Couldn’t save. Try again.": "No se pudo guardar. Inténtalo de nuevo."
+ "Couldn’t save. Try again.": "No se pudo guardar. Inténtalo de nuevo.",
+ "First add the tracker to Home Assistant with its own integration: Settings → Devices & services → Add integration, for example Tile or your car’s brand. Once Home Assistant shows it, pick it here to put it on the family map.": "Primero añade el rastreador a Home Assistant con su propia integración: Ajustes → Dispositivos y servicios → Añadir integración, por ejemplo Tile o la marca de tu coche. Cuando Home Assistant lo muestre, elígelo aquí para ponerlo en el mapa de la familia.",
+ "No trackers to add yet. First add the tracker’s own integration in Home Assistant: Settings → Devices & services → Add integration (for example Tile, or your car’s brand). Then come back here.": "Todavía no hay rastreadores para añadir. Primero añade la integración del rastreador en Home Assistant: Ajustes → Dispositivos y servicios → Añadir integración (por ejemplo Tile o la marca de tu coche). Luego vuelve aquí."
 }

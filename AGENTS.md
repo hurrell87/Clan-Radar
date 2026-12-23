@@ -168,6 +168,10 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-23: 0.9.8.12 on branch tag-wording, from main: the tag form, the empty-list note and the README say a tracker
+  must first come into Home Assistant through its own integration, and that AirTags can't (Clan Radar has no Bluetooth or
+  tag accounts of its own; it lists `device_tracker` entities). Texts in all 13 languages. The beta takes it in after.
+
 - 2026-12-22: 0.9.8.11 on branch house-outline, from main (main already had #176, merged after the v0.9.8.10 tag, so it
   ships in this release even though CHANGELOG lists it under 0.9.8.10): addresses.py also downloads Overture
   `buildings.pmtiles` (same release, zoom 14) and keeps outlines of 40 m² and up as `h`. `_building_house`: the spot's
