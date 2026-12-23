@@ -15,7 +15,10 @@ So once someone is driving they stay "driving" (or "drive_stopped": in the car, 
 1. they leave the road at walking pace, either after standing still (parked, got out; 30+ seconds off the
    road) or for 90+ seconds;
 2. steady walking pace for 4 minutes with nothing faster (walking along the road they parked on);
-3. 15 minutes without any vehicle-speed burst (a jam is rarely that solid; parked and sitting in the car);
+3. parked: 5 minutes without moving more than 25 m (good GPS readings only), however the phone's speed jitters.
+   A queue creeps forward; a car in a car park, outside a restaurant or at a store doesn't. A jam frozen
+   solid for over 5 minutes shows Stopped until the queue moves, which then starts a new drive;
+4. 15 minutes without any vehicle-speed burst (a jam is rarely that solid; parked and sitting in the car);
 
 and arriving at a saved place ends the drive where the caller checks zones (the status sensor does).
 
@@ -42,6 +45,11 @@ STILL_BEFORE_WALK_S = 60  # standing still this long, then moving off the road: 
 NEAR_M = 40             # within this of the last fast point: hasn't really moved (GPS wander)
 CORRIDOR_DEG = 35       # heading this close to the car's: still on the same road
 MAX_ACC_M = 100         # ignore poor GPS fixes
+PARKED_S = 5 * 60       # this long without moving PARK_RADIUS_M: parked (Ryleigh at a restaurant showed Driving for 15 minutes)
+PARK_RADIUS_M = 25      # GPS wander of a phone lying still, with room to spare
+PARK_ACC_M = 50         # only readings this sure count for parking
+REST_R_M = 15           # someone at rest is walking only once this far from where they rested (a still phone's
+                        # speed blips of 2-3 km/h aren't a walk)
 MOVING = ("drive", "drive_stopped")
 
 
@@ -90,9 +98,13 @@ class Motion:
         self.slow_max = 0.0
         self.off_since: float | None = None
         self.relabel_from: float | None = None       # when a drive ends, points since then were really this
+        self.relabel_stop = False                    # ...and all of them a stop: the car was parked
+        self.park_at: dict[str, Any] | None = None   # where the car came to rest (sure readings only)
+        self.park_since: float | None = None
+        self.rest_at: dict[str, Any] | None = None   # where they're at rest, out of a drive
 
     def step(self, p: dict[str, Any]) -> str:
-        self.relabel_from = None
+        self.relabel_from, self.relabel_stop = None, False
         if (p.get("acc") or 0) > MAX_ACC_M:
             return self.kind or "stop"
         mph = _mph(p, self.prev)
@@ -104,17 +116,31 @@ class Motion:
                 self.heading = float(p["cog"])
             self.in_drive, self.fast = True, p
             self.still_since = self.slow_since = self.off_since = None
+            self.park_at, self.park_since, self.rest_at = p, t, None
             self.was_still, self.slow_max = False, 0.0
             self.kind = "drive"
         elif self.in_drive:
             self._hold(p, mph, t)
         else:
-            self.kind = "walk" if mph >= STILL_MPH else "stop"
+            self.kind = self._afoot(p, mph)
         self.prev = p
         return self.kind
 
+    def _afoot(self, p: dict[str, Any], mph: float) -> str:
+        """Out of a drive: walking, or at rest. At rest stays at rest until they've really moved away."""
+        sure = (p.get("acc") or 0) <= PARK_ACC_M
+        if self.rest_at is not None and sure and _meters(self.rest_at, p) > REST_R_M:
+            self.rest_at = None
+        if mph >= STILL_MPH and self.rest_at is None:
+            return "walk"
+        if self.rest_at is None and sure:
+            self.rest_at = p
+        return "stop"
+
     def _hold(self, p: dict[str, Any], mph: float, t: float) -> None:
         fast = self.fast or p
+        if (p.get("acc") or 0) <= PARK_ACC_M and (self.park_at is None or _meters(self.park_at, p) > PARK_RADIUS_M):
+            self.park_at, self.park_since = p, t   # moved on: the clock starts again here
         moved = _meters(fast, p)
         on_road = moved <= NEAR_M or self.heading is None or _turn(_bearing(fast, p), self.heading) <= CORRIDOR_DEG
         if mph < STILL_MPH:
@@ -133,12 +159,17 @@ class Motion:
             end = self.still_since if self.was_still and self.still_since else self.off_since
         elif walking and t - self.slow_since >= WALK_STEADY_S and self.slow_max <= WALK_MAX_MPH:
             end = self.slow_since
+        elif self.park_since is not None and t - self.park_since >= PARKED_S:
+            end = self.park_since + 1
         elif t - fast["tst"] > HOLD_ROAD_S:
             end = fast["tst"] + 1
         if end is not None and t - fast["tst"] > 20:
+            parked = self.park_since is not None and t - self.park_since >= PARKED_S
             self.in_drive, self.fast, self.heading = False, None, None
-            self.relabel_from = end
-            self.kind = "walk" if mph >= STILL_MPH else "stop"
+            self.rest_at = self.park_at if parked else None
+            self.park_at = self.park_since = None
+            self.relabel_from, self.relabel_stop = end, parked
+            self.kind = self._afoot(p, mph)
         else:
             self.kind = "drive" if mph >= STILL_MPH else "drive_stopped"
 
@@ -153,7 +184,7 @@ def label(points: Iterable[dict[str, Any]]) -> list[str]:
         if m.relabel_from is not None:
             j = i - 1
             while j >= 0 and pts[j]["tst"] >= m.relabel_from and out[j] in MOVING:
-                out[j] = "stop" if out[j] == "drive_stopped" else "walk"
+                out[j] = "stop" if out[j] == "drive_stopped" or m.relabel_stop else "walk"
                 j -= 1
     return out
 
@@ -169,6 +200,9 @@ def current(points: Iterable[dict[str, Any]], now: float) -> str | None:
     age = now - pts[-1]["tst"]
     if m.in_drive and m.fast is not None:
         if now - m.fast["tst"] > HOLD_ROAD_S:
+            return "stop"
+        # Parked, also when the phone goes quiet after stopping and sends no more readings to end it with.
+        if m.park_since is not None and now - m.park_since >= PARKED_S and _meters(m.park_at, pts[-1]) <= PARK_RADIUS_M:
             return "stop"
         if m.kind == "drive" and age > 120:
             return "drive_stopped"  # no new position for a while: sitting in the queue

@@ -633,5 +633,13 @@
  "This home in clans": "Tato domácnost v klanech",
  "Other homes in your clans see this name next to your people. Leave it empty to use your Home Assistant's name.": "Ostatní domácnosti ve tvých klanech vidí tento název u tvých lidí. Nech ho prázdný, aby se použil název z Home Assistantu.",
  "Home name saved.": "Název domácnosti uložen.",
- "A clan can have up to 30 people from one home.": "Klan může mít nejvýš 30 lidí z jedné domácnosti."
+ "A clan can have up to 30 people from one home.": "Klan může mít nejvýš 30 lidí z jedné domácnosti.",
+ "Hide Check in button": "Skrýt tlačítko „Ohlásit se“",
+ "Other settings are in the code editor.": "Další nastavení najdete v editoru kódu.",
+ "person deleted in Home Assistant": "osoba smazána v Home Assistantu",
+ "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Osoba byla v Home Assistantu smazána, ale v Clan Radar zůstane, dokud tu neklepneš na Odebrat. Pokud má druhý záznam, odeber ten, který se nepoužívá.",
+ "Rename {name}": "Přejmenovat: {name}",
+ "This is the name everyone sees on the map and in OwnTracks. It doesn’t change their Home Assistant person.": "Toto jméno všichni uvidí na mapě a v OwnTracks. Osoba v Home Assistantu se nezmění.",
+ "Type a name.": "Napiš jméno.",
+ "Couldn’t save. Try again.": "Uložení se nepovedlo. Zkus to znovu."
 }

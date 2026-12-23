@@ -633,5 +633,13 @@
  "This home in clans": "Ce foyer dans les clans",
  "Other homes in your clans see this name next to your people. Leave it empty to use your Home Assistant's name.": "Les autres foyers de vos clans voient ce nom à côté de vos personnes. Laissez-le vide pour utiliser le nom de votre Home Assistant.",
  "Home name saved.": "Nom du foyer enregistré.",
- "A clan can have up to 30 people from one home.": "Un clan peut compter jusqu'à 30 personnes d'un même foyer."
+ "A clan can have up to 30 people from one home.": "Un clan peut compter jusqu'à 30 personnes d'un même foyer.",
+ "Hide Check in button": "Masquer le bouton « Je suis là »",
+ "Other settings are in the code editor.": "Les autres réglages sont dans l'éditeur de code.",
+ "person deleted in Home Assistant": "personne supprimée dans Home Assistant",
+ "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Sa personne Home Assistant a été supprimée, mais elle reste dans Clan Radar jusqu'à ce que tu touches Retirer ici. S'il y a une deuxième entrée, retire celle qui n'est pas utilisée.",
+ "Rename {name}": "Renommer {name}",
+ "This is the name everyone sees on the map and in OwnTracks. It doesn’t change their Home Assistant person.": "C'est le nom que tout le monde voit sur la carte et dans OwnTracks. Sa personne Home Assistant ne change pas.",
+ "Type a name.": "Saisis un nom.",
+ "Couldn’t save. Try again.": "Échec de l'enregistrement. Réessaie."
 }

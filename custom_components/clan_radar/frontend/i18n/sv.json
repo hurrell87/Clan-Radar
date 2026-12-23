@@ -633,5 +633,13 @@
  "This home in clans": "Det här hushållet i klaner",
  "Other homes in your clans see this name next to your people. Leave it empty to use your Home Assistant's name.": "Andra hushåll i dina klaner ser det här namnet bredvid dina personer. Lämna tomt för att använda namnet från Home Assistant.",
  "Home name saved.": "Hushållets namn sparat.",
- "A clan can have up to 30 people from one home.": "En klan kan ha upp till 30 personer från ett hushåll."
+ "A clan can have up to 30 people from one home.": "En klan kan ha upp till 30 personer från ett hushåll.",
+ "Hide Check in button": "Dölj knappen ”Checka in”",
+ "Other settings are in the code editor.": "Övriga inställningar finns i kodredigeraren.",
+ "person deleted in Home Assistant": "personen borttagen i Home Assistant",
+ "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Personen togs bort i Home Assistant men finns kvar i Clan Radar tills du trycker på Ta bort här. Om personen har en andra post, ta bort den som inte används.",
+ "Rename {name}": "Byt namn på {name}",
+ "This is the name everyone sees on the map and in OwnTracks. It doesn’t change their Home Assistant person.": "Det här är namnet alla ser på kartan och i OwnTracks. Personen i Home Assistant ändras inte.",
+ "Type a name.": "Skriv ett namn.",
+ "Couldn’t save. Try again.": "Kunde inte spara. Försök igen."
 }
