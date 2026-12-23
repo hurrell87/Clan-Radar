@@ -13,6 +13,7 @@
 - **Fixed: after updating, someone who joined another home's clan with a link counted as having started it.** Clans
   joined on 0.9.9b14 or older now know they were joined, so only an admin renames, deletes or removes a home from them,
   and the clan no longer closes at your home when that person leaves.
+- **Fixed: starting a clan for someone you can't add left an empty clan behind.** It's now refused without making one.
 
 ## 0.9.9b17
 > [!NOTE]

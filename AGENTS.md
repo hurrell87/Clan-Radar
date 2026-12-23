@@ -125,6 +125,9 @@ turns out to be our bug, add a line here in the same pull request, with a test t
  before release, in 0.9.9b18).** b15 added `joined` for new joins only, and every clan test seeded fresh clans on the new
  code. *Check:* a new field that a rule depends on gets a value for data that's already stored, and a test builds the
  data the way the old version left it, then restarts.
+- **A refused clan start still left an empty clan (0.9.9b1 to b17, found by the live role tests in b18).** `async_create`
+ saved the clan before `_check_pick`. *Check:* every check that can refuse runs before anything is stored, and a test of
+ each refusal looks at what's stored afterwards, not only the error.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 

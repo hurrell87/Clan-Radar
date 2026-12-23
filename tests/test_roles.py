@@ -192,3 +192,14 @@ def test_role_texts_are_in_every_language():
         d = json.loads(f.read_text(encoding="utf-8"))
         for k in keys:
             assert d.get(k), (f.stem, k)
+
+
+async def test_a_refused_start_leaves_no_clan(hass, hass_ws_client, home):
+    """Found by the live two-home tests on 0.9.9b18: the clan was saved before checking whom it was for, so an Adult starting
+    one for someone else got not_allowed and an empty clan he counted as having started."""
+    fl, mom, dad, kid, _sent = home
+    dws = await _ws(hass, hass_ws_client, dad)
+    for member in ("grandpa", "nobody-like-this"):
+        r = await _call(dws, type="clan_radar/clans", action="create", name="Dad's", member=member)
+        assert not r["success"]
+    assert fl.clans.clans == {}

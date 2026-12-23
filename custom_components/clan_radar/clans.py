@@ -407,11 +407,12 @@ class Clans:
         if mid is None and not nobody:
             own = self._own(user)
             mid = own[0] if own else None
+        if mid is not None:
+            self._check_pick(user, mid)  # before the clan exists: a refusal leaves no empty clan behind
         cid = secrets.token_hex(8)
         self.clans[cid] = {"name": name, "by": user.id, "at": int(time.time()), "people": {}, "links": {}, "invites": {},
                            "homes": {}}
         if mid is not None:
-            self._check_pick(user, mid)
             self.clans[cid]["people"][mid] = self._entry(user, mid)
         await self.fl.async_save()
         return cid
