@@ -74,8 +74,39 @@ def has_phone(fl: ClanRadar, user: User) -> bool:
     return False
 
 
+# Each person in the home is an Admin, an Adult (no admin) or a Kid, set by an admin in their profile. It decides what
+# their login may do in all of Clan Radar; Home Assistant's own admin setting only gives the starting role.
+ROLES = ("admin", "adult", "kid")
+
+
+def role_of(fl: ClanRadar, mid: str, owner: User | None = None) -> str:
+    """Their role: the one an admin set, or until then what they were before roles: a kid is a Kid, someone whose login
+    is a Home Assistant administrator is an Admin (pass that login as owner), everyone else an Adult."""
+    m = fl.members.get(mid) or {}
+    if m.get("role") in ROLES:
+        return m["role"]
+    if fl.kid_marked(mid):
+        return "kid"
+    return "admin" if owner is not None and owner.is_admin else "adult"
+
+
+def is_admin(fl: ClanRadar | None, user: User | None) -> bool:
+    """A Clan Radar admin: their person's role is Admin. A login with no person in Clan Radar (a wall display, or an
+    owner who isn't tracked) goes by Home Assistant's own admin setting."""
+    if user is None or not user.is_active:
+        return False
+    if fl is None or user.system_generated:
+        return user.is_admin
+    from .checkin import owned_members  # noqa: PLC0415 - checkin imports this module
+
+    own = owned_members(fl, user)
+    if own:
+        return any(role_of(fl, mid, user) == "admin" for mid in own)
+    return user.is_admin
+
+
 def perms_for(fl: ClanRadar, user: User | None) -> dict[str, Any]:
-    if user is None or user.is_admin:
+    if user is None or is_admin(fl, user):
         return dict(ADMIN)
     stored = fl.data.get("access", {}).get(user.id)
     if stored is None:
@@ -145,7 +176,7 @@ async def async_list_logins(fl: ClanRadar) -> list[dict[str, Any]]:
         out.append({
             "id": user.id,
             "name": user.name or "",
-            "admin": user.is_admin,
+            "admin": is_admin(fl, user),
             "persons": sorted(people.get(user.id, [])),
             "phone": has_phone(fl, user),
             "perms": perms_for(fl, user),

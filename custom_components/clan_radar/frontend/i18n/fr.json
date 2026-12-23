@@ -641,5 +641,18 @@
  "Rename {name}": "Renommer {name}",
  "This is the name everyone sees on the map and in OwnTracks. It doesn’t change their Home Assistant person.": "C'est le nom que tout le monde voit sur la carte et dans OwnTracks. Sa personne Home Assistant ne change pas.",
  "Type a name.": "Saisis un nom.",
- "Couldn’t save. Try again.": "Échec de l'enregistrement. Réessaie."
+ "Couldn’t save. Try again.": "Échec de l'enregistrement. Réessaie.",
+ "Role": "Rôle",
+ "Admin": "Admin",
+ "Adult (no admin)": "Adulte (pas admin)",
+ "Kid": "Enfant",
+ "{name} is now an Admin.": "{name} est maintenant Admin.",
+ "{name} is now a Kid.": "{name} est maintenant Enfant.",
+ "{name} is now an Adult (no admin).": "{name} est maintenant Adulte (pas admin).",
+ "The home needs at least one Admin. Make someone else an Admin first.": "Le foyer doit garder au moins un Admin. Fais d'abord de quelqu'un d'autre un Admin.",
+ "{name} is waiting for your OK in {clan}": "{name} attend ton OK dans {clan}",
+ "Until you allow it, other homes in the clan don’t see them, and they don’t see the clan’s people from other homes.": "Tant que tu ne l'as pas autorisé, les autres foyers du clan ne le voient pas, et il ne voit pas les gens du clan venant d'autres foyers.",
+ "Waiting for an admin's OK": "En attente de l'OK d'un admin",
+ "Someone waiting is shared with other homes only once an admin taps Allow. Until then they don't see the clan's people from other homes either.": "Une personne en attente n'est partagée avec les autres foyers qu'une fois qu'un admin a touché Autoriser. D'ici là, elle ne voit pas non plus les gens du clan venant d'autres foyers.",
+ "You join for yourself. An admin OKs it before the other homes see you.": "Tu rejoins pour toi seul. Un admin donne son OK avant que les autres foyers te voient."
 }

@@ -63,6 +63,9 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **Someone from another home who was at their own home showed this home's address (0.9.9b1 to b9).** `_zoneOf` turned
   their state `home` into this home's `zone.home`, and `_placeAddress` gave its address. *Check:* in clan tests, put people
   from the other home at their own Home and at their saved places, and read each one's address on the card.
+- **Roles Jonathan decided with a contributor in a doc were never built, and later chats couldn't find them (Dec 22, 2026).**
+  *Check:* decisions on how Clan Radar should work go into this file's handoff log (with the doc's link) in the same chat they're
+  made, and the work that follows says which decision it carries out.
 - **New card text was written straight into the code in two languages instead of going through frontend/i18n (#168).**
   *Check:* every text people see goes through `tr()`, with the phrase added to all 13 files in `frontend/i18n`, and a test
   that each language has it (`test_new_texts_are_in_every_language`).
@@ -200,6 +203,16 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-22: 0.9.9b15 on branch clan-roles: roles from Jonathan's permissions doc ("Clan permissions for b11",
+  https://claude.ai/artifact/7CQyHbHxMRMXYU3BUhpc4W, shared with Jster42). `m["role"]` in admin/adult/kid;
+  `access.role_of` (no role stored: a kid is kid, an HA-admin owner is admin, else adult) and `access.is_admin` (a login's own
+  person's role; a login with no person goes by HA's admin flag). Every `user.is_admin` in the integration and
+  `require_admin` (now `require_cr_admin`) use it, and `hub.is_kid` follows the role. `clan_radar/roles` and `clan_radar/role`
+  (refuses `last_admin`; a demoted admin gets FULL perms if none were stored). Clans follow the doc's table: `_started`
+  (`by` and not `joined`), `_adult`, `_entry(by_link=True)` waits for an admin, `_starter_left` closes the clan. The card's
+  admin row has Role instead of Mark as kid for Clan Radar members, `_realAdmin`/`_isAdmin` use the server's `admin`, and
+  Troubleshooting lists people waiting for an OK. Home Assistant's own admin-only screens still need an HA admin.
 
 - 2026-12-22: 0.9.9b14 on branch beta-takes-main: main (0.9.8.6 to 0.9.8.10) merged into BETA-RELEASE, as the beta rules
   say. Conflicts: version numbers, What's new (main's new lines first), translations (both sides' keys), the distance line

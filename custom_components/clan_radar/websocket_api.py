@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import time
+from functools import wraps
 from typing import Any
 
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from . import access, checkin, spots, geocoder, valhalla
@@ -30,12 +32,32 @@ def async_register_websocket(hass: HomeAssistant) -> None:
         ws_access_list, ws_access_set, ws_hidden_set, ws_color_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
         ws_settings_set, ws_places_set, ws_address_set, ws_geocode, ws_roads_match, ws_roads_home, ws_roads_route,
         ws_home_set, ws_travel_set, ws_travel_end, ws_checkin, ws_checkins, ws_checkin_subs, ws_clans, ws_picture,
+        ws_roles, ws_role_set,
     ):
         websocket_api.async_register_command(hass, cmd)
 
 
 def _not_ready(connection, msg) -> None:
     connection.send_error(msg["id"], "not_ready", "Clan Radar is not set up")
+
+
+def require_cr_admin(func):
+    """Like Home Assistant's require_admin, but for a Clan Radar admin: their person's role is Admin (access.is_admin)."""
+
+    @wraps(func)
+    def with_admin(hass: HomeAssistant, connection, msg: dict[str, Any]):
+        if not access.is_admin(_fl(hass), connection.user):
+            raise Unauthorized
+        return func(hass, connection, msg)
+
+    return with_admin
+
+
+def _my_role(fl, user) -> str | None:
+    """The role of this login's own person, for the card; None for a login with no person in Clan Radar."""
+    own = checkin.owned_members(fl, user) if user else []
+    roles = [access.role_of(fl, mid, user) for mid in own]
+    return "admin" if "admin" in roles else (roles[0] if roles else None)
 
 
 def _not_allowed(connection, msg) -> None:
@@ -46,7 +68,7 @@ def _fixes_for(fl, user, see) -> list[dict[str, Any]]:
     """Corrected addresses. Where they are says where someone has been, so a login that can't see everyone only gets
     the ones next to a person it can see."""
     fixes = fl.data.get("address_fixes", [])
-    if (user and user.is_admin) or see == "all":
+    if access.is_admin(fl, user) or see == "all":
         return fixes
     # Next to where they're shown (#153), as the card looks addresses up there.
     here = [p for mid in fl.last if mid in fl.members and access.can_see(fl, user, mid) and (p := fl.pin(mid))]
@@ -58,7 +80,7 @@ def _colors_for(fl, user, see) -> dict[str, str]:
     things = {t.get("entity_id") for t in fl.data.get("things", [])}
 
     def shown(eid: str) -> bool:
-        if (user and user.is_admin) or see == "all" or eid in see or eid in things:
+        if access.is_admin(fl, user) or see == "all" or eid in see or eid in things:
             return True
         st = fl.hass.states.get(eid)
         return bool(user and st and st.attributes.get("user_id") == user.id)
@@ -73,7 +95,7 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     if fl is None:
         return _not_ready(connection, msg)
     user = connection.user
-    if msg.get("page") and user and user.is_admin:
+    if msg.get("page") and access.is_admin(fl, user):
         # Where the card is, so a tapped notification (crash alert, Find My, OwnTracks stopped) opens it.
         hass.async_create_task(fl.async_set_card_page(msg["page"]))
     from . import CARD_VERSION  # noqa: PLC0415 - this module is loaded by the package itself
@@ -84,7 +106,8 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "card": CARD_VERSION,  # the card refreshes itself when the page it's on is older
         "members": [fl.member_info(mid) for mid in fl.members if access.can_see(fl, user, mid)],
         "now": int(time.time()),
-        "admin": bool(user and user.is_admin),
+        "admin": access.is_admin(fl, user),
+        "role": _my_role(fl, user),
         "me": perms,
         "hidden": sorted(fl.data.get("hidden", [])),
         "things": fl.data.get("things", []),
@@ -95,11 +118,11 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "private_mode": fl.private_mode,
         "own_roads": bool(fl.valhalla_urls),
         "own_geocoder": bool(fl.geocoder_url),  # the address itself stays here: it can hold a key
-        "down": fl.down_now() if user and user.is_admin else [],
-        "person_homes": {p: fl.home_info(p) for p in fl.data.get("person_homes", {}) if (st := fl.hass.states.get(p)) and user and (user.is_admin or user.id == st.attributes.get("user_id") or see == "all" or p in see)},
+        "down": fl.down_now() if access.is_admin(fl, user) else [],
+        "person_homes": {p: fl.home_info(p) for p in fl.data.get("person_homes", {}) if (st := fl.hass.states.get(p)) and user and (access.is_admin(fl, user) or user.id == st.attributes.get("user_id") or see == "all" or p in see)},
         "my_phones": fl.notify_services_for(connection.user.id if connection.user else None),
         # Whose phones an admin can send an alert to, besides their own (#140).
-        "family_phones": checkin.family_phones(fl, user.id) if user and user.is_admin else [],
+        "family_phones": checkin.family_phones(fl, user.id) if access.is_admin(fl, user) else [],
         **_checkin_info(fl, user),
         **(fl.clans.card_info(user) if fl.clans else {"clans": [], "clan_pick": [], "clan_states": []}),
     })
@@ -432,7 +455,7 @@ async def ws_driving(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
     vol.Optional("source", default=SOURCE_OWNTRACKS): str,
     vol.Optional("findmy_backup", default=False): bool,
 })
-@websocket_api.require_admin
+@require_cr_admin
 @websocket_api.async_response
 async def ws_add(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     fl = _fl(hass)
@@ -467,7 +490,7 @@ async def ws_add(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     vol.Optional("kid"): bool,
     vol.Optional("person"): vol.Any(str, None),
 })
-@websocket_api.require_admin
+@require_cr_admin
 @websocket_api.async_response
 async def ws_update(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     fl = _fl(hass)
@@ -482,7 +505,7 @@ async def ws_update(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
     vol.Required("member"): str,
     vol.Optional("delete_history", default=True): bool,
 })
-@websocket_api.require_admin
+@require_cr_admin
 @websocket_api.async_response
 async def ws_remove(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     fl = _fl(hass)
@@ -497,7 +520,7 @@ async def ws_remove(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
     vol.Required("member"): str,
     vol.Optional("hours", default=INVITE_HOURS): vol.All(vol.Coerce(int), vol.Range(1, 168)),
 })
-@websocket_api.require_admin
+@require_cr_admin
 @websocket_api.async_response
 async def ws_invite(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     fl = _fl(hass)
@@ -507,7 +530,7 @@ async def ws_invite(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
 
 
 @websocket_api.websocket_command({vol.Required("type"): "clan_radar/revoke", vol.Required("member"): str})
-@websocket_api.require_admin
+@require_cr_admin
 @websocket_api.async_response
 async def ws_revoke(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     fl = _fl(hass)
@@ -534,13 +557,66 @@ def ws_watch(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
 
 
 @websocket_api.websocket_command({vol.Required("type"): "clan_radar/access/list"})
-@websocket_api.require_admin
+@require_cr_admin
 @websocket_api.async_response
 async def ws_access_list(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     fl = _fl(hass)
     if fl is None:
         return _not_ready(connection, msg)
     connection.send_result(msg["id"], {"logins": await access.async_list_logins(fl)})
+
+
+async def _roles(fl) -> dict[str, str]:
+    """Everyone's role, also the ones still going by what they were before roles (their login's admin setting)."""
+    out = {}
+    for mid in fl.members:
+        uid = checkin.owner_user_id(fl, mid)
+        owner = await fl.hass.auth.async_get_user(uid) if uid else None
+        out[mid] = access.role_of(fl, mid, owner)
+    return out
+
+
+@websocket_api.websocket_command({vol.Required("type"): "clan_radar/roles"})
+@require_cr_admin
+@websocket_api.async_response
+async def ws_roles(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    fl = _fl(hass)
+    connection.send_result(msg["id"], {"roles": await _roles(fl)})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "clan_radar/role",
+    vol.Required("member"): str,
+    vol.Required("role"): vol.In(access.ROLES),
+})
+@require_cr_admin
+@websocket_api.async_response
+async def ws_role_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """An admin sets someone's role. The home always keeps an admin: the last one can't be made an Adult or a Kid."""
+    fl = _fl(hass)
+    mid, role = msg["member"], msg["role"]
+    m = fl.members.get(mid)
+    if m is None:
+        return connection.send_error(msg["id"], "not_found", "Unknown member")
+    uid = checkin.owner_user_id(fl, mid)
+    owner = await hass.auth.async_get_user(uid) if uid else None
+    before = access.role_of(fl, mid, owner)
+    old = m.get("role")
+    m["role"] = role
+    users = [u for u in await hass.auth.async_get_users() if u.is_active and not u.system_generated]
+    if not any(access.is_admin(fl, u) for u in users):
+        if old is None:
+            m.pop("role", None)
+        else:
+            m["role"] = old
+        return connection.send_error(msg["id"], "last_admin", "The home needs at least one admin")
+    m["kid"] = role == "kid"
+    if before == "admin" and role != "admin" and owner is not None:
+        # They could do everything until now: they keep seeing what they saw, until an admin changes their Permissions.
+        fl.data.setdefault("access", {}).setdefault(owner.id, dict(access.FULL))
+    await fl.async_save()
+    async_dispatcher_send(hass, SIGNAL_MEMBER_UPDATED.format(mid))
+    connection.send_result(msg["id"], {"roles": await _roles(fl)})
 
 
 @websocket_api.websocket_command({
@@ -551,7 +627,7 @@ async def ws_access_list(hass: HomeAssistant, connection, msg: dict[str, Any]) -
     vol.Required("live"): bool,
     vol.Optional("other_homes"): bool,
 })
-@websocket_api.require_admin
+@require_cr_admin
 @websocket_api.async_response
 async def ws_access_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     fl = _fl(hass)
@@ -561,7 +637,7 @@ async def ws_access_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     if user is None or user.system_generated:
         return connection.send_error(msg["id"], "not_found", "Unknown login")
     # A page from before this choice leaves it out: keep what it was.
-    other = msg.get("other_homes", access.perms_for(fl, user)["other_homes"] if not user.is_admin else False)
+    other = msg.get("other_homes", access.perms_for(fl, user)["other_homes"] if not access.is_admin(fl, user) else False)
     perms = access.clean({"see": msg["see"], "history": msg["history"], "live": msg["live"], "other_homes": other})
     fl.data.setdefault("access", {})[user.id] = perms
     await fl.async_save()
@@ -573,7 +649,7 @@ async def ws_access_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     vol.Required("entity_id"): vol.Match(r"^(person|device_tracker)\.[a-z0-9_]+$"),
     vol.Required("hidden"): bool,
 })
-@websocket_api.require_admin
+@require_cr_admin
 @websocket_api.async_response
 async def ws_hidden_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Hide someone from the map for everyone (service logins like mqtt, old people)."""
@@ -595,7 +671,7 @@ async def ws_hidden_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     vol.Required("entity_id"): vol.Match(r"^(person|device_tracker)\.[a-z0-9_]+$"),
     vol.Required("color"): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
 })
-@websocket_api.require_admin
+@require_cr_admin
 @websocket_api.async_response
 async def ws_color_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Pick a person's color on the map for everyone, or None to go back to the automatic one."""
@@ -623,7 +699,7 @@ THING_KINDS = ("car", "keys", "bag", "pet", "bike", "tag")
         vol.Optional("kind", default="tag"): vol.In(THING_KINDS),
     })],
 })
-@websocket_api.require_admin
+@require_cr_admin
 @websocket_api.async_response
 async def ws_things_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Tags and trackers on the family map: a Tile on the keys, an AirTag in a bag, the car (#15, #25)."""
@@ -643,7 +719,7 @@ async def ws_things_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
 
 # Per-person location source. Idea from Family Map by woody4165 (github.com/VicB3C/family-map).
 @websocket_api.websocket_command({vol.Required("type"): "clan_radar/sources", vol.Required("member"): str})
-@websocket_api.require_admin
+@require_cr_admin
 @callback
 def ws_sources(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     fl = _fl(hass)
@@ -664,7 +740,7 @@ def ws_sources(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     vol.Required("member"): str,
     vol.Optional("tracker"): vol.Any(None, str),
 })
-@websocket_api.require_admin
+@require_cr_admin
 @websocket_api.async_response
 async def ws_set_app_backup(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     fl = _fl(hass)
@@ -687,7 +763,7 @@ async def ws_set_app_backup(hass: HomeAssistant, connection, msg: dict[str, Any]
     vol.Required("member"): str,
     vol.Required("source"): str,
 })
-@websocket_api.require_admin
+@require_cr_admin
 @websocket_api.async_response
 async def ws_set_source(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     fl = _fl(hass)
@@ -716,7 +792,7 @@ async def ws_set_source(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     vol.Optional("mode", default="backup"): vol.In(["backup", "only"]),
     vol.Optional("hours", default=INVITE_HOURS): vol.All(vol.Coerce(int), vol.Range(1, 168)),
 })
-@websocket_api.require_admin
+@require_cr_admin
 @websocket_api.async_response
 async def ws_findmy_link(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     fl = _fl(hass)
@@ -749,7 +825,7 @@ async def ws_picture(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
         mid = checkin.resolve_member(fl, user, asked)
     except checkin.Refused as err:
         # The one thing check-ins won't let a login do is allowed here: an admin may set anyone's photo.
-        if user.is_admin and asked is not None:
+        if access.is_admin(fl, user) and asked is not None:
             mid = asked
         else:
             return _refused(connection, msg, err)
@@ -761,7 +837,7 @@ async def ws_picture(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
 
 
 @websocket_api.websocket_command({vol.Required("type"): "clan_radar/findmy_stop", vol.Required("member"): str})
-@websocket_api.require_admin
+@require_cr_admin
 @websocket_api.async_response
 async def ws_findmy_stop(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     fl = _fl(hass)
@@ -778,7 +854,7 @@ async def ws_findmy_stop(hass: HomeAssistant, connection, msg: dict[str, Any]) -
     vol.Optional("speeding_mph"): vol.All(vol.Coerce(int), vol.Range(min=30, max=120)),
     vol.Optional("private_mode"): bool,
 })
-@websocket_api.require_admin
+@require_cr_admin
 @websocket_api.async_response
 async def ws_settings_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Family-wide settings an admin can change from the card. The speeding speed is read live by the
@@ -804,7 +880,7 @@ async def ws_settings_set(hass: HomeAssistant, connection, msg: dict[str, Any]) 
     vol.Required("zone"): vol.Match(r"^zone\.[a-z0-9_]+$"),
     vol.Optional("address", default=""): vol.All(str, vol.Length(max=200)),
 })
-@websocket_api.require_admin
+@require_cr_admin
 @websocket_api.async_response
 async def ws_places_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """A saved place's own street address, shown instead of the looked-up one while someone is there (#65).
@@ -829,7 +905,7 @@ async def ws_places_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     vol.Required("lon"): vol.All(vol.Coerce(float), vol.Range(min=-180, max=180)),
     vol.Required("address"): vol.All(str, vol.Length(max=200)),
 })
-@websocket_api.require_admin
+@require_cr_admin
 @websocket_api.async_response
 async def ws_address_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Correct the address of a spot that isn't a saved place, for everyone and for good. Empty: the looked-up one."""
@@ -847,7 +923,7 @@ def _may_change_home(fl, user, who: str) -> bool:
     """Admins for anyone; everyone else only for themselves, and kids not at all."""
     if user is None:
         return False
-    if user.is_admin:
+    if access.is_admin(fl, user):
         return True
     if who in fl.members:
         own = access.is_own(fl, user, who)

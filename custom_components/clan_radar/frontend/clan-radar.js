@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.13  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.14  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.13';
+  const CARD_VER = '2.30.14';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -25,8 +25,9 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.9b14';
+  const NEW_VERSION = '0.9.9b15';
   const NEW_IN = [
+    'Roles: admins set each person as Admin, Adult (no admin) or Kid. Tap the person, then pick under Role. It decides what they can do in Clan Radar, also in clans.',
     'The name you typed in Clan Radar is now the one everyone sees, on the map, in check-ins and in OwnTracks. Change it in Phones \u2192 Rename.',
     'Moved or zoomed the map? Leave it alone for a minute and it centers everyone again by itself. The target button still does it right away.',
     'Hide the Check in button on a card, for example a wall display: tick Hide Check in button in the card editor.',
@@ -1384,6 +1385,7 @@
   .sw{all:unset;box-sizing:border-box;cursor:pointer;width:38px;height:38px;border-radius:50%;border:3px solid rgba(8,18,32,.9);box-shadow:0 0 0 1px rgba(255,255,255,.25)}
   .sw.on{box-shadow:0 0 0 3px #fff,0 0 12px rgba(255,255,255,.5)}
   .colorin{height:44px;padding:4px;cursor:pointer}
+  .rolepick{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}.rolepick>.d{font-size:12px;opacity:.75;margin-right:2px}
   .swdot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-sizing:border-box}
   .chk input{width:18px;height:18px;accent-color:#4fd1ff}
   .row.acts{flex-wrap:wrap}
@@ -2276,6 +2278,12 @@
         if (m.findmy && m.findmy.state === 'reauth') out.push(['bad', tr('Find My needs {name} to sign in again', { name: first }), tr('Phones → {name} → Reconnect Find My, then send them the link.', { name: first }) + goPh]);
       }
       if (admin && !this._myPhones().length) out.push(['bad', tr("Your phone can't get alerts"), tr('Sign in to the Home Assistant app on your phone with the same login you use here. Then it shows up under Send to when you make an alert.')]);
+      if (admin) {
+        // Someone waiting for an admin's OK in a clan (a kid, or anyone who joined another home's clan with a link).
+        for (const c of this._clans || []) for (const m of c.people || []) {
+          if (!m.ok) out.push(['info', tr('{name} is waiting for your OK in {clan}', { name: esc(m.name), clan: esc(c.name) }), tr('Until you allow it, other homes in the clan don\u2019t see them, and they don\u2019t see the clan\u2019s people from other homes.') + `<div><button class="btn small" data-act="clan-approve" data-id="${esc(c.id)}" data-m="${esc(m.id)}">${tr('Allow')}</button></div>`]);
+        }
+      }
       for (const [b, s] of this._downNotes()) out.push(['bad', esc(b), esc(s)]);
       const u = this._update_info();
       if (u.update) out.push(['info', tr('Version {v} is available', { v: esc(u.latest) }), tr('Update it in Home Assistant: Settings → Updates.')]);
@@ -2902,7 +2910,7 @@
       const revision = this._flRevision || 0;
       // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._famPhones = WEB_PORTAL ? [] : r.family_phones || []; this._places = r.places || {}; this._setClans(r); setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._ciGot(r); this._freshCard(r.card); })
+      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._amAdmin = !!r.admin; this._myRole = r.role || null; if (r.admin && !WEB_PORTAL) this._loadRoles(); this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._famPhones = WEB_PORTAL ? [] : r.family_phones || []; this._places = r.places || {}; this._setClans(r); setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._ciGot(r); this._freshCard(r.card); })
         .catch(() => { this._flOk = false; failed = true; privateMode = true; ownRoads = false; setDown([]); this._personHomes = {}; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = revision === (this._flRevision || 0) ? Date.now() : 0;
           // Home Assistant is still starting: ask again in a few seconds, not in half a minute.
@@ -2912,7 +2920,9 @@
 
     /* ---------- permissions (an admin sets them per login; Clan Radar enforces them too) ---------- */
     _uid() { return this._hass.user && this._hass.user.id; }
-    _realAdmin() { return !!(this._hass.user && this._hass.user.is_admin); }
+    // An admin of Clan Radar: their person's role is Admin (0.9.9b15). Until the card has heard from Clan Radar, Home
+    // Assistant's own admin setting stands in.
+    _realAdmin() { return this._amAdmin != null ? !!this._amAdmin : !!(this._hass.user && this._hass.user.is_admin); }
     _isOwn(pid) {
       const s = this._hass.states[pid];
       return !!(s && s.attributes.user_id && s.attributes.user_id === this._uid());
@@ -3753,7 +3763,7 @@
       return touch && minSide >= 600;
     }
 
-    _isAdmin() { return !this._lite() && !!(this._hass.user && this._hass.user.is_admin) && !this._meIsKid(); }
+    _isAdmin() { return !this._lite() && (this._amAdmin != null ? !!this._amAdmin : !!(this._hass.user && this._hass.user.is_admin) && !this._meIsKid()); }
 
     _first(pid) { return String((this._hass.states[pid] && this._hass.states[pid].attributes.friendly_name) || pid).split(' ')[0]; }
 
@@ -4007,6 +4017,25 @@
 
     _kidAdminText(pid) {
       return tr('{name} is marked as a kid, but their login is an administrator, so they can still see and change everything in Home Assistant. To change that, turn off Administrator for them in Settings → People.', { name: this._first(pid) });
+    }
+
+    // Admin, Adult (no admin) or Kid: only admins see this, and set it for anyone (0.9.9b15).
+    async _loadRoles() {
+      if (this._rolesBusy || (this._rolesAt && Date.now() - this._rolesAt < 30000)) return;
+      this._rolesBusy = true;
+      try {
+        const r = await this._hass.callWS({ type: 'clan_radar/roles' });
+        const changed = JSON.stringify(r.roles) !== JSON.stringify(this._roles || {});
+        this._roles = r.roles || {}; this._rolesAt = Date.now();
+        if (changed) { this._sig = ''; this._update(); }
+      } catch (e) { /* not an admin after all */ } finally { this._rolesBusy = false; }
+    }
+
+    _roleHtml(mid) {
+      const cur = (this._roles || {})[mid];
+      if (!cur) return '';
+      const b = (role, label) => `<button class="btn small ${cur === role ? '' : 'ghost'}" data-act="role-set" data-id="${esc(mid)}" data-role="${role}" aria-pressed="${cur === role}">${label}</button>`;
+      return `<span class="rolepick" role="group" aria-label="${esc(tr('Role'))}"><span class="d">${tr('Role')}</span>${b('admin', tr('Admin'))}${b('adult', tr('Adult (no admin)'))}${b('kid', tr('Kid'))}</span>`;
     }
 
     _meIsKid() {
@@ -4965,6 +4994,20 @@
         } catch (e) { this._flash = tr("Couldn't change that: {err}", { err: ((e && e.message) || e) }); }
         this._sig = ''; return this._update();
       }
+      if (act === 'role-set') {
+        const mid = el.dataset.id, role = el.dataset.role, name = ((this._fl || []).find((x) => x.id === mid) || {}).name || '';
+        try {
+          const r = await h.callWS({ type: 'clan_radar/role', member: mid, role });
+          this._roles = r.roles || this._roles; this._rolesAt = Date.now();
+          const m = (this._fl || []).find((x) => x.id === mid);
+          if (m) m.kid = role === 'kid';
+          this._flash = role === 'admin' ? tr('{name} is now an Admin.', { name }) : role === 'kid' ? tr('{name} is now a Kid.', { name }) : tr('{name} is now an Adult (no admin).', { name });
+          this._flAt = 0; this._flRevision = (this._flRevision || 0) + 1; this._flPoll && this._flPoll();
+        } catch (e) {
+          this._flash = e && e.code === 'last_admin' ? tr('The home needs at least one Admin. Make someone else an Admin first.') : tr("Couldn't change that: {err}", { err: ((e && e.message) || e) });
+        }
+        this._sig = ''; return this._update();
+      }
       if (act === 'kid-toggle') {
         const pid = el.dataset.id;
         const makeKid = !this._isKid(pid);
@@ -5079,7 +5122,7 @@
         html += `<div class="clanbox"><div class="clanh"><b>${esc(c.name)}</b><span class="dds">${tn(n, '{n} person', '{n} people')}</span></div>`;
         for (const m of c.people) {
           html += `<div class="clanrow"><span class="cn">${esc(m.name)}</span>`
-            + (m.ok ? '' : `<span class="chip low">${tr("Waiting for a parent's OK")}</span>`)
+            + (m.ok ? '' : `<span class="chip low">${tr("Waiting for an admin's OK")}</span>`)
             + (!m.ok && admin ? `<button class="lnk" data-act="clan-approve" data-id="${esc(c.id)}" data-m="${esc(m.id)}" ${busy}>${tr('Allow')}</button>` : '')
             + (admin || m.own ? `<button class="lnk" data-act="clan-remove" data-id="${esc(c.id)}" data-m="${esc(m.id)}" ${busy}>${conf('clanrm:' + c.id + m.id, m.own ? tr('Leave') : tr('Remove'), tr('Tap again'))}</button>` : '')
             + '</div>';
@@ -5095,7 +5138,7 @@
         }
         if (c.links.some((l) => l.waiting)) html += this._clanWaitHtml();
         if (!c.people.length) html += `<div class="hint">${tr('Nobody from this home is in it yet.')}</div>`;
-        if (c.people.some((m) => !m.ok)) html += `<div class="hint">${tr("A kid is shared with other homes only once an admin taps Allow. Until then they don't see the clan's people from other homes either.")}</div>`;
+        if (c.people.some((m) => !m.ok)) html += `<div class="hint">${tr("Someone waiting is shared with other homes only once an admin taps Allow. Until then they don't see the clan's people from other homes either.")}</div>`;
         for (const inv of c.invites) {
           html += `<div class="claninv"><div class="hint">${tr('Send this link to the person you invite. It works once, until {time}. They paste it in their own Clan Radar: ⋮ → Clans → Join with a link.', { time: new Date(inv.expires * 1000).toLocaleString(LOC(), { weekday: 'short', hour: 'numeric', minute: '2-digit', hour12: H12() }) })}</div>
             <input readonly value="${esc(inv.link)}" aria-label="${esc(tr('Invite link'))}"><div class="row"><button class="btn small" data-act="clan-copy" data-link="${esc(inv.link)}">${tr('Copy')}</button>${navigator.share ? `<button class="btn small ghost" data-act="clan-share" data-link="${esc(inv.link)}">${tr('Share')}</button>` : ''}<button class="btn small ghost" data-act="clan-cancel" data-id="${esc(c.id)}" ${busy}>${tr('Cancel invite')}</button></div></div>`;
@@ -5106,7 +5149,7 @@
         html += `<div class="row acts">`
           + (addable.length && (admin || c.mine || !c.people.length) ? `${sel('clanadd-' + c.id, addable, null) || ''}<button class="btn small ghost" data-act="clan-add" data-id="${esc(c.id)}" data-m="${addable.length === 1 ? esc(addable[0].id) : ''}" ${busy}>${addable.length === 1 ? tr('+ Add {name}', { name: esc(addable[0].name) }) : tr('+ Add')}</button>` : '')
           + (c.can_invite ? `<button class="btn small ghost" data-act="clan-invite" data-id="${esc(c.id)}" ${busy}><ha-icon icon="mdi:link-variant"></ha-icon>${tr('Invite someone from another home')}</button>` : '')
-          + `<button class="btn small ghost" data-act="clan-rename-open" data-id="${esc(c.id)}">${tr('Rename')}</button>`
+          + (c.can_rename ? `<button class="btn small ghost" data-act="clan-rename-open" data-id="${esc(c.id)}">${tr('Rename')}</button>` : '')
           + (c.can_delete ? `<button class="btn small ghost" data-act="clan-delete" data-id="${esc(c.id)}" ${busy}>${conf('clandel:' + c.id, tr('Delete clan'), tr('Tap again to delete'))}</button>` : '')
           + `</div></div>`;
       }
@@ -5115,7 +5158,7 @@
         <div class="sec" style="margin-top:16px">${tr('Join with a link')}</div>
         <div class="hint">${tr('Got an invite from someone in another home? Paste the whole link here.')}</div>
         <textarea name="clanlink" rows="3" aria-label="${esc(tr('Invite link'))}"></textarea>
-        <div class="row clanform">${sel('joinwho', ordered, null)}<button class="btn small" data-act="clan-join" ${busy}>${tr('Join')}</button></div>`
+        <div class="row clanform">${sel('joinwho', admin ? ordered : ordered.filter((m) => mine.includes(m.id)), null)}<button class="btn small" data-act="clan-join" ${busy}>${tr('Join')}</button></div>${admin ? '' : `<div class="hint">${tr('You join for yourself. An admin OKs it before the other homes see you.')}</div>`}`
         + (admin && this._homeName != null ? `<div class="sec" style="margin-top:16px">${tr('This home in clans')}</div>
         <div class="hint">${tr("Other homes in your clans see this name next to your people. Leave it empty to use your Home Assistant's name.")}</div>
         <div class="row clanform"><input name="clanhome" maxlength="60" value="${esc(this._homeName)}" placeholder="${esc(this._homeNameHa || '')}" aria-label="${esc(tr('This home in clans'))}"><button class="btn small" data-act="clan-homename" ${busy}>${tr('Save')}</button></div>` : '')
@@ -5806,7 +5849,7 @@
         + this._ciButtonHtml(pid)
         + (this._flMemberOf(pid) && this._canHist(pid) ? `<div class="row"><button class="btn small" data-act="drv-open" data-id="${esc(this._flMemberOf(pid))}" data-back="${esc(pid)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving report')}</button></div>` : '')
         + this._homeBoxHtml(pid)
-        + (this._isAdmin() && !this._isRemote(pid) ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button>${WEB_PORTAL || a.latitude == null ? '' : `<button class="btn small ghost" data-act="addr-fix" data-id="${esc(pid)}"><ha-icon icon="mdi:map-marker-question-outline"></ha-icon>${tr('Wrong address?')}</button>`}${WEB_PORTAL ? '' : `<button class="btn small ghost" data-act="color-open" data-id="${esc(pid)}"><span class="swdot" style="background:${this._color(pid)}"></span>${tr('Color')}</button>`}${this._flMemberOf(pid) ? `<button class="btn small ghost" data-act="photo-open" data-id="${esc(this._flMemberOf(pid))}"><ha-icon icon="mdi:camera-outline"></ha-icon>${tr('Photo')}</button>` : ''}${this._flMemberOf(pid) && ((this._fl || []).find((x) => x.id === this._flMemberOf(pid)) || {}).picture ? `<button class="btn small ghost" data-act="photo-del" data-id="${esc(this._flMemberOf(pid))}">${tr('Clear photo')}</button>` : ''}${!this._isOwn(pid) && (pid.startsWith('person.') || this._flMemberOf(pid)) ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKid(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button>` : ''}${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
+        + (this._isAdmin() && !this._isRemote(pid) ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button>${WEB_PORTAL || a.latitude == null ? '' : `<button class="btn small ghost" data-act="addr-fix" data-id="${esc(pid)}"><ha-icon icon="mdi:map-marker-question-outline"></ha-icon>${tr('Wrong address?')}</button>`}${WEB_PORTAL ? '' : `<button class="btn small ghost" data-act="color-open" data-id="${esc(pid)}"><span class="swdot" style="background:${this._color(pid)}"></span>${tr('Color')}</button>`}${this._flMemberOf(pid) ? `<button class="btn small ghost" data-act="photo-open" data-id="${esc(this._flMemberOf(pid))}"><ha-icon icon="mdi:camera-outline"></ha-icon>${tr('Photo')}</button>` : ''}${this._flMemberOf(pid) && ((this._fl || []).find((x) => x.id === this._flMemberOf(pid)) || {}).picture ? `<button class="btn small ghost" data-act="photo-del" data-id="${esc(this._flMemberOf(pid))}">${tr('Clear photo')}</button>` : ''}${this._flMemberOf(pid) ? this._roleHtml(this._flMemberOf(pid)) : !this._isOwn(pid) && pid.startsWith('person.') ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKid(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button>` : ''}${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
       if (this._isAdmin() && this._isKidPerson(pid) && this._kidIsAdmin(pid)) html += `<div class="warn"><div class="wi"><ha-icon icon="mdi:information-outline" style="color:#ffb020"></ha-icon><span>${esc(this._kidAdminText(pid))}</span></div></div>`;
       if (a.fl_thing) html += `<div class="hint">${tr('Tags only update when a phone with their app passes nearby, so they can be minutes or hours behind. Great for “where did I leave it”, not for following live.')}</div>`;
       if (!this._canHist(pid)) return html + `<div class="empty">${tr('Trip history for {name} is turned off for your login. An admin can change this under Permissions.', { name: esc(first) })}</div>`;

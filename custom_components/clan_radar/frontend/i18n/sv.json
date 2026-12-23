@@ -641,5 +641,18 @@
  "Rename {name}": "Byt namn på {name}",
  "This is the name everyone sees on the map and in OwnTracks. It doesn’t change their Home Assistant person.": "Det här är namnet alla ser på kartan och i OwnTracks. Personen i Home Assistant ändras inte.",
  "Type a name.": "Skriv ett namn.",
- "Couldn’t save. Try again.": "Kunde inte spara. Försök igen."
+ "Couldn’t save. Try again.": "Kunde inte spara. Försök igen.",
+ "Role": "Roll",
+ "Admin": "Admin",
+ "Adult (no admin)": "Vuxen (inte admin)",
+ "Kid": "Barn",
+ "{name} is now an Admin.": "{name} är nu Admin.",
+ "{name} is now a Kid.": "{name} är nu Barn.",
+ "{name} is now an Adult (no admin).": "{name} är nu Vuxen (inte admin).",
+ "The home needs at least one Admin. Make someone else an Admin first.": "Hushållet måste ha minst en Admin. Gör först någon annan till Admin.",
+ "{name} is waiting for your OK in {clan}": "{name} väntar på ditt OK i {clan}",
+ "Until you allow it, other homes in the clan don’t see them, and they don’t see the clan’s people from other homes.": "Tills du tillåter det ser andra hushåll i klanen dem inte, och de ser inte klanens folk från andra hushåll.",
+ "Waiting for an admin's OK": "Väntar på en admins OK",
+ "Someone waiting is shared with other homes only once an admin taps Allow. Until then they don't see the clan's people from other homes either.": "Den som väntar delas med andra hushåll först när en admin trycker på Tillåt. Tills dess ser de inte heller klanens folk från andra hushåll.",
+ "You join for yourself. An admin OKs it before the other homes see you.": "Du går med bara för dig själv. En admin säger OK innan de andra hushållen ser dig."
 }
