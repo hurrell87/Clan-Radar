@@ -25,7 +25,7 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.9b18';
+  const NEW_VERSION = '0.9.9b19';
   const NEW_IN = [
     'Roles: admins set each person as Admin, Adult (no admin) or Kid. Tap the person, then pick under Role. It decides what they can do in Clan Radar, also in clans.',
     'The name you typed in Clan Radar is now the one everyone sees, on the map, in check-ins and in OwnTracks. Change it in Phones \u2192 Rename.',

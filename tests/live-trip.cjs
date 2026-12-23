@@ -26,7 +26,8 @@ g.realNow = Date.now;
 g.ahead = () => clock;
 vm.runInContext('Date.now = () => realNow() + ahead()', g);
 
-const MIN = 60e3, H = 60 * MIN, now = Date.now(), pid = 'person.demo';
+const MIN = 60e3, H = 60 * MIN, now = Date.now();
+let pid = 'person.demo', other = null;   // then someone from another home in a clan (fl_remote)
 
 // Two drives a day, each with a stretch filled in later, then the one going on now. Always further east.
 function history(days) {
@@ -48,9 +49,9 @@ function card(pts) {
   const last = pts[pts.length - 1], sent = {}, c = Object.create(Card.prototype);
   Object.assign(c, {
     sent, _mapReady: true, _config: {}, _ml: { Marker }, _person: pid, _persons: [pid], _panel: 'trips', _pins: {}, _trip: null, _range: null,
-    _follow: true, _followTrail: false, _hist: {}, _hass: { states: { [pid]: { attributes: { latitude: 40, longitude: last.lon } } } },
+    _follow: true, _followTrail: false, _hist: {}, _me: { see: 'all', history: 'all', other_homes: true }, _hass: { user: { id: 'u', is_admin: false }, states: { [pid]: { attributes: { latitude: 40, longitude: last.lon, ...other } } } },
     _mapObj: { getSource: (k) => ({ setData: (d) => { sent[k] = d; } }), getContainer: el },
-    _zonesGeo: () => null, _canHist: () => true, _color: () => '#4fd1ff', _stacked: () => false,
+    _zonesGeo: () => null, _color: () => '#4fd1ff', _stacked: () => false,
   });
   for (const k of ['_playSync', '_drawLive', '_drawDriveEvents', '_fit', '_watch']) c[k] = () => {};
   c._refresh = () => c._draw(false);
@@ -70,8 +71,9 @@ const onlyThisDrive = (c, from, why) => {
   }
 };
 
-for (const allMove of [false, true]) for (const days of [1, 3, 7]) {
-  const why = `${days} days, Show all movement ${allMove ? 'on' : 'off'}`;
+for (const who of ['person.demo', 'device_tracker.clan_radar_other']) for (const allMove of [false, true]) for (const days of [1, 3, 7]) {
+  pid = who; other = who === 'person.demo' ? null : { fl_remote: true, fl_clan: 'c1', member_id: 'other' };
+  const why = `${who}, ${days} days, Show all movement ${allMove ? 'on' : 'off'}`;
   PREF.allMove = allMove;
   const { pts, from } = history(days), c = card(pts);
   const trips = c._hist[pid].trips, live = trips.find((t) => t.live);
@@ -95,5 +97,12 @@ for (const allMove of [false, true]) for (const days of [1, 3, 7]) {
   c._trip = null; c._follow = false; c._followTrail = false; c._draw(false);
   assert.ok(Math.min(...lons(c.sent.trails)) < -99.9, `${why}: the whole range should show`);
   clock = 0;
+}
+// A login that may not see other homes' trips gets none of it, also not the live one.
+{
+  const { pts } = history(1), c = card(pts);
+  c._me = { see: 'all', history: 'all', other_homes: false };
+  c.tap(c._hist[pid].trips.find((t) => t.live));
+  assert.equal(c.sent.trails.features.length + c.sent.filled.features.length, 0, 'no trips from another home without permission');
 }
 console.log('ok');

@@ -1,11 +1,9 @@
 # Changelog
 
-## 0.9.9b18
+## 0.9.9b19
 > [!NOTE]
 > **Test build, not released.**
 
-- **Everything from 0.9.8.13 is in this test build too:** tapping someone's **Live** trip shows only the drive
-  they're on, not all their trips, also with **Show all movement** on.
 - **Check-ins and alerts are titled with the person's name.** On an iPhone their photo shows in a circle with their
   name beside it, like a message from them, the way the old family circle alerts looked.
 - **Homes in a clan tell each other which Clan Radar they run.** ⋮ → Clans shows the other home's version next to its
@@ -20,6 +18,15 @@
   joined on 0.9.9b14 or older now know they were joined, so only an admin renames, deletes or removes a home from them,
   and the clan no longer closes at your home when that person leaves.
 - **Fixed: starting a clan for someone you can't add left an empty clan behind.** It's now refused without making one.
+
+## 0.9.9b18
+> [!NOTE]
+> **Test build, not released.**
+
+- **Everything from 0.9.8.13 is in this test build too:** tapping someone's **Live** trip shows only the drive they're on,
+  also with **Show all movement** on, and dotted lines from older drives no longer show with it. It works the same for
+  people from another home in your clans. To see all movement, tap the person, tap **Show all movement**, pick a time and
+  tap **Show this time**.
 
 ## 0.9.9b17
 > [!NOTE]
@@ -207,6 +214,7 @@
   to the logins in that clan, and never as Home Assistant entities.
 - A kid is shared with another home only after an admin taps **Allow**, and kids can't invite another home.
 - Leaving, removing someone or removing a home deletes what the other side had of them.
+
 ## 0.9.8.13
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

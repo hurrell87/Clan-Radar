@@ -1,4 +1,4 @@
-"""Clan levels (0.9.9b18): which clan rules a home keeps, beside WIRE (how messages look). A home below MIN_LEVEL is told
+"""Clan levels (0.9.9b19): which clan rules a home keeps, beside WIRE (how messages look). A home below MIN_LEVEL is told
 to update when it joins, and sharing with one already linked pauses until it updates, without deleting anything. Also
 clans joined before 0.9.9b15, which weren't marked as joined, so whoever pasted the link counted as having started them."""
 

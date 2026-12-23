@@ -30,9 +30,9 @@ from .crypto import decrypt_payload, encrypt_payload, new_key
 WIRE = 2                  # what hello, welcome and sync say; a home on another version is told to update
 # Beside WIRE (how messages look), LEVEL says which clan rules a home keeps. It goes up when other homes must keep to
 # new rules too, and MIN_LEVEL is the lowest a home here still shares with. Raising WIRE would delete every clan.
-LEVEL = 3                 # 3: roles, an admin's OK for joining with a link (0.9.9b15), sent from 0.9.9b18
+LEVEL = 3                 # 3: roles, an admin's OK for joining with a link (0.9.9b15), sent from 0.9.9b19
 MIN_LEVEL = 2             # homes from before levels (0.9.9b6 to b17) say none: 2
-LEVEL_FROM = {2: "0.9.9b6", 3: "0.9.9b18"}   # the first version at each level, for "update to ... or newer"
+LEVEL_FROM = {2: "0.9.9b6", 3: "0.9.9b19"}   # the first version at each level, for "update to ... or newer"
 _APP_RE = re.compile(r"\d{1,3}(\.\d{1,3}){1,3}(b\d{1,3})?")
 MAX_BYTES = 262144
 MAX_PEOPLE = 30           # in one home's list (people from one home in one clan)

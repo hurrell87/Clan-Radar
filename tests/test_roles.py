@@ -195,7 +195,7 @@ def test_role_texts_are_in_every_language():
 
 
 async def test_a_refused_start_leaves_no_clan(hass, hass_ws_client, home):
-    """Found by the live two-home tests on 0.9.9b18: the clan was saved before checking whom it was for, so an Adult starting
+    """Found by the live two-home tests on 0.9.9b19: the clan was saved before checking whom it was for, so an Adult starting
     one for someone else got not_allowed and an empty clan he counted as having started."""
     fl, mom, dad, kid, _sent = home
     dws = await _ws(hass, hass_ws_client, dad)

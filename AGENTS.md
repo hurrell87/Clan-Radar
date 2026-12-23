@@ -122,15 +122,15 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   Any change to how an address is picked also forgets what the card saved (`GEO` prefix) and re-downloads kept
   neighbourhoods (`AREA_VER`).
 - **After updating to 0.9.9b15, whoever had joined another home's clan with a link counted as having started it (found
- before release, in 0.9.9b18).** b15 added `joined` for new joins only, and every clan test seeded fresh clans on the new
+ before release, in 0.9.9b19).** b15 added `joined` for new joins only, and every clan test seeded fresh clans on the new
  code. *Check:* a new field that a rule depends on gets a value for data that's already stored, and a test builds the
  data the way the old version left it, then restarts.
-- **After one home of two updated to 0.9.9b18, the other showed its old version for up to 5 minutes (found by the
+- **After one home of two updated to 0.9.9b19, the other showed its old version for up to 5 minutes (found by the
  upgrade test before release).** A link sends only news or a heartbeat, and the updated home's first sync got no answer.
  Unit tests checked what one message carries, never which side speaks next. *Check:* anything one home learns about
  another (version, level, pause) is tested with both homes restarting in turn, looking at both sides. `bin/clans-test
  --three --upgrade-from <old ref> --install <new>` builds clans on the old version and updates two homes of three.
-- **A refused clan start still left an empty clan (0.9.9b1 to b17, found by the live role tests in b18).** `async_create`
+- **A refused clan start still left an empty clan (0.9.9b1 to b18, found by the live role tests in b19).** `async_create`
  saved the clan before `_check_pick`. *Check:* every check that can refuse runs before anything is stored, and a test of
  each refusal looks at what's stored afterwards, not only the error.
 - **Tapping a live trip drew the person's whole 1, 3 or 7 days (0.9.8.12 and older, found by a tester).** Show all movement took
@@ -226,7 +226,7 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
-- 2026-12-23: 0.9.9b18 on branch clan-min-level (the name titles below, BETA-RELEASE b17 and main's 0.9.8.13 merged in):
+- 2026-12-23: 0.9.9b19 on branch clan-min-level (the name titles below and BETA-RELEASE b18 merged in):
  clan levels. `WIRE` stays
  how messages look (raising it deletes every clan at start and ignores syncs). `clan_wire.LEVEL` (3) and `MIN_LEVEL` (2)
  say which clan rules a home keeps; hello, welcome and sync carry `lv` and `app` (the version), and homes from before
@@ -241,19 +241,21 @@ of the buttons as they appear in the card.
  the other side is answered at once instead of at the heartbeat. Tested live with clans made on 0.9.9b11 and two of
  three homes updated (`bin/clans-test --three --upgrade-from 3f43d19 --install clan-min-level`, all phases pass).
 
-- 2026-12-22: name titles, numbered 0.9.9b17 at first and shipped in 0.9.9b18 (b17 went to main's 0.9.8.12), on branch
+- 2026-12-22: name titles, numbered 0.9.9b17 at first and shipped in 0.9.9b19 (b17 and b18 went to main's 0.9.8.12 and 0.9.8.13), on branch
  member-photos-v0.9.9b12: check-ins (`checkin.py`) and the card's alerts (`_ruleAutomation`, `sender`)
  are titled with the person's first name, not "Clan Radar". The iPhone app (2026.8.0+) turns a notification with
  `icon_url` into a communication notification: the photo in a circle with the app's badge, and the title as the
  sender, like the old family circle alerts. Android has no such style; the photo stays on the right. Crash and Find My
  titles already name the person. Not seen on a real iPhone yet.
 
+- 2026-12-23: 0.9.9b18 on branch beta-takes-0.9.8.13: main's 0.9.8.13 (live trip shows only that drive) merged into BETA-RELEASE.
+  Only versions, the changelog and this log conflicted; both sides kept. The live trip test also runs for someone from another home.
+
 - 2026-12-23: 0.9.9b17 on branch beta-takes-0.9.8.12: main's 0.9.8.12 (tag wording) merged into BETA-RELEASE. Only
   versions, the changelog and translation files conflicted; both sides kept.
 
 - 2026-12-23: 0.9.8.13 on branch live-trip-only, from main, card only: a tapped live trip (`_followTrail`) draws only `_liveDrive()`,
-  which stays the same drive once it ends. Show all movement never applies while following. Taken into BETA-RELEASE in 0.9.9b18
-  (clan-min-level).
+  which stays the same drive once it ends. Show all movement never applies while following. On BETA-RELEASE since 0.9.9b18.
 
 - 2026-12-23: 0.9.8.12 on branch tag-wording, from main: the tag form, the empty-list note and the README say a tracker
   must first come into Home Assistant through its own integration, and that AirTags can't (Clan Radar has no Bluetooth or
