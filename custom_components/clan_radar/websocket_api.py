@@ -29,7 +29,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
         ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
         ws_access_list, ws_access_set, ws_hidden_set, ws_color_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
         ws_settings_set, ws_places_set, ws_address_set, ws_geocode, ws_roads_match, ws_roads_home, ws_roads_route,
-        ws_home_set, ws_travel_set, ws_travel_end, ws_checkin, ws_checkins, ws_checkin_subs, ws_clans,
+        ws_home_set, ws_travel_set, ws_travel_end, ws_checkin, ws_checkins, ws_checkin_subs, ws_clans, ws_picture,
     ):
         websocket_api.async_register_command(hass, cmd)
 
@@ -724,6 +724,39 @@ async def ws_findmy_link(hass: HomeAssistant, connection, msg: dict[str, Any]) -
     if msg["member"] not in fl.members:
         return connection.send_error(msg["id"], "not_found", "Unknown member")
     connection.send_result(msg["id"], await fl.findmy.async_create_link(msg["member"], msg["mode"], msg["hours"]))
+
+
+# A member's own photo. They change theirs themselves (as in check-ins, the login owns the member);
+# an admin can change anyone's, also for someone with no login of their own.
+@websocket_api.websocket_command({
+    vol.Required("type"): "clan_radar/picture",
+    vol.Optional("member"): str,
+    vol.Optional("picture"): vol.Any(None, str),
+})
+@websocket_api.async_response
+async def ws_picture(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    user = connection.user
+    if not _active(connection):
+        return _not_allowed(connection, msg)
+    asked = msg.get("member")
+    if asked is not None and asked not in fl.members:
+        return connection.send_error(msg["id"], "not_found", "Unknown member")
+    try:
+        mid = checkin.resolve_member(fl, user, asked)
+    except checkin.Refused as err:
+        # The one thing check-ins won't let a login do is allowed here: an admin may set anyone's photo.
+        if user.is_admin and asked is not None:
+            mid = asked
+        else:
+            return _refused(connection, msg, err)
+    try:
+        await fl.async_set_picture(mid, msg.get("picture"))
+    except Exception as err:
+        return connection.send_error(msg["id"], "bad_picture", str(err))
+    connection.send_result(msg["id"], fl.member_info(mid))
 
 
 @websocket_api.websocket_command({vol.Required("type"): "clan_radar/findmy_stop", vol.Required("member"): str})

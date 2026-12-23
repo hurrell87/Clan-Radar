@@ -287,6 +287,7 @@ async def _async_deliver(fl: ClanRadar, mid: str, row: dict[str, Any], sender: s
             "title": "Clan Radar",
             "message": text,
             "data": {"tag": f"cr_checkin_{row['id']}", "channel": "Clan Radar check-ins",
+                     "icon_url": fl.photo_url(mid) or fl.icon_url(),
                      "clickAction": url, "url": url},
         }
         calls += [(svc, payload) for svc in sub.get("phones", []) if svc in owned]

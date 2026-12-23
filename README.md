@@ -55,6 +55,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 | 🔗 **2-minute setup** | Send a one-time link. They install OwnTracks and tap Connect. |
 | 🏷️ **Tags and trackers** | Car keys, a backpack or the family car on the same map: any Tile, AirTag, SmartTag or car tracker Home Assistant already sees. |
 | 👣 **Retrace steps** | Turn on "Show all movement" to see every saved point as a line, walks included, for any day and time you pick. |
+| 📷 **Your photo** | Each person picks their own face for the map and for alerts about them. Admins can set one for someone with no login. |
 | ⚙️ **Your own settings** | The ⋮ menu has settings just for you (miles or kilometres, clock, language, map style, who the map opens on), a check of your family's phones, and what's new. |
 | 🔒 **End-to-end encrypted** | Each location is encrypted on the phone and can only be unlocked by your Home Assistant. |
 

@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.11  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.12  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.11';
+  const CARD_VER = '2.30.12';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -24,8 +24,10 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.9.9b12';
+  const NEW_VERSION = '0.9.9b13';
   const NEW_IN = [
+    'Your photo: put your face on the map and on the alerts your family gets about you. Open ⋮ → Settings → Your photo. Admins can set one for anyone in the family, also someone with no login of their own.',
+    'Alerts about a person show their photo; anything else shows the Clan Radar icon.',
     'See how far each person is from you by road, next to their name.',
     'Clans: groups that see each other on the map, also with someone from another home with their own Home Assistant. Open ⋮ → Clans to start one and send an invite link.',
     "New Year's headbands with the year on December 31 and January 1, and hearts with Cupid's arrow on Valentine's Day. Turn holidays off in Settings.",
@@ -311,6 +313,25 @@
   };
   const placeName = (st) => (st === 'home' ? tr('Home') : st === 'not_home' ? tr('Away') : (st === 'unknown' || st === 'unavailable') ? tr('No location yet') : st);
   const initials = (n) => String(n).split(/\s+/).map((x) => x[0] || '').slice(0, 2).join('').toUpperCase();
+  // A picked photo, cropped square in the middle and shrunk for upload.
+  const squarePhoto = (file) => new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      const side = Math.min(image.naturalWidth || image.width, image.naturalHeight || image.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const context = canvas.getContext('2d');
+      const sx = Math.max(0, ((image.naturalWidth || image.width) - side) / 2);
+      const sy = Math.max(0, ((image.naturalHeight || image.height) - side) / 2);
+      context.drawImage(image, sx, sy, side, side, 0, 0, 512, 512);
+      URL.revokeObjectURL(url);
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('crop'))), 'image/jpeg', 0.75);
+    };
+    image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
+    image.src = url;
+  });
   const ago = (t) => {
     const m = Math.round((Date.now() - new Date(t).getTime()) / 60000);
     if (m < 1) return tr('just now');
@@ -1841,7 +1862,7 @@
     _openPanel(p) {
       if (this._isFull()) this._setFull(false);  // it opens in the list beside the map
       this._form = null;
-      this._speedMsg = null; this._speedDraft = null; this._ciMsg = null;
+      this._speedMsg = null; this._speedDraft = null; this._ciMsg = null; this._picMsg = null;
       this._panel = p;
       this._person = null;
       this._trip = null;
@@ -1983,6 +2004,7 @@
         <div class="row" style="margin-top:14px"><button class="btn small ghost" data-act="pref-reset">${tr('Reset to defaults')}</button></div>
         ${this._privateHtml()}
         ${this._ciSettingsHtml()}
+        ${this._photoHtml()}
         ${this._speedingHtml()}
         ${this._isAdmin() ? `<div class="hint" style="margin-top:14px">${tr('Other family-wide settings (how long history is kept, the crash check, when phones switch to live tracking) are in Home Assistant: Settings → Devices & services → Clan Radar → Configure.')}</div>` : ''}`;
     }
@@ -2057,6 +2079,72 @@
       this._sig = '';
       this._update();
       if ((!privateMode || ownRoads) && this._person) this._refresh(true);
+    }
+
+    // Your own photo, on the map and on the family's alert notifications. Only logins that own
+    // exactly one member can change it (admins change anyone's on the person's page).
+    _photoHtml() {
+      if (WEB_PORTAL) return '';
+      const mids = (this._ci && this._ci.members) || [];
+      if (mids.length !== 1) return '';
+      const m = (this._fl || []).find((x) => x.id === mids[0]);
+      if (!m) return '';
+      const pa = m.person && this._hass.states[m.person] && this._hass.states[m.person].attributes;
+      const url = m.picture || (pa && pa.entity_picture) || '';
+      const face = url
+        ? `<img src="${esc(url)}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover">`
+        : `<span style="display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;background:color-mix(in srgb, var(--primary-text-color,#212121) 12%, transparent);font-weight:700;font-size:24px">${esc(initials(m.name || '?'))}</span>`;
+      return `<div class="sech" style="margin-top:18px"><div class="sec">${tr('Your photo')}</div></div>
+        <div class="pref"><label>${tr('Your photo')}<span class="d">${tr('On the map and on alerts your family gets about you. Choose photo takes a JPEG, PNG or GIF and uses the middle as a circle. Clear removes it. Only you can change your photo.')}</span></label>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${face}
+            <button class="btn small" data-act="photo-pick" ${this._picBusy ? 'disabled' : ''}>${tr(url ? 'Change photo' : 'Choose photo')}</button>
+            ${url ? `<button class="btn small ghost" data-act="photo-clear" ${this._picBusy ? 'disabled' : ''}>${tr('Clear')}</button>` : ''}
+          </div></div>
+        ${this._picMsg ? `<div class="msg">${esc(this._picMsg)}</div>` : ''}`;
+    }
+
+    _photoPick(mid) {
+      if (WEB_PORTAL || this._picBusy) return;
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = 'image/jpeg,image/png,image/gif';
+      inp.onchange = () => { this._photoPicked(inp.files && inp.files[0], mid || null); };
+      inp.click();
+    }
+
+    async _photoPicked(picked, mid) {
+      if (!picked || this._picBusy) return;
+      if (!['image/jpeg', 'image/png', 'image/gif'].includes(picked.type)) {
+        this._picMsg = tr('Use a JPEG, PNG, or GIF.');
+        this._sig = '';
+        return this._update();
+      }
+      this._picBusy = true;
+      this._picMsg = tr('Uploading…');
+      this._sig = '';
+      this._update();
+      try {
+        const blob = await squarePhoto(picked);
+        const body = new FormData();
+        body.append('file', blob, 'photo.jpg');
+        const response = await this._hass.fetchWithAuth('/api/image/upload', { method: 'POST', body });
+        if (!response.ok) throw new Error(String(response.status));
+        const payload = await response.json();
+        await this._photoSet(`/api/image/serve/${payload.id}/512x512`, mid);
+      } catch (e) {
+        this._picMsg = tr('Could not save that photo.');
+      } finally {
+        this._picBusy = false;
+        this._sig = '';
+        this._update();
+      }
+    }
+
+    async _photoSet(url, mid) {
+      const r = await this._hass.callWS({ type: 'clan_radar/picture', ...(mid ? { member: mid } : {}), picture: url });
+      const m = (this._fl || []).find((x) => x.id === r.id);
+      if (m) m.picture = r.picture || null;
+      this._picMsg = tr(url ? 'Photo saved.' : 'Photo cleared.');
     }
 
     // The family's speeding speed, in this login's units.
@@ -2481,7 +2569,8 @@
         }
         const el = m.getElement();
         const name = a.friendly_name || pid;
-        const pic = a.fl_thing ? `<ha-icon icon="${THING_ICON[a.fl_thing] || THING_ICON.tag}"></ha-icon>` : a.entity_picture ? `<img src="${esc(a.entity_picture)}" alt="">` : esc(initials(name));
+        const picUrl = this._picOf(pid, a);
+        const pic = a.fl_thing ? `<ha-icon icon="${THING_ICON[a.fl_thing] || THING_ICON.tag}"></ha-icon>` : picUrl ? `<img src="${esc(picUrl)}" alt="">` : esc(initials(name));
         const pst = this._statusOf(pid);
         // Holidays: something to wear, or a sleigh or arrow while driving. The name tag below stays either way.
         const deco = holidayPin(a.fl_thing ? null : holiday, pst.cls === 'drive', year);
@@ -2740,6 +2829,14 @@
       const trk = pid && this._trk(pid);
       const st = trk && this._hass.states[trk];
       return st && st.attributes.member_id ? st.attributes.member_id : null;
+    }
+
+    // The photo a person wears: a photo uploaded for their member wins, else their Home Assistant
+    // person's own picture.
+    _picOf(pid, a) {
+      const mid = this._flMemberOf(pid);
+      const m = mid && (this._fl || []).find((x) => x.id === mid);
+      return (m && m.picture) || (a || {}).entity_picture || '';
     }
 
     _watch(pid) {
@@ -3472,7 +3569,8 @@
 
     _avatar(pid, sm) {
       const a = this._hass.states[pid].attributes;
-      const pic = a.fl_thing ? `<ha-icon icon="${THING_ICON[a.fl_thing] || THING_ICON.tag}"></ha-icon>` : a.entity_picture ? `<img src="${esc(a.entity_picture)}" alt="">` : esc(initials(a.friendly_name || pid));
+      const picUrl = this._picOf(pid, a);
+      const pic = a.fl_thing ? `<ha-icon icon="${THING_ICON[a.fl_thing] || THING_ICON.tag}"></ha-icon>` : picUrl ? `<img src="${esc(picUrl)}" alt="">` : esc(initials(a.friendly_name || pid));
       return `<div class="av${sm ? ' sm' : ''}" style="--c:${this._color(pid)}">${pic}<i></i></div>`;
     }
 
@@ -3901,14 +3999,21 @@
       }
       if (r.days.length < 7) conditions.push({ condition: 'time', weekday: r.days });
       const phones = [...new Set(Object.values(subsOf(r)).flat())];
-      // Tapping the notification opens the dashboard the alert was made on.
+      // Tapping the notification opens the dashboard the alert was made on. Its icon is the person's
+      // photo: their entity_picture when they have one (the Clan Radar tracker carries it for someone
+      // with no person of their own), the Clan Radar icon otherwise.
       const open = r.open || (location.pathname || '/').split('?')[0] || '/';
-      const send = (message) => phones.map((svc) => ({
+      const picTpl = (who) => "{{ (state_attr((" + who + ") or '', 'entity_picture') or '/api/webhook/clan_radar_icon') }}";
+      const evd = "(trigger.get('event').data if trigger.get('event') else {})";
+      const icon = one ? picTpl(JSON.stringify(people[0]))
+        : r.type === 'speeding' ? picTpl(evd + ".get('person')")
+        : picTpl("trigger.get('entity_id')");
+      const send = (message, iconTpl) => phones.map((svc) => ({
         action: 'notify.' + svc,
-        data: { title: 'Clan Radar', message, data: { tag, clickAction: open, url: open, priority: 'high', ttl: 0, channel: 'Clan Radar alerts' } },
+        data: { title: 'Clan Radar', message, data: { tag, clickAction: open, url: open, priority: 'high', ttl: 0, channel: 'Clan Radar alerts', icon_url: iconTpl || icon } },
       }));
       const actions = perPerson
-        ? [{ repeat: { for_each: people, sequence: [{ condition: 'template', value_template: perPerson.there }, ...send(perPerson.msg)] } }]
+        ? [{ repeat: { for_each: people, sequence: [{ condition: 'template', value_template: perPerson.there }, ...send(perPerson.msg, picTpl('repeat.item'))] } }]
         : send(msg);
       return {
         id,
@@ -4215,6 +4320,20 @@
         this._sig = ''; this._update();
         setTimeout(() => { const t = this._root.querySelector(to === 'phones' ? '[data-act="fl-toggle"]' : '[data-id="openAlerts"]'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
         return;
+      }
+      if (act === 'photo-pick') return this._photoPick(null);
+      if (act === 'photo-open') return this._photoPick(el.dataset.id);
+      if (act === 'photo-clear' || act === 'photo-del') {
+        if (this._picBusy) return;
+        this._picBusy = true;
+        this._sig = '';
+        this._update();
+        try {
+          await this._photoSet('', act === 'photo-del' ? el.dataset.id : null);
+        } catch (e) { this._picMsg = tr('Could not save that photo.'); }
+        this._picBusy = false;
+        this._sig = '';
+        return this._update();
       }
       if (act === 'new-alert') return this._newAlert(el.dataset.for);
       if (act === 'rule-edit') {
@@ -5540,7 +5659,7 @@
         + this._ciButtonHtml(pid)
         + (this._flMemberOf(pid) && this._canHist(pid) ? `<div class="row"><button class="btn small" data-act="drv-open" data-id="${esc(this._flMemberOf(pid))}" data-back="${esc(pid)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving report')}</button></div>` : '')
         + this._homeBoxHtml(pid)
-        + (this._isAdmin() && !this._isRemote(pid) ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button>${WEB_PORTAL || a.latitude == null ? '' : `<button class="btn small ghost" data-act="addr-fix" data-id="${esc(pid)}"><ha-icon icon="mdi:map-marker-question-outline"></ha-icon>${tr('Wrong address?')}</button>`}${WEB_PORTAL ? '' : `<button class="btn small ghost" data-act="color-open" data-id="${esc(pid)}"><span class="swdot" style="background:${this._color(pid)}"></span>${tr('Color')}</button>`}${!this._isOwn(pid) && (pid.startsWith('person.') || this._flMemberOf(pid)) ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKid(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button>` : ''}${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
+        + (this._isAdmin() && !this._isRemote(pid) ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button>${WEB_PORTAL || a.latitude == null ? '' : `<button class="btn small ghost" data-act="addr-fix" data-id="${esc(pid)}"><ha-icon icon="mdi:map-marker-question-outline"></ha-icon>${tr('Wrong address?')}</button>`}${WEB_PORTAL ? '' : `<button class="btn small ghost" data-act="color-open" data-id="${esc(pid)}"><span class="swdot" style="background:${this._color(pid)}"></span>${tr('Color')}</button>`}${this._flMemberOf(pid) ? `<button class="btn small ghost" data-act="photo-open" data-id="${esc(this._flMemberOf(pid))}"><ha-icon icon="mdi:camera-outline"></ha-icon>${tr('Photo')}</button>` : ''}${this._flMemberOf(pid) && ((this._fl || []).find((x) => x.id === this._flMemberOf(pid)) || {}).picture ? `<button class="btn small ghost" data-act="photo-del" data-id="${esc(this._flMemberOf(pid))}">${tr('Clear photo')}</button>` : ''}${!this._isOwn(pid) && (pid.startsWith('person.') || this._flMemberOf(pid)) ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKid(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button>` : ''}${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
       if (this._isAdmin() && this._isKidPerson(pid) && this._kidIsAdmin(pid)) html += `<div class="warn"><div class="wi"><ha-icon icon="mdi:information-outline" style="color:#ffb020"></ha-icon><span>${esc(this._kidAdminText(pid))}</span></div></div>`;
       if (a.fl_thing) html += `<div class="hint">${tr('Tags only update when a phone with their app passes nearby, so they can be minutes or hours behind. Great for “where did I leave it”, not for following live.')}</div>`;
       if (!this._canHist(pid)) return html + `<div class="empty">${tr('Trip history for {name} is turned off for your login. An admin can change this under Permissions.', { name: esc(first) })}</div>`;

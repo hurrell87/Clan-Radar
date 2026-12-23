@@ -158,6 +158,7 @@ class CrashWatch:
         left = tr("30 seconds") if again else tr("a minute")
         test = tr("This is a test.") + " " if case["test"] else ""
         data = self._loud(notice_tag("cr_crash", mid))
+        data["icon_url"] = self.fl.photo_url(mid) or self.fl.icon_url()
         data["actions"] = [
             {"action": ACTION_OK + mid, "title": tr("I'm OK")},
             {"action": ACTION_HELP + mid, "title": tr("Need help")},
@@ -212,6 +213,7 @@ class CrashWatch:
         # Tapping it opens the card; with no card page known yet, the Maps link (it says "Tap to see where").
         data.update(self.fl.open_card() or {"clickAction": maps, "url": maps})
         data.update({
+            "icon_url": self.fl.photo_url(mid) or self.fl.icon_url(),
             "actions": [
                 {"action": "URI", "title": tr("Open in Maps"), "uri": maps},
                 {"action": ACTION_ACK + mid, "title": tr("Got it")},
