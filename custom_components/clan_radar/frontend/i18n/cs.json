@@ -654,5 +654,7 @@
  "Until you allow it, other homes in the clan don’t see them, and they don’t see the clan’s people from other homes.": "Dokud to nepovolíš, ostatní domácnosti v klanu je nevidí a oni nevidí lidi z klanu z jiných domácností.",
  "Waiting for an admin's OK": "Čeká na souhlas admina",
  "Someone waiting is shared with other homes only once an admin taps Allow. Until then they don't see the clan's people from other homes either.": "Kdo čeká, se s ostatními domácnostmi sdílí, až admin klepne na Povolit. Do té doby nevidí ani lidi z klanu z jiných domácností.",
- "You join for yourself. An admin OKs it before the other homes see you.": "Připojuješ se jen za sebe. Admin to schválí, než tě uvidí ostatní domácnosti."
+ "You join for yourself. An admin OKs it before the other homes see you.": "Připojuješ se jen za sebe. Admin to schválí, než tě uvidí ostatní domácnosti.",
+ "First add the tracker to Home Assistant with its own integration: Settings → Devices & services → Add integration, for example Tile or your car’s brand. Once Home Assistant shows it, pick it here to put it on the family map.": "Nejdřív přidej lokátor do Home Assistantu přes jeho vlastní integraci: Nastavení → Zařízení a služby → Přidat integraci, třeba Tile nebo značka tvého auta. Jakmile ho Home Assistant ukáže, vyber ho tady a dej ho na rodinnou mapu.",
+ "No trackers to add yet. First add the tracker’s own integration in Home Assistant: Settings → Devices & services → Add integration (for example Tile, or your car’s brand). Then come back here.": "Zatím tu nejsou žádné lokátory k přidání. Nejdřív přidej integraci lokátoru v Home Assistantu: Nastavení → Zařízení a služby → Přidat integraci (třeba Tile nebo značka tvého auta). Pak se sem vrať."
 }
