@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.18  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.19  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.18';
+  const CARD_VER = '2.30.19';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -25,7 +25,7 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.9b19';
+  const NEW_VERSION = '0.9.9b20';
   const NEW_IN = [
     'Roles: admins set each person as Admin, Adult (no admin) or Kid. Tap the person, then pick under Role. It decides what they can do in Clan Radar, also in clans.',
     'The name you typed in Clan Radar is now the one everyone sees, on the map, in check-ins and in OwnTracks. Change it in Phones \u2192 Rename.',
@@ -4069,16 +4069,18 @@
     // test run (#46). Rebuild the ones this login set up (so the message stays in their own language and
     // units), once per page load. The rule itself, who gets it and whether it's paused don't change.
     // Any place alerts from 0.9.8 to 0.9.8.2 are rebuilt too: their tag could be too long for iPhones (#142). Each alert is
-    // tried once, also one that couldn't be read the first time.
+    // tried once, also one that couldn't be read the first time. So are alerts from before they carried the person's photo
+    // (0.9.9b13) and were titled with their name (0.9.9b19), or they keep coming from "Clan Radar" with no photo.
     async _upgradeRules(rules) {
       const tried = this._rulesUpgraded = this._rulesUpgraded || new Set();
       const uid = this._hass.user && this._hass.user.id;
-      const OLD = /trigger\.to_state|\{% if trigger\.event ==|trigger\.event\.data\.|_\{\{ trigger\.get\('entity_id'\) or '' \}\}/;
+      const OLD = /trigger\.to_state|\{% if trigger\.event ==|trigger\.event\.data\.|_\{\{ trigger\.get\('entity_id'\) or '' \}\}|"title":"Clan Radar"/;
+      const stale = (cfg) => { const s = JSON.stringify(cfg); return OLD.test(s) || !s.includes('"icon_url"'); };
       for (const entity of Object.keys(rules)) {
         // The card's copy as it is now, not as it was read: an alert saved since then is already up to date (#142).
         const r = this._rules && this._rules[entity];
         const m = r && r.cfg && r.cfg.variables && r.cfg.variables.cr_rule;
-        if (!m || m.owner !== uid || tried.has(r.id) || !OLD.test(JSON.stringify(r.cfg))) continue;
+        if (!m || m.owner !== uid || tried.has(r.id) || !stale(r.cfg)) continue;
         if (this._form && this._form.kind === 'alert' && this._form.editId === r.id) continue;  // being saved: that writes it
         tried.add(r.id);
         const rule = { ...m };

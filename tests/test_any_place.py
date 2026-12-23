@@ -169,6 +169,23 @@ def test_any_place_alerts_saved_with_the_long_tag_are_rebuilt():
     assert _upgraded(rules) == ["automation.before"]
 
 
+def test_alerts_from_before_name_titles_and_photos_are_rebuilt():
+    """Alerts saved before 0.9.9b19 kept coming from "Clan Radar", and before 0.9.9b13 with no photo, after the update:
+    only a new save wrote the person's name and photo (found on a real iPhone after updating to 0.9.9b19)."""
+    now = _automation("arrive", [SAM], "zone.school")
+    assert now["actions"][0]["data"]["title"] == "Sam" and now["actions"][0]["data"]["data"]["icon_url"]
+    titled = json.loads(json.dumps(now))
+    titled["actions"][0]["data"]["title"] = "Clan Radar"  # 0.9.9b13 to b18: a photo, the old title
+    bare = json.loads(json.dumps(titled))
+    del bare["actions"][0]["data"]["data"]["icon_url"]  # 0.9.9b12 and older
+    theirs = json.loads(json.dumps(bare))
+    theirs["variables"]["cr_rule"]["owner"] = "someone else"
+    rules = {"automation.now": {"id": "cr_n", "cfg": now}, "automation.titled": {"id": "cr_t", "cfg": titled},
+             "automation.bare": {"id": "cr_b", "cfg": bare}, "automation.theirs": {"id": "cr_x", "cfg": theirs},
+             "automation.many": {"id": "cr_m", "cfg": _automation("arrive_leave", [SAM, JO])}}
+    assert _upgraded(rules) == ["automation.titled", "automation.bare"]
+
+
 def test_a_persons_tag_stays_theirs_when_the_alert_changes():
     """A newer notification about someone replaces the older one about them, and never one about somebody else."""
     def tags(people):
