@@ -4,6 +4,8 @@
 > [!NOTE]
 > **Test build, not released.**
 
+- **Check-ins and alerts are titled with the person's name.** On an iPhone their photo shows in a circle with their
+  name beside it, like a message from them, the way the old family circle alerts looked.
 - **Homes in a clan tell each other which Clan Radar they run.** ⋮ → Clans shows the other home's version next to its
   name (from this version on).
 - **A clan rule that needs both homes on a newer Clan Radar no longer breaks the clan.** If a later version needs it, a
@@ -21,8 +23,9 @@
 > [!NOTE]
 > **Test build, not released.**
 
-- **Check-ins and alerts are titled with the person's name.** On an iPhone their photo shows in a circle with their
-  name beside it, like a message from them, the way the old family circle alerts looked.
+- **Everything from 0.9.8.12 is in this test build too:** **+ Add a tag or tracker** now says to add the tracker to Home
+  Assistant with its own integration first (Settings → Devices & services → Add integration), then pick it in Clan Radar.
+  AirTags can't be added, because Apple doesn't share their locations outside its own apps.
 
 ## 0.9.9b16
 > [!NOTE]
@@ -202,6 +205,17 @@
   to the logins in that clan, and never as Home Assistant entities.
 - A kid is shared with another home only after an admin taps **Allow**, and kids can't invite another home.
 - Leaving, removing someone or removing a home deletes what the other side had of them.
+## 0.9.8.12
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Clearer steps for tags and trackers.** Clan Radar shows trackers Home Assistant already has; it doesn't connect to
+  tags itself. **+ Add a tag or tracker** now says so: first add the tracker to Home Assistant with its own integration
+  (**Settings → Devices & services → Add integration**, for example Tile or your car's brand), then pick it in Clan Radar.
+  AirTags can't be added, because Apple doesn't share their locations outside its own apps. The README explains it too,
+  and these texts are now in every language.
+
 ## 0.9.8.11
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

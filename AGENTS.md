@@ -222,7 +222,8 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
-- 2026-12-23: 0.9.9b18 on branch clan-min-level (on top of 0.9.9b17, member-photos-v0.9.9b12): clan levels. `WIRE` stays
+- 2026-12-23: 0.9.9b18 on branch clan-min-level (the name titles below, BETA-RELEASE b17 and main's 0.9.8.13 merged in):
+ clan levels. `WIRE` stays
  how messages look (raising it deletes every clan at start and ignores syncs). `clan_wire.LEVEL` (3) and `MIN_LEVEL` (2)
  say which clan rules a home keeps; hello, welcome and sync carry `lv` and `app` (the version), and homes from before
  levels count as 2. Below `MIN_LEVEL`: 426 `update_needed` with `min` on join; an existing link gets `paused` (nothing
@@ -236,11 +237,19 @@ of the buttons as they appear in the card.
  the other side is answered at once instead of at the heartbeat. Tested live with clans made on 0.9.9b11 and two of
  three homes updated (`bin/clans-test --three --upgrade-from 3f43d19 --install clan-min-level`, all phases pass).
 
-- 2026-12-22: 0.9.9b17 on branch member-photos-v0.9.9b12 (BETA-RELEASE b16 merged in): check-ins (`checkin.py`) and the card's alerts (`_ruleAutomation`, `sender`)
+- 2026-12-22: name titles, numbered 0.9.9b17 at first and shipped in 0.9.9b18 (b17 went to main's 0.9.8.12), on branch
+ member-photos-v0.9.9b12: check-ins (`checkin.py`) and the card's alerts (`_ruleAutomation`, `sender`)
  are titled with the person's first name, not "Clan Radar". The iPhone app (2026.8.0+) turns a notification with
  `icon_url` into a communication notification: the photo in a circle with the app's badge, and the title as the
  sender, like the old family circle alerts. Android has no such style; the photo stays on the right. Crash and Find My
  titles already name the person. Not seen on a real iPhone yet.
+
+- 2026-12-23: 0.9.9b17 on branch beta-takes-0.9.8.12: main's 0.9.8.12 (tag wording) merged into BETA-RELEASE. Only
+  versions, the changelog and translation files conflicted; both sides kept.
+
+- 2026-12-23: 0.9.8.12 on branch tag-wording, from main: the tag form, the empty-list note and the README say a tracker
+  must first come into Home Assistant through its own integration, and that AirTags can't (Clan Radar has no Bluetooth or
+  tag accounts of its own; it lists `device_tracker` entities). Texts in all 13 languages. The beta takes it in after.
 
 - 2026-12-22: 0.9.8.11 on branch house-outline, from main (main already had #176, merged after the v0.9.8.10 tag, so it
   ships in this release even though CHANGELOG lists it under 0.9.8.10): addresses.py also downloads Overture

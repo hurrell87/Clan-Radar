@@ -80,7 +80,7 @@
     'Settings just for you: miles or kilometres, clock, language, map style, who the map opens on.',
     'Show all movement: every saved point as a line, walks in their own colour, for retracing steps.',
     'Alerts for several people at once, and "arrives or leaves" in one alert.',
-    'Tags and trackers (Tile, AirTag, SmartTag, a car) on the map.',
+    'Tags and trackers (a Tile, a car) on the map.',
     'Status shows Walking, the place they\u2019re at, and an address for everyone.',
     'The People list and the live view always agree on Driving, Walking or Stopped.',
     'iPhones follow drives more closely (about every 35 seconds) and no longer get Android wake-up notices.',
@@ -99,6 +99,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8.12', ['Adding a tag or tracker now says what to do first: add it to Home Assistant with its own integration, then pick it here.']],
     ['0.9.8.11', ['Someone at a house could show the house next door\u2019s number when that house\u2019s address point was closer. The address now goes by the house they are in.']],
     ['0.9.8.9', ['Checking in while parked could name the place next door after a rough reading from the phone. It now goes by where the map shows them.']],
     ['0.9.8.7', ['All movement went back to the last 3 hours when you tapped Show this time. The dates you pick now stay.']],
@@ -3694,9 +3695,9 @@
       const kinds = [['tag', tr('Tag')], ['keys', tr('Keys')], ['bag', tr('Bag')], ['car', tr('Car')], ['bike', tr('Bike')], ['pet', tr('Pet')]];
       return `<div class="form">
         <div class="fh"><ha-icon icon="mdi:tag-outline"></ha-icon> ${tr('Add a tag or tracker')}</div>
-        <div class="sub">${tr('Anything Home Assistant already tracks can go on the family map: a Tile, an AirTag or SmartTag shared into Home Assistant, a car, a GPS tracker.')}</div>
+        <div class="sub">${tr('First add the tracker to Home Assistant with its own integration: Settings \u2192 Devices & services \u2192 Add integration, for example Tile or your car\u2019s brand. Once Home Assistant shows it, pick it here to put it on the family map.')}</div>
         <label class="f">${tr('Tracker')}</label>
-        ${cands.length ? `<select class="in" name="th_ent">${cands.map((id) => `<option value="${esc(id)}" ${f.ent === id ? 'selected' : ''}>${esc((h.states[id].attributes.friendly_name || id) + ' · ' + id)}</option>`).join('')}</select>` : `<div class="msg">${tr('No trackers to add. Add the tag\u2019s own integration (for example Tile) to Home Assistant first.')}</div>`}
+        ${cands.length ? `<select class="in" name="th_ent">${cands.map((id) => `<option value="${esc(id)}" ${f.ent === id ? 'selected' : ''}>${esc((h.states[id].attributes.friendly_name || id) + ' · ' + id)}</option>`).join('')}</select>` : `<div class="msg">${tr('No trackers to add yet. First add the tracker\u2019s own integration in Home Assistant: Settings \u2192 Devices & services \u2192 Add integration (for example Tile, or your car\u2019s brand). Then come back here.')}</div>`}
         <label class="f">${tr('Name on the map')}</label>
         <input class="in" name="th_name" value="${esc(f.name || '')}" placeholder="${esc(tr('Car keys'))}">
         <label class="f">${tr('Icon')}</label>
