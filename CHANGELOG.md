@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.9.9b17
+> [!NOTE]
+> **Test build, not released.**
+
+- **Check-ins and alerts are titled with the person's name.** On an iPhone their photo shows in a circle with their
+  name beside it, like a message from them, the way the old family circle alerts looked.
+
+## 0.9.9b16
+> [!NOTE]
+> **Test build, not released.**
+
+- **Everything from 0.9.8.11 is in this test build too.** Someone at a house shows that house's address, not the one next
+  door's: Clan Radar now looks at the building outlines around them and sees which house they're in. Places already looked
+  up are downloaded again once, and addresses saved on your phone or computer by the old way are forgotten.
+
+## 0.9.9b15
+> [!NOTE]
+> **Test build, not released.**
+
+- **Roles: Admin, Adult (no admin) and Kid.** Admins tap a person on the map and pick their **Role**. Only admins see it.
+  The role decides what that person's login can do everywhere in Clan Radar, not Home Assistant's own admin setting.
+  After updating, everyone starts where they were: Home Assistant admins are Admins, kids are Kids, everyone else is an
+  Adult. Someone who stops being an Admin keeps seeing what they saw, until you change their Permissions.
+- **A home always keeps an Admin.** The last Admin can't make themselves an Adult or a Kid.
+- **Who can do what in a clan:**
+  - **Start a clan:** Admins for anyone; Adults and Kids with themselves in it. A Kid waits for an Admin's OK.
+  - **Add someone:** Admins anyone; Adults anyone in the home, to a clan they're in; Kids only themselves, and they wait.
+  - **Allow someone waiting, remove someone else, invite another home, cancel invites, name this home:** Admins only.
+  - **Rename, delete the clan, or remove another home:** Admins, or whoever started the clan.
+  - **Join another home's clan with a link:** Admins for anyone in the home; Adults and Kids only themselves, and they
+    wait for an Admin's OK before the other homes see them.
+  - **Leave:** anyone.
+- **When whoever started a clan leaves it, the whole clan closes**, for everyone in it.
+- **Waiting for an Admin's OK shows in Troubleshooting**, with an Allow button, besides the clan itself.
+
+## 0.9.9b14
+> [!NOTE]
+> **Test build, not released.**
+
+- **Everything from the releases up to 0.9.8.10 is in this test build too**, so the beta has every fix the regular
+  version has: the name you typed in Clan Radar shows everywhere (Phones → Rename), the map centers everyone again after
+  a minute left alone, Check in can be hidden per card, Phones says when a Home Assistant person was deleted, check-ins
+  go by where the map shows someone, Stopped after 5 minutes at a restaurant or store, and All movement keeps your dates.
+
 ## 0.9.9b13
 > [!NOTE]
 > **Test build, not released.**
@@ -8,8 +52,6 @@
   check-ins and alerts your family gets about you. The middle of the photo is used, cropped square. Admins can
   also set a photo for anyone in the family — tap the person, then Photo — handy for someone with no login of
   their own. Alerts about a person show their photo; everything else shows the Clan Radar icon.
-- **Check-ins and alerts are titled with the person's name.** On an iPhone their photo shows in a circle with their
-  name beside it, like a message from them, the way the old family circle alerts looked.
 
 ## 0.9.9b12
 > [!NOTE]
@@ -143,6 +185,84 @@
   to the logins in that clan, and never as Home Assistant entities.
 - A kid is shared with another home only after an admin taps **Allow**, and kids can't invite another home.
 - Leaving, removing someone or removing a home deletes what the other side had of them.
+## 0.9.8.11
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: someone at a house could show the address of the house next door.** Clan Radar picked whichever official
+  address point was closest. Those points are often out by the street, so the one for the house next door can be closer
+  to someone sitting in their own house. Now Clan Radar looks at the outlines of the buildings around them, sees which
+  house they're in, and shows that house's address. You don't need to save the place, and phones don't use any more
+  battery: it works from the same readings as before.
+- The building outlines come from the same free map service as the addresses and are kept on your Home Assistant, so
+  only the neighbourhood is asked for, never a spot or a person. Places already looked up are downloaded again once,
+  the first time someone is there after the update. With **Private mode** on, nothing new is downloaded, so places you
+  already had keep their old addresses. Out in a yard or a field away from any building, it works as before.
+- Addresses saved on your phone or computer by the old way are forgotten, so the map looks them up again.
+
+## 0.9.8.10
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **The name you typed in Clan Radar is the one everyone sees.** The map and check-ins used to show the name of the
+  Home Assistant person someone is linked to, so someone linked to the admin's person showed up under the server's name.
+  Now the map, check-ins and OwnTracks all use the name in Clan Radar. If someone's name changed after updating, open
+  **Phones**, tap their name and tap **Rename**. Renaming also renames their phone's device in Home Assistant, unless you
+  gave it a name of your own there. Thanks to Steve Hess.
+- **The map centers everyone again by itself.** Moving or zooming the map by hand stops it from following people, so
+  coming back to it later could show home near the edge (with the list open, at the bottom). Now, once the map has been
+  left alone for a minute, it centers everyone again. The target button under Satellite/3D still does it right away.
+
+## 0.9.8.9
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: checking in while parked could name the place next door.** When a parked phone wakes up, its first reading can be
+  rough. The Check in box, a check-in from an automation and corrected addresses now go by where the map shows the person,
+  not that rough reading. Thanks to Neil (neilbrencode).
+- **Hide the Check in button on a card.** Handy for a wall display: in the card editor tick **Hide Check in button**, or set
+  `hide_check_in: true` in the card's code. It only hides the button on that card. Who can check in and who gets told don't
+  change. Thanks to Xento.
+- **Phones says when a Home Assistant person was deleted.** Clan Radar keeps its own list of people, so deleting someone
+  in Home Assistant doesn't take them off the map. Their row in **Phones** now says so: tap **Remove** there to take them
+  off. The [adding family guide](https://github.com/hurrell87/Clan-Radar/blob/main/docs/adding-family.md) explains how the
+  two lists fit together, and why a second entry shows as a friend in OwnTracks.
+
+## 0.9.8.8
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **How far someone is from you.** In the people list, each person now shows the distance and drive time by road from where
+  you are, for example **12 mi · 18 min from you**, in place of how far they are from home. Your own entry, and a login with
+  no phone of its own like a wall display, still show **from home**. It uses the public route server, like the drive home
+  does. If your family has its own road server, it uses only that one. In private mode without your own road server, it
+  isn't shown. Nothing shows for someone less than 150 m away. Thanks to Jster42.
+
+## 0.9.8.7
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: All movement went back to the last 3 hours when you tapped Show this time.** The From and To dates you picked were
+  replaced every few seconds as locations came in, so the map showed the last 3 hours instead. The dates you pick now stay
+  until you tap **Show this time**, go back, or open someone else.
+
+## 0.9.8.6
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: someone parked at a restaurant or a store showed "Driving (stopped)" for up to 15 minutes.** Clan Radar waited that
+  long so a stop in heavy traffic wouldn't end a drive. Now 5 minutes without the car moving more than 25 m means parked: they
+  show **Stopped**, and their trip ends where they pulled in. A queue that creeps forward still counts as driving. A jam frozen
+  solid for over 5 minutes shows Stopped until it moves again.
+- **Fixed: a phone lying still could flicker to "Walking".** A phone at rest sometimes reports a speed of 1-2 mph; someone now
+  only shows Walking once they've really moved away from where they were. Their phone also goes back to battery saver sooner
+  after parking.
 
 ## 0.9.8.5
 > [!CAUTION]

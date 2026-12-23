@@ -304,7 +304,7 @@ class ClanRadar:
         data = {"tag": f"cr_down_{what}", "channel": "Clan Radar notices", "icon_url": self.icon_url(), **self.open_card()}
         told: list[str] = []
         for user in await self.hass.auth.async_get_users():
-            if not user.is_admin or not user.is_active or user.system_generated or user.id in kids:
+            if not access.is_admin(self, user) or user.system_generated or user.id in kids:
                 continue
             for svc in self.notify_services_for(user.id):
                 await self.hass.services.async_call(
@@ -1135,11 +1135,17 @@ class ClanRadar:
 
     async def async_update_member(self, mid: str, **changes: Any) -> dict[str, Any]:
         m = self.members[mid]
+        if isinstance(changes.get("name"), str):
+            changes["name"] = changes["name"].strip() or None  # a blank name keeps the old one
         for key in ("name", "kid", "person"):
             if key in changes and changes[key] is not None:
                 m[key] = changes[key]
-        if "name" in changes and changes["name"]:
+        if changes.get("name"):
             m["tid"] = _initials(changes["name"])
+            # The phone's device in Home Assistant carries their name too, unless someone renamed it there.
+            dev = dr.async_get(self.hass).async_get_device(identifiers={(DOMAIN, mid)})
+            if dev and not dev.name_by_user:
+                dr.async_get(self.hass).async_update_device(dev.id, name=changes["name"])
         await self._save()
         async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
         return m
@@ -1190,6 +1196,13 @@ class ClanRadar:
         return {"home": home if self._zone_ok(home) else None, "home_zone": self.home_of(who), "travel": self.travel_of(who)}
 
     def is_kid(self, mid: str) -> bool:
+        """Their role is Kid. Before an admin sets a role: marked as a kid here, or the Kid label on their person."""
+        role = (self.members.get(mid) or {}).get("role")
+        if role in access.ROLES:
+            return role == "kid"
+        return self.kid_marked(mid)
+
+    def kid_marked(self, mid: str) -> bool:
         """Marked as a kid here, or their Home Assistant person carries the Kid label (what the card's button sets)."""
         if (self.members.get(mid) or {}).get("kid"):
             return True
@@ -2171,10 +2184,23 @@ class ClanRadar:
             **self.status(mid),
             "motion": self.motion(mid),
         }
+        info["person_gone"] = self.person_gone(m)
         if p:
             info["last"] = {k: p.get(k) for k in ("tst", "lat", "lon", "acc", "vel", "batt", "bs", "conn", "backfilled")}
             info["spot"] = self.spot(mid)
         return info
+
+    def person_gone(self, m: dict[str, Any]) -> bool:
+        """Linked to a Home Assistant person who has since been deleted.
+
+        Clan Radar keeps its own list of people, so deleting the person in Home Assistant leaves them here, and
+        the Phones list says so. Only once people have loaded (a restart isn't a deletion), and only when
+        Home Assistant doesn't know the person at all, not when it's just unavailable.
+        """
+        pid = m.get("person")
+        if not pid or "person" not in self.hass.config.components or self.hass.states.get(pid) is not None:
+            return False
+        return er.async_get(self.hass).async_get(pid) is None
 
 
 def member_device_info(m: dict[str, Any]) -> DeviceInfo:

@@ -27,6 +27,9 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 Mistakes that reached people, and the check that would have caught each one. When Jonathan corrects something, or an issue
 turns out to be our bug, add a line here in the same pull request, with a test that fails without the fix.
 
+- **All movement's From and To went back to the last 3 hours before Show this time (0.9.8.6 and older, found by a tester).** The
+  picked dates lived only in the box, and the side panel redraws on blur and on every location update. *Check:* for any box in
+  the side panel, pick a value, leave the box, wait through a few location updates, then press its button, on phone and computer.
 - **Icons vanished all over Home Assistant (0.9.2 to 0.9.7, #138, #143).** Our old name was added to Home Assistant's list of
   running integrations. *Check:* anything that touches Home Assistant itself, and not just Clan Radar, gets tested from the
   outside: after a restart, default icons and translations load and the log has no new errors or warnings.
@@ -60,6 +63,12 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **Someone from another home who was at their own home showed this home's address (0.9.9b1 to b9).** `_zoneOf` turned
   their state `home` into this home's `zone.home`, and `_placeAddress` gave its address. *Check:* in clan tests, put people
   from the other home at their own Home and at their saved places, and read each one's address on the card.
+- **Roles Jonathan decided with a contributor in a doc were never built, and later chats couldn't find them (Dec 22, 2026).**
+  *Check:* decisions on how Clan Radar should work go into this file's handoff log (with the doc's link) in the same chat they're
+  made, and the work that follows says which decision it carries out.
+- **New card text was written straight into the code in two languages instead of going through frontend/i18n (#168).**
+  *Check:* every text people see goes through `tr()`, with the phrase added to all 13 files in `frontend/i18n`, and a test
+  that each language has it (`test_new_texts_are_in_every_language`).
 - **Holiday headbands were cut off at the top of the map and covered names when people stood together (caught before 0.9.8.1 went
   out).** *Check:* anything that makes a pin bigger is looked at on the real map: someone at the top edge, several people in one
   place, a phone and a computer.
@@ -97,6 +106,21 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   0.9.9b1, also in 0.9.8.5 and older).** The tests always put the tracker on the Home Assistant person too. *Check:* test a permission
   with every way someone can be set up, and when something new widens what "all" means (clans: other homes), logins that
   already had "all" don't get it by themselves.
+- **…and check-ins still went by the newest reading (0.9.8.7 and older).** The Check in box suggested the house next door,
+  a check-in with no place typed could miss the saved place, and a corrected address could be left out for a login that
+  only sees some people. *Check:* the pin's list above includes check-ins: anything that shows or names where someone is
+  goes by `pin` (`spot` in `member_info` in the card). `tests/test_checkin_card.py` and `tests/test_checkin.py` fail without it.
+- **Someone parked at a restaurant showed "Driving (stopped)" for 15 minutes (0.9.8.5 and older).** Rules written for
+  traffic held a drive until 15 minutes without a burst of speed, and nothing looked at whether the car had moved at all.
+  *Check:* test movement with points shaped like a real stop (a phone lying still every 2 s, a rough reading now and then, 1-3
+  km/h speed blips) and look at the status at 5, 10 and 15 minutes, not only at the end. `tests/test_movement.py` fails without
+  the fix, and the card's copy (`motionRun`) must give the same answers.
+- **People inside a house showed the house next door's number (0.9.8.10 and older).** The address was the closest Overture
+  address point, and county points sit at the curb, so the next house's point was 12 m away and their own 14 m. The card also
+  kept each answer for an 11 m square (`toFixed(4)`), which can cover two houses. *Check:* test addresses with real map
+  data for the street, not made-up rows, and stand in every house on it (`tests/test_house_outline.py` uses a real street's shapes, moved and renamed). Never commit a real family's spot or address.
+  Any change to how an address is picked also forgets what the card saved (`GEO` prefix) and re-downloads kept
+  neighbourhoods (`AREA_VER`).
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -186,12 +210,32 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
-- 2026-12-22: on member-photos-v0.9.9b12: check-ins (`checkin.py`) and the card's alerts (`_ruleAutomation`, `sender`)
+- 2026-12-22: 0.9.9b17 on branch member-photos-v0.9.9b12 (BETA-RELEASE b16 merged in): check-ins (`checkin.py`) and the card's alerts (`_ruleAutomation`, `sender`)
  are titled with the person's first name, not "Clan Radar". The iPhone app (2026.8.0+) turns a notification with
  `icon_url` into a communication notification: the photo in a circle with the app's badge, and the title as the
  sender, like the old family circle alerts. Android has no such style; the photo stays on the right. Crash and Find My
- titles already name the person. Not seen on a real iPhone yet. BETA-RELEASE is at 0.9.9b16, so this branch's
- version numbers need redoing when it goes in.
+ titles already name the person. Not seen on a real iPhone yet.
+
+- 2026-12-22: 0.9.8.11 on branch house-outline, from main (main already had #176, merged after the v0.9.8.10 tag, so it
+  ships in this release even though CHANGELOG lists it under 0.9.8.10): addresses.py also downloads Overture
+  `buildings.pmtiles` (same release, zoom 14) and keeps outlines of 40 m² and up as `h`. `_building_house`: the spot's
+  outline (inside, or within `IN_BUILDING_M`), then the address point that is nearer this outline than any other
+  (`OWN_M`); a point nearer a much smaller building within `GARAGE_M` still counts (a garage by the street). No outline:
+  closest point as before. Kept areas without `"v": AREA_VER` are downloaded again. Card cache is `cr.geo3.` at 5
+  decimals. Own address servers (Nominatim/Photon) don't use outlines.
+- 2026-12-22: 0.9.9b15 on branch clan-roles: roles from Jonathan's permissions doc ("Clan permissions for b11",
+  https://claude.ai/artifact/7CQyHbHxMRMXYU3BUhpc4W, shared with Jster42). `m["role"]` in admin/adult/kid;
+  `access.role_of` (no role stored: a kid is kid, an HA-admin owner is admin, else adult) and `access.is_admin` (a login's own
+  person's role; a login with no person goes by HA's admin flag). Every `user.is_admin` in the integration and
+  `require_admin` (now `require_cr_admin`) use it, and `hub.is_kid` follows the role. `clan_radar/roles` and `clan_radar/role`
+  (refuses `last_admin`; a demoted admin gets FULL perms if none were stored). Clans follow the doc's table: `_started`
+  (`by` and not `joined`), `_adult`, `_entry(by_link=True)` waits for an admin, `_starter_left` closes the clan. The card's
+  admin row has Role instead of Mark as kid for Clan Radar members, `_realAdmin`/`_isAdmin` use the server's `admin`, and
+  Troubleshooting lists people waiting for an OK. Home Assistant's own admin-only screens still need an HA admin.
+
+- 2026-12-22: 0.9.9b14 on branch beta-takes-main: main (0.9.8.6 to 0.9.8.10) merged into BETA-RELEASE, as the beta rules
+  say. Conflicts: version numbers, What's new (main's new lines first), translations (both sides' keys), the distance line
+  (beta's, which already has main's logic plus clans), changelog (b14 section, 0.9.8.x sections kept below the betas).
 
 - 2026-12-21: Smart-alert automations the card writes now carry the alert person's photo as an `icon_url`
  template (falls back to `/api/webhook/clan_radar_icon`), and the member tracker exposes the resolved photo as
@@ -280,6 +324,35 @@ of the buttons as they appear in the card.
   before the points are written, or the map can ask in between. Not tried yet: two homes on real phones over Nabu Casa, and the
   clanradar.net relay (`trailvyu_relay.forward` passes clan hooks to `clans.handle`, but Albert's server may only pass phone hooks).
   Before a release: README and docs, Jonathan's version number, and the pull request.
+
+- 2026-12-21: 0.9.8.10 on branch map-names (not released; more updates go into the same release): the map shows the
+  member's Clan Radar name instead of the linked person's friendly_name (`flNames` in setFlHeld, applied in flView, so
+  Home Assistant's own state never changes), check-ins use it too (`checkin.display_name`), Phones → Rename
+  (`clan_radar/update` with name; blank names are ignored; the device name follows unless renamed by the user).
+- 2026-12-21: also in 0.9.8.10 (branch map-recenter): a hand move pauses auto framing as before, and `_idleFrame()`
+  restarts it after IDLE_REFRAME_MS (60 s) without another hand move; re-armed in connectedCallback, cleared on disconnect.
+
+- 2026-12-21: 0.9.8.9 on branch release-0989, from main (has Neil's #164): Xento's #168 (hide_check_in, card editor) with
+  its two texts moved into frontend/i18n for all 13 languages and a "code editor" hint; `person_gone` in member_info and a
+  note in Phones when a member's linked Home Assistant person no longer exists (only once `person` has loaded); a guide
+  section on Clan Radar's people vs Home Assistant's people and OwnTracks friends. The status sensor was checked and left
+  on the raw reading: Home Assistant's zone test counts accuracy, so the rough wake-up reading still lands in the place.
+
+- 2026-12-21: hide-check-in adds an optional card editor checkbox and hide_check_in. Release version left to the maintainer.
+
+- 2026-12-21: 0.9.8.8 on branch distance-from-you, from main: Jster42's two distance commits from #165 (`_ensureAway`,
+  `clan_radar/roads/route`) without clans, and "from you" replaces "from home" except on your own entry and for a login with
+  no position (`_mePos`). Clans stay on BETA-RELEASE.
+
+- 2026-12-20: 0.9.8.7 on branch range-dates, from main: the All movement From/To values go into `_rgDraft` on input and change,
+  and the panel and Show this time use them, because `_renderSide` redraws on blur and on every location update. Card only.
+  Also on BETA-RELEASE in 0.9.9b5.
+
+- 2026-12-20: 0.9.8.6 on branch parked-stop, from main: `PARKED_S` in movement.py (5 minutes within `PARK_RADIUS_M` of where
+  the car came to rest ends a drive; a parked end relabels the whole stay as stop) and `_afoot` (at rest stays at rest until
+  `REST_R_M` away, so a still phone's speed blips aren't a walk). Same in the card's `motionRun`/`motionNow`.
+  `test_long_standstill_in_a_jam_is_driving_stopped` now uses 4.5 minutes; a jam frozen 5+ minutes shows Stopped. The clans
+  test branch (beta-clans-do-not-install) belongs to another conversation and doesn't have this yet.
 
 - 2026-12-20: 0.9.8.5 on branch steady-pin-restart: `_held_spots` (sure readings of the current stay, from `_refresh_stays`, plus
   late ones) feed `spot`, because `_recent` only holds the last 15 minutes after a restart and never late points.

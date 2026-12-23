@@ -218,7 +218,8 @@ async def async_check_in(
     now = time.time()
     fresh = is_fresh(pos.get("tst"), now)
     if place is None:
-        text = zone_name_at(fl, pos)
+        # Where the map has them (#153): a rough reading as a parked phone wakes up isn't where they checked in.
+        text = zone_name_at(fl, fl.pin(mid) or pos)
     row = {
         "tst": int(now),
         "pos_tst": pos.get("tst"),
@@ -256,10 +257,9 @@ async def async_check_in(
 
 
 def display_name(fl: ClanRadar, mid: str) -> str:
-    """The name a check-in is sent under: their Home Assistant person's name ("Jo"), else the Clan Radar
-    member's name (which may be short, like "JC")."""
-    st = _person_of(fl, mid)
-    return (st.attributes.get("friendly_name") if st else None) or fl.members[mid]["name"]
+    """The name a check-in is sent under: their name in Clan Radar, the same one the map shows, even when their
+    Home Assistant person has another (Steve's was the server's name). It can be changed in Phones → Rename."""
+    return fl.members[mid]["name"]
 
 
 def message(name: str, place: str | None) -> str:
