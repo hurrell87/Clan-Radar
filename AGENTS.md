@@ -121,6 +121,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   data for the street, not made-up rows, and stand in every house on it (`tests/test_house_outline.py` uses a real street's shapes, moved and renamed). Never commit a real family's spot or address.
   Any change to how an address is picked also forgets what the card saved (`GEO` prefix) and re-downloads kept
   neighbourhoods (`AREA_VER`).
+- **Tapping a live trip drew the person's whole 1, 3 or 7 days (0.9.8.12 and older, found by a tester).** Show all movement took
+  over the live view, and the dotted filled-in stretches of older drives showed even with it off. *Check:* every trip view (live,
+  one trip, no trip picked) with Show all movement on and off, at 24 hours, 3 days and 7 days, with filled-in points in older
+  drives, and with the drive ending while it's open. `tests/test_live_trip.py` fails without the fix.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -210,8 +214,14 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-23: 0.9.9b18 on branch beta-takes-0.9.8.13: main's 0.9.8.13 (live trip shows only that drive) merged into BETA-RELEASE.
+  Only versions, the changelog and this log conflicted; both sides kept. The live trip test also runs for someone from another home.
+
 - 2026-12-23: 0.9.9b17 on branch beta-takes-0.9.8.12: main's 0.9.8.12 (tag wording) merged into BETA-RELEASE. Only
   versions, the changelog and translation files conflicted; both sides kept.
+
+- 2026-12-23: 0.9.8.13 on branch live-trip-only, from main, card only: a tapped live trip (`_followTrail`) draws only `_liveDrive()`,
+  which stays the same drive once it ends. Show all movement never applies while following. On BETA-RELEASE since 0.9.9b18.
 
 - 2026-12-23: 0.9.8.12 on branch tag-wording, from main: the tag form, the empty-list note and the README say a tracker
   must first come into Home Assistant through its own integration, and that AirTags can't (Clan Radar has no Bluetooth or

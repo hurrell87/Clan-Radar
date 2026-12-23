@@ -140,8 +140,8 @@ iPhone a new setup link once: **Phones → the person → New phone**. **⋮ →
 need it.
 
 ### I want to see every place they walked, not just trips
-**⋮ → Settings → Show all movement**. Then tap the person: every saved point is drawn as a line, driving and walking in
-their own colours, and **From / To** picks any time to look back at.
+**⋮ → Settings → Show all movement**. Then tap the person, pick a time under **From / To** and tap **Show this time**: every
+saved point is drawn as a line, driving and walking in their own colours. Tapping a trip, also a live one, shows only that trip.
 
 ### Trip lines look wrong
 Trip lines follow roads using the free OSRM service. If it's busy, lines are drawn as recorded and fixed on the
