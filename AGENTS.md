@@ -88,6 +88,12 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   *Check:* test movement with points shaped like a real stop (a phone lying still every 2 s, a rough reading now and then, 1-3
   km/h speed blips) and look at the status at 5, 10 and 15 minutes, not only at the end. `tests/test_movement.py` fails without
   the fix, and the card's copy (`motionRun`) must give the same answers.
+- **People inside a house showed the house next door's number (0.9.8.10 and older).** The address was the closest Overture
+  address point, and county points sit at the curb, so the next house's point was 12 m away and their own 14 m. The card also
+  kept each answer for an 11 m square (`toFixed(4)`), which can cover two houses. *Check:* test addresses with real map
+  data for the street, not made-up rows, and stand in every house on it (`tests/test_house_outline.py` uses a real street's shapes, moved and renamed). Never commit a real family's spot or address.
+  Any change to how an address is picked also forgets what the card saved (`GEO` prefix) and re-downloads kept
+  neighbourhoods (`AREA_VER`).
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -161,6 +167,14 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-22: 0.9.8.11 on branch house-outline, from main (main already had #176, merged after the v0.9.8.10 tag, so it
+  ships in this release even though CHANGELOG lists it under 0.9.8.10): addresses.py also downloads Overture
+  `buildings.pmtiles` (same release, zoom 14) and keeps outlines of 40 m² and up as `h`. `_building_house`: the spot's
+  outline (inside, or within `IN_BUILDING_M`), then the address point that is nearer this outline than any other
+  (`OWN_M`); a point nearer a much smaller building within `GARAGE_M` still counts (a garage by the street). No outline:
+  closest point as before. Kept areas without `"v": AREA_VER` are downloaded again. Card cache is `cr.geo3.` at 5
+  decimals. Own address servers (Nominatim/Photon) don't use outlines.
 
 - 2026-12-21: 0.9.8.10 on branch map-names (not released; more updates go into the same release): the map shows the
   member's Clan Radar name instead of the linked person's friendly_name (`flNames` in setFlHeld, applied in flView, so
