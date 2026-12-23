@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.8.13
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: tapping someone's live trip showed all their trips.** With **Show all movement** on, tapping the trip marked
+  **Live** drew everything from the last 24 hours, 3 days or 7 days. Now it shows only the drive they're on, the same way
+  an older trip does. Thanks to Dylan for finding it.
+- Dotted lines (stretches filled in after no signal) from older drives no longer show with a live trip.
+- When the drive ends while you're watching it, it stays on the map until you close it.
+- To see all movement, tap the person, tap **Show all movement**, pick a time and tap **Show this time**.
+
 ## 0.9.8.12
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
