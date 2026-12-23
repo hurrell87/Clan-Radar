@@ -124,6 +124,38 @@ async def _subscribe(fl, user, svc, page="/family/map"):
     await checkin.async_set_subscription(fl, user, [svc], page)
 
 
+async def _parked_rough(fl, mid: str) -> None:
+    """A phone parked at Grandma's: sure readings around the house, then a rough one as it wakes up (47 m sure,
+    120 m north). That's past the place's edge, but the map keeps the pin at the house (#153)."""
+    now, deg = int(time.time()), 1 / 111_320
+    del fl.last[mid]
+    await fl._refresh_stays()   # Grandma's is a saved place for the stays too, as after a start
+    for i, (d, a) in enumerate([(-9, 12), (6, 10), (-4, 15), (11, 9), (-12, 14), (3, 10), (8, 11)]):
+        await fl._add_point(mid, {"tst": now - 45 + i * 5, "lat": GRANDMA[0] + d * deg, "lon": GRANDMA[1], "acc": a, "vel": 0})
+    await fl._add_point(mid, {"tst": now - 5, "lat": GRANDMA[0] + 120 * deg, "lon": GRANDMA[1], "acc": 47, "vel": 0})
+    pin = fl.pin(mid)
+    assert abs(pin["lat"] - GRANDMA[0]) / deg < 15   # where the map has them
+    assert checkin.zone_name_at(fl, fl.last[mid]) is None   # the rough reading on its own is outside Grandma's
+
+
+async def test_a_check_in_with_no_place_goes_by_where_the_map_has_them(hass, family):
+    await _parked_rough(family.fl, "kid")
+    out = await checkin.async_check_in(family.fl, family.kid)
+    assert out["place"] == "Grandma's"
+
+
+async def test_a_corrected_address_reaches_a_login_by_where_they_are_shown(hass, hass_ws_client, family):
+    fl = family.fl
+    await _parked_rough(fl, "kid")
+    fix = {"lat": GRANDMA[0], "lon": GRANDMA[1], "address": "1 Made-up Lane"}
+    fl.data["address_fixes"] = [fix]
+    fl.data["access"][family.kid.id] = {"see": ["person.kid"], "history": "own", "live": False}  # only themselves
+    ws = await _ws(hass, hass_ws_client, family.kid)
+    r = await _call(ws, type="clan_radar/members")
+    assert r["success"], r
+    assert r["result"]["address_fixes"] == [fix]   # the rough reading is over 60 m from it; where they're shown isn't
+
+
 # ---------- who may check in ----------
 async def test_person_checks_in_at_the_place_they_are(hass, hass_ws_client, family):
     ws = await _ws(hass, hass_ws_client, family.kid)
@@ -446,17 +478,17 @@ async def test_subscriber_gets_the_message_and_tapping_opens_the_person(hass, fa
     }
 
 
-async def test_message_uses_the_home_assistant_persons_name(hass, family):
-    """A member called "JC" linked to Jo's person checks in as Jo."""
+async def test_message_uses_the_name_in_clan_radar(hass, family):
+    """The name typed in Clan Radar, the one the map shows, even when their Home Assistant person has another."""
     fl = family.fl
-    await fl.async_update_member("kid", name="JC")
-    hass.states.async_set("person.kid", "home", {"device_trackers": [TRK.format("kid")], "friendly_name": "Jo Carter",
+    await fl.async_update_member("kid", name="Jo")
+    hass.states.async_set("person.kid", "home", {"device_trackers": [TRK.format("kid")], "friendly_name": "Homeserver",
                                                  "user_id": family.kid.id})
     svc, calls = _phone(hass, family.dad, "Pixel Dad")
     await _subscribe(fl, family.dad, svc)
     await checkin.async_check_in(fl, family.kid, place="Mom's")
-    await fl.async_update_member("tess", name="TC")  # not linked, but a person uses her tracker: the person's name
-    hass.states.async_set("person.tess", "home", {"device_trackers": [TRK.format("tess")], "friendly_name": "Tess Carter",
+    await fl.async_update_member("tess", name="Tess")  # not linked, but a person uses her tracker: still her own name
+    hass.states.async_set("person.tess", "home", {"device_trackers": [TRK.format("tess")], "friendly_name": "Admin",
                                                   "user_id": family.tess.id})
     await checkin.async_check_in(fl, family.tess, place="School")
     await hass.async_block_till_done(wait_background_tasks=True)
@@ -865,3 +897,15 @@ async def test_newest_check_in_is_known_after_a_restart_and_forgotten_when_gone(
     assert set(fl.checkin_last) == {"dad", "kid"}
     await fl.async_remove_member("dad")
     assert set(fl.checkin_last) == {"kid"}
+
+
+async def test_a_deleted_person_is_pointed_out_in_phones(hass, family):
+    # Steve: deleting someone's person in Home Assistant leaves them in Clan Radar; the Phones list says so.
+    fl = family.fl
+    hass.config.components.add("person")
+    assert fl.member_info("dad")["person_gone"] is False
+    hass.states.async_remove("person.dad")
+    assert fl.member_info("dad")["person_gone"] is True
+    assert fl.member_info("tess")["person_gone"] is False   # never linked
+    hass.config.components.remove("person")
+    assert fl.member_info("dad")["person_gone"] is False    # people not loaded yet (starting up): not a deletion

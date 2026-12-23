@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.12  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.13  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.12';
+  const CARD_VER = '2.30.13';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -24,8 +24,13 @@
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
-  const NEW_VERSION = '0.9.9b13';
+  const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
+  const NEW_VERSION = '0.9.9b14';
   const NEW_IN = [
+    'The name you typed in Clan Radar is now the one everyone sees, on the map, in check-ins and in OwnTracks. Change it in Phones \u2192 Rename.',
+    'Moved or zoomed the map? Leave it alone for a minute and it centers everyone again by itself. The target button still does it right away.',
+    'Hide the Check in button on a card, for example a wall display: tick Hide Check in button in the card editor.',
+    'The Phones list now says when someone\u2019s Home Assistant person was deleted, so you know to remove them in Clan Radar too.',
     'Your photo: put your face on the map and on the alerts your family gets about you. Open ⋮ → Settings → Your photo. Admins can set one for anyone in the family, also someone with no login of their own.',
     'Alerts about a person show their photo; anything else shows the Clan Radar icon.',
     'See how far each person is from you by road, next to their name.',
@@ -93,6 +98,9 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8.9', ['Checking in while parked could name the place next door after a rough reading from the phone. It now goes by where the map shows them.']],
+    ['0.9.8.7', ['All movement went back to the last 3 hours when you tapped Show this time. The dates you pick now stay.']],
+    ['0.9.8.6', ['Someone parked at a restaurant or a store showed Driving for up to 15 minutes. Five minutes without the car moving now shows Stopped, from when they pulled in.', 'A phone lying still could flicker to Walking.']],
     ['0.9.8.5', ['After Home Assistant restarted, someone parked at a house could still show at the neighbours\u2019 until their phone sent a new reading.']],
     ['0.9.8.4', ['Someone parked at a house could show at the neighbours\u2019 after one rough reading from their phone. Their pin now stays on the house.', 'An Any place alert for several people could miss an iPhone when someone had a very long name.', 'An alert saved while the alert list was still loading showed its old settings.']],
     ['0.9.8.3', ['Turn off in the Christmas greeting sat right against the text.']],
@@ -223,10 +231,17 @@
   // Trackers that wait because the person's other tracker moved more recently (device_tracker.py): their status
   // attributes stand still, so the live ones come from Clan Radar's own list.
   let flHeld = {}, flHeldKey = '';
+  // The name typed in Clan Radar is the one everyone sees, also for someone linked to a Home Assistant person with
+  // another name (Steve: linked to the admin's person, the map showed the server's name).
+  let flNames = {};
   const setFlHeld = (list) => {
     flHeld = {};
-    for (const m of list || []) if (m.held) flHeld[m.id] = { status: m.status, mode: m.mode, watching: m.watching, connected: m.connected, motion: m.motion, since: null, quiet: null };
-    flHeldKey = JSON.stringify(flHeld);
+    flNames = {};
+    for (const m of list || []) {
+      if (m.held) flHeld[m.id] = { status: m.status, mode: m.mode, watching: m.watching, connected: m.connected, motion: m.motion, since: null, quiet: null };
+      if (m.person && m.name) flNames[m.person] = m.name;
+    }
+    flHeldKey = JSON.stringify([flHeld, flNames]);
   };
   const setFlOwners = (o) => { flOwners = o; flOwnersKey = JSON.stringify(o); };
   // Tags and trackers an admin added (⋮ Phones → + Add a tag or tracker): shown with their own name and icon.
@@ -273,6 +288,12 @@
         last_updated: ft.last_updated,
         attributes: Object.assign({}, st.attributes, { latitude: ft.attributes.latitude, longitude: ft.attributes.longitude, gps_accuracy: ft.attributes.gps_accuracy, source: fl, device_trackers: list }),
       });
+    }
+    for (const [pid, name] of Object.entries(flNames)) {
+      const st = (out || states)[pid];
+      if (!st || st.attributes.friendly_name === name) continue;
+      out = out || Object.assign({}, states);
+      out[pid] = Object.assign({}, st, { attributes: Object.assign({}, st.attributes, { friendly_name: name }) });
     }
     flCache = { src: states, key: flOwnersKey + flHeldKey, out: out || states };
     return out ? Object.assign(Object.create(Object.getPrototypeOf(h)), h, { states: out }) : h;
@@ -352,7 +373,7 @@
   // The same rules as movement.py on the server (read its notes); keep the two in step.
   // Points: { t: ms, lat, lon, spd: m/s or null, acc?, cog? }.
   const MV = { VEH: 10, BURST: 7, STILL: 1.5, WALK_MAX: 4.5, HOLD_BURST: 240, HOLD_ROAD: 900, WALK_STEADY: 240,
-    OFF_ROAD: 90, STILL_BEFORE_WALK: 60, NEAR_M: 40, CORRIDOR: 35, MAX_ACC: 100 };
+    OFF_ROAD: 90, STILL_BEFORE_WALK: 60, NEAR_M: 40, CORRIDOR: 35, MAX_ACC: 100, PARKED: 300, PARK_R: 25, PARK_ACC: 50, REST_R: 15 };
   const bearing = (a, b) => {
     const r = Math.PI / 180, la1 = a.lat * r, la2 = b.lat * r, dlo = (b.lon - a.lon) * r;
     const y = Math.sin(dlo) * Math.cos(la2), x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dlo);
@@ -362,20 +383,30 @@
   function motionRun(pts) {
     const out = [];
     let inDrive = false, fast = null, heading = null, prev = null, kind = null;
-    let stillSince = null, wasStill = false, slowSince = null, slowMax = 0, offSince = null;
+    let stillSince = null, wasStill = false, slowSince = null, slowMax = 0, offSince = null, parkAt = null, parkSince = null, restAt = null;
+    // Out of a drive: walking, or at rest. At rest stays at rest until they've really moved away (movement.py _afoot).
+    const afoot = (p, mph) => {
+      const sure = (p.acc || 0) <= MV.PARK_ACC;
+      if (restAt && sure && mi(restAt, p) * 1609.344 > MV.REST_R) restAt = null;
+      if (mph >= MV.STILL && !restAt) return 'walk';
+      if (!restAt && sure) restAt = p;
+      return 'stop';
+    };
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i], t = p.t / 1000;
       if ((p.acc || 0) > MV.MAX_ACC) { out.push(kind || 'stop'); continue; }
       let mph = 0;
       if (p.spd != null && p.spd >= 0) mph = p.spd * 2.23694;
       else if (prev) { const dt = (p.t - prev.t) / 1000; if (dt >= 3 && dt <= 300) mph = (mi(prev, p) * 1609.344 / dt) * 2.23694; }
-      let relabel = null;
+      let relabel = null, relabelStop = false;
       if (mph >= MV.VEH || (inDrive && mph >= MV.BURST)) {
         if (fast && mi(fast, p) * 1609.344 >= 30) heading = bearing(fast, p);
         else if (p.cog != null) heading = +p.cog;
         inDrive = true; fast = p; stillSince = slowSince = offSince = null; wasStill = false; slowMax = 0;
+        parkAt = p; parkSince = t; restAt = null;
         kind = 'drive';
       } else if (inDrive) {
+        if ((p.acc || 0) <= MV.PARK_ACC && (!parkAt || mi(parkAt, p) * 1609.344 > MV.PARK_R)) { parkAt = p; parkSince = t; }
         const moved = mi(fast, p) * 1609.344;
         const onRoad = moved <= MV.NEAR_M || heading == null || turnDeg(bearing(fast, p), heading) <= MV.CORRIDOR;
         if (mph < MV.STILL) {
@@ -389,21 +420,24 @@
         let end = null;
         if (walking && !onRoad && ((wasStill && offFor >= 30) || offFor >= MV.OFF_ROAD)) end = wasStill && stillSince ? stillSince : offSince;
         else if (walking && t - slowSince >= MV.WALK_STEADY && slowMax <= MV.WALK_MAX) end = slowSince;
+        else if (parkSince != null && t - parkSince >= MV.PARKED) end = parkSince + 1;
         else if (t - fast.t / 1000 > MV.HOLD_ROAD) end = fast.t / 1000 + 1;
         if (end != null && t - fast.t / 1000 > 20) {
+          const parked = parkSince != null && t - parkSince >= MV.PARKED;
           inDrive = false; fast = null; heading = null; relabel = end;
-          kind = mph >= MV.STILL ? 'walk' : 'stop';
+          restAt = parked ? parkAt : null; parkAt = parkSince = null; relabelStop = parked;
+          kind = afoot(p, mph);
         } else kind = mph >= MV.STILL ? 'drive' : 'drive_stopped';
-      } else kind = mph >= MV.STILL ? 'walk' : 'stop';
+      } else kind = afoot(p, mph);
       out.push(kind);
       if (relabel != null) {
         for (let j = i - 1; j >= 0 && pts[j].t / 1000 >= relabel && (out[j] === 'drive' || out[j] === 'drive_stopped'); j--) {
-          out[j] = out[j] === 'drive_stopped' ? 'stop' : 'walk';
+          out[j] = out[j] === 'drive_stopped' || relabelStop ? 'stop' : 'walk';
         }
       }
       prev = p;
     }
-    return { labels: out, inDrive, fast, kind };
+    return { labels: out, inDrive, fast, kind, parkAt, parkSince };
   }
   const labelMotion = (pts) => motionRun(pts).labels;
   function motionNow(pts, nowMs) {
@@ -411,6 +445,7 @@
     const r = motionRun(pts), age = (nowMs - pts[pts.length - 1].t) / 1000;
     if (r.inDrive && r.fast) {
       if ((nowMs - r.fast.t) / 1000 > MV.HOLD_ROAD) return 'stop';
+      if (r.parkSince != null && nowMs / 1000 - r.parkSince >= MV.PARKED && mi(r.parkAt, pts[pts.length - 1]) * 1609.344 <= MV.PARK_R) return 'stop';
       if (r.kind === 'drive' && age > 120) return 'drive_stopped';
       return r.kind;
     }
@@ -947,6 +982,17 @@
     const t = tstSec * 1000;
     return t >= now - CHECKIN_FRESH_MS && t <= now + CHECKIN_FUTURE_MS;
   }
+  // Where the Check in box starts from: where the map has them. While they're staying somewhere that's the spot their
+  // sure readings agree on (#153), so a rough reading as a parked phone wakes up doesn't suggest the house next door.
+  // How old it is stays the newest reading's. { tst, lat, lon }, or null with no location yet.
+  function checkinWhere(member) {
+    const last = (member && member.last) || null, spot = member && member.spot;
+    const at = spot && spot.lat != null && spot.lon != null ? spot : last;
+    return last && at && at.lat != null && at.lon != null ? { tst: last.tst, lat: +at.lat, lon: +at.lon } : null;
+  }
+  // The same reading at the same spot: an open box has nothing new to suggest.
+  const checkinSame = (a, b) => !!a && !!b && a.tst === b.tst && a.lat === b.lat && a.lon === b.lon;
+
   // What the Check in box starts with: where the map has them, however old: the saved place they're at, else the
   // street address once it's known, never "Looking up…" or coordinates. stale: older than 15 minutes, so the box
   // says how old it is.
@@ -1462,7 +1508,50 @@
     .stats b{font-size:15px}
   }`;
 
+  // The card editor (#168, by Xento): only the Hide Check in button switch. Everything else is set in the code editor,
+  // so it says so rather than look like the card has no other settings.
+  class PeopleMapEditor extends HTMLElement {
+    set hass(hass) {
+      if (!hass) return;
+      // The same language as the card, so opening the editor never switches the card's preview to another one.
+      const cl = PREF.lang !== 'auto' ? PREF.lang : this._config && this._config.language;
+      loadLang(cl && cl !== 'auto' ? cl : (hass.locale && hass.locale.language) || hass.language, () => this._text());
+      this._text();
+    }
+
+    _text() {
+      this._label.textContent = tr('Hide Check in button');
+      this._hint.textContent = tr('Other settings are in the code editor.');
+    }
+
+    constructor() {
+      super();
+      const label = document.createElement('label');
+      this._toggle = document.createElement('input');
+      this._toggle.type = 'checkbox';
+      this._label = document.createElement('span');
+      this._hint = document.createElement('p');
+      this._text();
+      label.append(this._toggle, this._label);
+      this.attachShadow({ mode: 'open' }).append(label, this._hint);
+      this._toggle.addEventListener('change', () => {
+        this._config = { ...this._config, hide_check_in: this._toggle.checked };
+        this.dispatchEvent(new CustomEvent('config-changed', {
+          detail: { config: this._config }, bubbles: true, composed: true,
+        }));
+      });
+    }
+
+    setConfig(config) {
+      this._config = config;
+      this._toggle.checked = config.hide_check_in === true;
+    }
+  }
+  if (!customElements.get('people-map-card-editor')) customElements.define('people-map-card-editor', PeopleMapEditor);
+
   class PeopleMapCard extends HTMLElement {
+    static getConfigElement() { return document.createElement('people-map-card-editor'); }
+
     setConfig(c) {
       this._config = Object.assign({ hours: 24 }, c || {});
       this.toggleAttribute('full-page', this._config.full_page === true);
@@ -1547,12 +1636,14 @@
         this._mapRO?.observe(this._root.querySelector('.mapbox'));
         this._layoutRO?.observe(this);
         setTimeout(() => { if (this.isConnected) { this._layout(); this._mapObj?.resize(); } }, 150);
+        if (!this._autoFrame) this._idleFrame();   // moved by hand before leaving the page: still centers again
       }
       if (this._ciUrlChecked) this._ciFromUrl();  // a link followed while the card was off screen
     }
     disconnectedCallback() {
       cancelAnimationFrame(this._pinFrame);
       this._pinFrame = null;
+      clearTimeout(this._idleT); this._idleT = null;
       this._pinMoves?.clear();
       this._mapRO?.disconnect(); this._layoutRO?.disconnect();
       if (WEB_PORTAL) { this._io?.disconnect(); clearTimeout(this._qt); clearTimeout(this._rdT); this._hist = {}; this._raw = this._hass = null; if (this._mapObj) { this._mapObj.remove(); this._mapObj = null; this._mapReady = false; } }
@@ -2235,7 +2326,10 @@
         this._mapArrived(el);
         const map = new ml.Map({ container: el, style: buildStyle(), center, zoom: 13, maxZoom: 19.5, maxPitch: 70, attributionControl: false, antialias: false });
         map.on('movestart', (event) => {
-          if (event.originalEvent && !this._person && !this._trip) this._autoFrame = false;
+          if (event.originalEvent && !this._person && !this._trip) {
+            this._autoFrame = false;
+            this._idleFrame();
+          }
         });
         map.addControl(new ml.NavigationControl({ visualizePitch: true }), 'top-left');
         map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-right');
@@ -2392,6 +2486,18 @@
       if (HEX.test(picked || '')) return picked;
       const i = Math.max(0, this._persons.indexOf(pid));
       return COLORS[i % COLORS.length];
+    }
+
+    _renameFormHtml() {
+      const f = this._form;
+      return `<div class="form">
+        <div class="fh">${tr('Rename {name}', { name: esc(f.old) })}</div>
+        <div class="sub">${tr('This is the name everyone sees on the map and in OwnTracks. It doesn\u2019t change their Home Assistant person.')}</div>
+        <label class="f">${tr('Name')}</label>
+        <input class="in" name="name" maxlength="60" value="${esc(f.name)}">
+        ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
+        <div class="row"><button class="btn ghost" data-act="cancel">${tr('Cancel')}</button><button class="btn" data-act="rename-save">${f.saving ? tr('Saving…') : tr('Save')}</button></div>
+      </div>`;
     }
 
     _colorFormHtml() {
@@ -2675,6 +2781,20 @@
       clearTimeout(this._frameTimer);
       this._frameTimer = null;
       this._autoFrame = this._config.auto_zoom !== false;
+    }
+
+    // Moving the map by hand pauses the automatic framing (Re-center brings it back at once). Left alone for a
+    // minute, it picks up again by itself, so coming back later shows everyone centered (Steve: home ended up at
+    // the bottom with the list open after the family came home).
+    _idleFrame() {
+      clearTimeout(this._idleT);
+      this._idleT = setTimeout(() => {
+        this._idleT = null;
+        if (!this.isConnected || this._autoFrame || !this._mapObj) return;
+        if (this._mapObj.isMoving()) return this._idleFrame();   // still being dragged
+        this._resetFrame();
+        this._frameOverview(true);
+      }, IDLE_REFRAME_MS);
     }
 
     _frameOverview(settled = false) {
@@ -3064,6 +3184,7 @@
 
     // The Check in button: above the People list, or on your own trips page.
     _ciButtonHtml(pid) {
+      if (this._config?.hide_check_in === true) return '';
       const mine = (this._ci && this._ci.members) || [];
       const mids = pid ? this._membersForPid(pid).filter((m) => mine.includes(m)) : mine;
       if (!mids.length) return '';
@@ -3186,8 +3307,7 @@
       };
       this._ciClose = close;
       const suggest = () => {
-        const last = memberOf(cur).last || null;
-        snap = last && last.lat != null && last.lon != null ? { tst: last.tst, lat: +last.lat, lon: +last.lon } : null;
+        snap = checkinWhere(memberOf(cur));
         const z = snap ? this._zoneIdAt(snap.lat, snap.lon) : null;
         const geo = snap ? geoCached(snap.lat, snap.lon) : null;
         hereName = z ? this._zoneName(z) : '';
@@ -3263,8 +3383,9 @@
       // The family list can be half a minute old: fetch it now, and suggest again with it unless they've typed.
       this._ciRefresh = () => {
         if (this._ciHost !== host) { this._ciRefresh = null; return; }
-        const last = memberOf(cur).last;  // only a newer location, and only an untouched box
-        if (edited || go.disabled || (save && save.checked) || !last || (snap && last.tst === snap.tst)) return;
+        // Only a newer location, or the spot the map moved them to, and only an untouched box.
+        const now = checkinWhere(memberOf(cur));
+        if (edited || go.disabled || (save && save.checked) || !now || checkinSame(now, snap)) return;
         suggest();
       };
       this._flAt = 0;
@@ -4126,7 +4247,7 @@
       if (!this._form) { this._drawPreview(); this._sig = ''; this._update(); return; }
       const k = this._form.kind;
       side.innerHTML = k === 'addr' ? this._addrFormHtml() : k === 'color' ? this._colorFormHtml() : k === 'thing' ? this._thingFormHtml() : k === 'alert' ? this._alertFormHtml() : k === 'fladd' ? this._flAddFormHtml() : k === 'fllink' ? this._flLinkHtml() : k === 'travel' ? this._travelFormHtml()
-        : k === 'access' ? this._accessFormHtml() : k === 'acclist' ? this._accListHtml() : k === 'source' ? this._sourceFormHtml() : k === 'srcwarn' ? this._srcWarnHtml() : k === 'fmlink' ? this._fmLinkHtml() : this._placeFormHtml();
+        : k === 'access' ? this._accessFormHtml() : k === 'acclist' ? this._accListHtml() : k === 'source' ? this._sourceFormHtml() : k === 'srcwarn' ? this._srcWarnHtml() : k === 'fmlink' ? this._fmLinkHtml() : k === 'rename' ? this._renameFormHtml() : this._placeFormHtml();
       this._drawPreview();
     }
 
@@ -4527,6 +4648,30 @@
         this._sig = ''; return this._update();
       }
       if (act === 'drv-metric' && this._drv) { this._drv.k = el.dataset.k; this._sig = ''; return this._update(); }
+      if (act === 'fl-rename') {
+        const m = this._flMember(el.dataset.id);
+        if (!m) return;
+        this._form = { kind: 'rename', mid: m.id, old: m.name, name: m.name };
+        return this._showForm();
+      }
+      if (act === 'rename-save' && f && f.kind === 'rename') {
+        const name = String(f.name || '').trim();
+        if (!name) { f.err = tr('Type a name.'); return this._showForm(); }
+        if (f.saving) return;
+        f.saving = true; f.err = null; this._showForm();
+        try {
+          await h.callWS({ type: 'clan_radar/update', member: f.mid, name });
+          this._form = null;
+          this._flAt = 0;
+          this._flRevision = (this._flRevision || 0) + 1;
+          this._showForm();
+          this._flPoll && this._flPoll();
+        } catch (e) {
+          f.saving = false; f.err = (e && e.message) || tr('Couldn\u2019t save. Try again.');
+          this._showForm();
+        }
+        return;
+      }
       if (act === 'fl-add') { this._form = { kind: 'fladd', name: '', person: '', kid: false }; return this._showForm(); }
       if (act === 'fl-save' && f && !f.saving) {
         if (!String(f.name || '').trim()) { f.err = tr('Type their name.'); return this._showForm(); }
@@ -5278,16 +5423,18 @@
         const st = (m.status === 'waiting_for_phone' && !ot ? tr(kind === 'findmy' ? 'Waiting for Find My' : 'Waiting for tracker') : (lbl[m.quiet || m.status] || m.status))
           + (ot && m.invite_pending && !m.connected ? ' · ' + tr('link sent') : '')
           + (fmi && fmi.backup_active ? ' · ' + tr('via Find My') : '')
-          + (fmi && fmi.state === 'reauth' ? ' · ' + tr('Find My sign-in expired') : '');
+          + (fmi && fmi.state === 'reauth' ? ' · ' + tr('Find My sign-in expired') : '')
+          + (m.person_gone ? ' · ' + tr('person deleted in Home Assistant') : '');
         const again = this._confirm === 'fll:' + m.id;
         const del = this._confirm === 'fl:' + m.id;
         // A row opens by itself while one of its buttons is waiting for "Tap again".
         const ro = this._phoneOpen === m.id || again || del;
         return `<div class="ph ${ro ? 'open' : ''}">
           <button class="phr" data-act="fl-row" data-id="${esc(m.id)}"><span class="dot ${ok(m) ? 'ok' : 'bad'}"></span><span class="pn">${esc(m.name)}</span><span class="pw">${esc([st, seen].filter(Boolean).join(' · '))}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>
-          ${ro ? `<div class="phx">${this._fmLine(m)}${m.app_backup ? `<div class="pw"><ha-icon icon="mdi:lifebuoy" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc(m.app_backup_active ? tr('Home Assistant app is filling in: OwnTracks has gone quiet') : tr('Backup: Home Assistant app'))}</div>` : ''}<div class="pw"><ha-icon icon="${SRC_ICON[kind] || SRC_ICON.other}" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc([SRC[kind] || SRC.other, ot ? plat : '', ot ? (m.encrypted ? '🔒 ' + tr('encrypted') : tr('not encrypted yet')) : tr('not encrypted')].filter(Boolean).join(' · '))}</div><div class="row">
+          ${ro ? `<div class="phx">${m.person_gone ? `<div class="pw"><ha-icon icon="mdi:account-alert-outline" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc(tr('Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn\u2019t used.'))}</div>` : ''}${this._fmLine(m)}${m.app_backup ? `<div class="pw"><ha-icon icon="mdi:lifebuoy" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc(m.app_backup_active ? tr('Home Assistant app is filling in: OwnTracks has gone quiet') : tr('Backup: Home Assistant app'))}</div>` : ''}<div class="pw"><ha-icon icon="${SRC_ICON[kind] || SRC_ICON.other}" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc([SRC[kind] || SRC.other, ot ? plat : '', ot ? (m.encrypted ? '🔒 ' + tr('encrypted') : tr('not encrypted yet')) : tr('not encrypted')].filter(Boolean).join(' · '))}</div><div class="row">
             ${ot ? `<button class="btn small ghost" data-act="fl-link" data-id="${esc(m.id)}">${again ? tr('Tap again') : m.connected ? tr('New phone') : tr('Send link')}</button>` : ''}
             ${m.connected ? `<button class="btn small ghost" data-act="drv-open" data-id="${esc(m.id)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving')}</button>` : ''}
+            <button class="btn small ghost" data-act="fl-rename" data-id="${esc(m.id)}">${tr('Rename')}</button>
             <button class="btn small ghost" data-act="src-open" data-id="${esc(m.id)}">${tr('Change source')}</button>
             ${this._fmButtons(m)}
             <button class="btn small ghost danger" data-act="fl-del" data-id="${esc(m.id)}">${del ? tr('Tap again') : tr('Remove')}</button></div></div>` : ''}

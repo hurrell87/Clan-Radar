@@ -633,5 +633,13 @@
  "This home in clans": "Dit huishouden in clans",
  "Other homes in your clans see this name next to your people. Leave it empty to use your Home Assistant's name.": "Andere huishoudens in je clans zien deze naam naast je mensen. Laat het leeg om de naam van je Home Assistant te gebruiken.",
  "Home name saved.": "Naam van het huishouden opgeslagen.",
- "A clan can have up to 30 people from one home.": "Een clan kan tot 30 mensen uit één huishouden hebben."
+ "A clan can have up to 30 people from one home.": "Een clan kan tot 30 mensen uit één huishouden hebben.",
+ "Hide Check in button": "Knop ‘Inchecken’ verbergen",
+ "Other settings are in the code editor.": "Overige instellingen staan in de code-editor.",
+ "person deleted in Home Assistant": "persoon verwijderd in Home Assistant",
+ "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "De persoon is in Home Assistant verwijderd, maar blijft in Clan Radar tot je hier op Verwijderen tikt. Is er een tweede item voor deze persoon, verwijder dan het item dat niet gebruikt wordt.",
+ "Rename {name}": "{name} hernoemen",
+ "This is the name everyone sees on the map and in OwnTracks. It doesn’t change their Home Assistant person.": "Dit is de naam die iedereen op de kaart en in OwnTracks ziet. Hun persoon in Home Assistant verandert niet.",
+ "Type a name.": "Typ een naam.",
+ "Couldn’t save. Try again.": "Opslaan mislukt. Probeer het opnieuw."
 }

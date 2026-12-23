@@ -633,5 +633,13 @@
  "This home in clans": "Klanlarda bu ev",
  "Other homes in your clans see this name next to your people. Leave it empty to use your Home Assistant's name.": "Klanlarındaki diğer evler bu adı kişilerinin yanında görür. Home Assistant'taki adı kullanmak için boş bırak.",
  "Home name saved.": "Ev adı kaydedildi.",
- "A clan can have up to 30 people from one home.": "Bir klanda tek bir evden en fazla 30 kişi olabilir."
+ "A clan can have up to 30 people from one home.": "Bir klanda tek bir evden en fazla 30 kişi olabilir.",
+ "Hide Check in button": "“Buradayım” düğmesini gizle",
+ "Other settings are in the code editor.": "Diğer ayarlar kod düzenleyicisinde.",
+ "person deleted in Home Assistant": "kişi Home Assistant'ta silindi",
+ "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Kişi Home Assistant'ta silindi ama buradan Kaldır'a dokunana kadar Clan Radar'da kalır. İkinci bir kaydı varsa, kullanılmayanı kaldır.",
+ "Rename {name}": "Yeniden adlandır: {name}",
+ "This is the name everyone sees on the map and in OwnTracks. It doesn’t change their Home Assistant person.": "Bu, herkesin haritada ve OwnTracks'te gördüğü isimdir. Home Assistant'taki kişi değişmez.",
+ "Type a name.": "Bir isim yaz.",
+ "Couldn’t save. Try again.": "Kaydedilemedi. Tekrar dene."
 }

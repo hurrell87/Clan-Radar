@@ -49,6 +49,27 @@ def test_suggests_the_place_then_the_street_and_never_a_placeholder():
     assert r == [_sg("Grandma's"), _sg("12 High St"), _sg("Town"), _sg(""), _sg("")]
 
 
+def test_the_box_starts_where_the_map_has_them():
+    """A parked phone waking up sends a rough reading first. The map keeps them at the spot their sure readings agree on
+    (#153), and the Check in box starts there too, not at the house next door, with the reading's own time."""
+    r = _run("""
+      const last = { tst: 100, lat: 1.0009, lon: 2, acc: 47 }, spot = { lat: 1, lon: 2, acc: 8 };
+      return [checkinWhere({ last, spot }), checkinWhere({ last, spot: null }), checkinWhere({ last }),
+              checkinWhere({ spot }), checkinWhere({}), checkinWhere(undefined),
+              checkinWhere({ last, spot: { lat: null, lon: 2 } })];""")
+    assert r == [{"tst": 100, "lat": 1, "lon": 2}, {"tst": 100, "lat": 1.0009, "lon": 2}, {"tst": 100, "lat": 1.0009, "lon": 2},
+                 None, None, None, {"tst": 100, "lat": 1.0009, "lon": 2}]
+
+
+def test_an_open_box_follows_the_map_to_a_new_spot():
+    """The map can settle on the house with no newer reading. An open, untouched box then suggests again."""
+    r = _run("""
+      const a = { tst: 100, lat: 1.0009, lon: 2 };
+      return [checkinSame(a, { ...a }), checkinSame(a, { ...a, lat: 1 }), checkinSame(a, { ...a, lon: 2.1 }),
+              checkinSame(a, { ...a, tst: 101 }), checkinSame(a, null), checkinSame(null, a)];""")
+    assert r == [True, False, False, False, False, False]
+
+
 def test_a_long_place_name_is_cut_to_what_the_box_takes():
     r = _run(f"return checkinSuggest({{ tst: {NOW} / 1000 }}, 'x'.repeat(100), null, {NOW}).text.length;")
     assert r == 80

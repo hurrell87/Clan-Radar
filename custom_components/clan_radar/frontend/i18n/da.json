@@ -633,5 +633,13 @@
  "This home in clans": "Dette hjem i klaner",
  "Other homes in your clans see this name next to your people. Leave it empty to use your Home Assistant's name.": "Andre hjem i dine klaner ser dette navn ved dine personer. Lad det stå tomt for at bruge navnet fra Home Assistant.",
  "Home name saved.": "Hjemmets navn er gemt.",
- "A clan can have up to 30 people from one home.": "En klan kan have op til 30 personer fra ét hjem."
+ "A clan can have up to 30 people from one home.": "En klan kan have op til 30 personer fra ét hjem.",
+ "Hide Check in button": "Skjul knappen “Tjek ind”",
+ "Other settings are in the code editor.": "Andre indstillinger findes i kodeeditoren.",
+ "person deleted in Home Assistant": "person slettet i Home Assistant",
+ "Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn’t used.": "Personen blev slettet i Home Assistant, men bliver i Clan Radar, indtil du trykker på Fjern her. Har personen en ekstra post, så fjern den, der ikke bruges.",
+ "Rename {name}": "Omdøb {name}",
+ "This is the name everyone sees on the map and in OwnTracks. It doesn’t change their Home Assistant person.": "Det er navnet, alle ser på kortet og i OwnTracks. Personen i Home Assistant ændres ikke.",
+ "Type a name.": "Skriv et navn.",
+ "Couldn’t save. Try again.": "Kunne ikke gemme. Prøv igen."
 }

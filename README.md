@@ -428,14 +428,16 @@ Clan Radar is free and always will be. **If you'd like to support this project, 
 
 Set `hide_header: true` on a `custom:people-map-card` to hide the title and back button. The 24h / 3d / 7d buttons are on each person's page, the same as in the default layout. The menu remains available as an overlay. The default layout is unchanged.
 
+In the card editor, tick **Hide Check in button** (or set `hide_check_in: true` in YAML) to hide **Check in** above People and on your trips page. Leave it off to show the button as usual. This only changes this card, not check-in permissions or notifications.
+
 Set `hide_update_notification: true` on a `custom:people-map-card` to hide the update banner, the **What's new** menu entry and update reminders in Troubleshooting on that card. Updates remain available through Home Assistant or HACS. Leave it out or set it to `false` for the usual reminders.
 
 ### Automatic overview zoom
 
 The overview smoothly pans and zooms to keep family members in view.
-Moving or zooming the map manually pauses automatic framing until you tap
-**Re-center**. Set `auto_zoom: false` to keep framing manual even after
-re-centering. Individual and trip views are unaffected.
+Moving or zooming the map manually pauses automatic framing. It starts again
+by itself once the map has been left alone for a minute, or right away when you
+tap **Re-center**. Set `auto_zoom: false` to keep framing manual. Individual and trip views are unaffected.
 
 ```yaml
 type: custom:people-map-card
