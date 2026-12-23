@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.9b18
+> [!NOTE]
+> **Test build, not released.**
+
+- **Everything from 0.9.8.13 is in this test build too:** tapping someone's **Live** trip shows only the drive they're on,
+  also with **Show all movement** on, and dotted lines from older drives no longer show with it. It works the same for
+  people from another home in your clans. To see all movement, tap the person, tap **Show all movement**, pick a time and
+  tap **Show this time**.
+
 ## 0.9.9b17
 > [!NOTE]
 > **Test build, not released.**
@@ -186,6 +195,19 @@
   to the logins in that clan, and never as Home Assistant entities.
 - A kid is shared with another home only after an admin taps **Allow**, and kids can't invite another home.
 - Leaving, removing someone or removing a home deletes what the other side had of them.
+
+## 0.9.8.13
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: tapping someone's live trip showed all their trips.** With **Show all movement** on, tapping the trip marked
+  **Live** drew everything from the last 24 hours, 3 days or 7 days. Now it shows only the drive they're on, the same way
+  an older trip does. Thanks to Dylan for finding it.
+- Dotted lines (stretches filled in after no signal) from older drives no longer show with a live trip.
+- When the drive ends while you're watching it, it stays on the map until you close it.
+- To see all movement, tap the person, tap **Show all movement**, pick a time and tap **Show this time**.
+
 ## 0.9.8.12
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
