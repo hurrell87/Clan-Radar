@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.17  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.18  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.17';
+  const CARD_VER = '2.30.18';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -99,6 +99,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8.13', ['Tapping someone\u2019s live trip showed all their trips when Show all movement was on. It now shows only the drive they\u2019re on.', 'Dotted lines from older drives no longer show with a live trip.']],
     ['0.9.8.12', ['Adding a tag or tracker now says what to do first: add it to Home Assistant with its own integration, then pick it here.']],
     ['0.9.8.11', ['Someone at a house could show the house next door\u2019s number when that house\u2019s address point was closer. The address now goes by the house they are in.']],
     ['0.9.8.9', ['Checking in while parked could name the place next door after a rough reading from the phone. It now goes by where the map shows them.']],
@@ -1935,7 +1936,7 @@
       if (t) {
         const rec = this._hist[this._person];
         const picked = rec && rec.trips ? rec.trips.find((x) => x.t0 === +t.dataset.trip) : null;
-        if (picked && picked.live) { this._follow = true; this._followTrail = true; this._trip = null; this._watch(this._person); }
+        if (picked && picked.live) { this._follow = true; this._followTrail = true; this._liveFrom = picked.t0; this._trip = null; this._watch(this._person); }
         else { this._follow = false; this._followTrail = false; this._trip = +t.dataset.trip; }
         this._refresh(true);
         if (this._stacked() || (window.innerWidth <= 700 && window.innerHeight > window.innerWidth)) this._root.querySelector('.mapbox').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2577,10 +2578,13 @@
       const trail = [];
       const showTrail = !trip && this._person && (!this._follow || this._followTrail) && this._canHist(this._person);
       const historyTrips = showTrail ? (this._hist[this._person]?.trips || []) : [];
-      const visibleTrips = this._follow ? historyTrips.filter(t=>t.live) : historyTrips;
+      // A tapped live trip shows only that drive, like any other trip, also with Show all movement on.
+      const liveDrive = showTrail && this._follow ? this._liveDrive() : null;
+      const visibleTrips = this._follow ? (liveDrive ? [liveDrive] : []) : historyTrips;
+      const allMove = PREF.allMove && !this._follow;
       const limits = cardZones(this._config);
-      let scale = routeScale(trip ? [trip.pts] : PREF.allMove ? [] : visibleTrips.map(t=>t.pts), limits);
-      if (showTrail && PREF.allMove && !(this._follow && !this._followTrail)) {
+      let scale = routeScale(trip ? [trip.pts] : allMove ? [] : visibleTrips.map(t=>t.pts), limits);
+      if (showTrail && allMove) {
         // Show all movement (#32): every saved point, driving and walking in their own colours.
         const rec = this._hist[this._person];
         const pts = (rec && rec.pts ? rec.pts : []).slice();
@@ -2617,7 +2621,7 @@
                   trail.push({type:'Feature',properties:{kind:'drive',color:PREF.speedGradient?'#94a3b8':color,kmh:-1},geometry:{type:'LineString',coordinates:[last,end]}});
               }
             }
-          } else {
+          } else if (!this._follow) {
             const pts = (rec && rec.pts ? rec.pts : []).slice();
             if (a && a.latitude != null) pts.push({ t: Date.now(), lat: +a.latitude, lon: +a.longitude });
             for (const line of splitLines(pts)) trail.push({ type: 'Feature', properties: { color }, geometry: { type: 'LineString', coordinates: line } });
@@ -2646,7 +2650,7 @@
       const hasRoads = roads.length || trail.some(f=>f.properties.kind==='drive');
       if (!hasRoads) this._roadPopup?.remove();
       key.hidden = !PREF.speedGradient || !hasRoads;
-      const fpts = trip ? trip.pts : showTrail && this._hist[this._person] ? this._hist[this._person].pts || [] : [];
+      const fpts = trip ? trip.pts : liveDrive ? liveDrive.pts : showTrail && !this._follow && this._hist[this._person] ? this._hist[this._person].pts || [] : [];
       const fsegs = [];
       for (let i = 1; i < fpts.length; i++) if (fpts[i].bf) fsegs.push([[fpts[i - 1].lon, fpts[i - 1].lat], [fpts[i].lon, fpts[i].lat]]);
       if (map.getSource('filled')) map.getSource('filled').setData(fsegs.length ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: fsegs } }] } : EMPTY);
@@ -3576,6 +3580,14 @@
       if (this._trip == null || !this._person) return null;
       const rec = this._hist[this._person];
       return (rec && rec.trips ? rec.trips : []).find((t) => t.t0 === this._trip) || null;
+    }
+
+    // The drive someone tapped as Live. Once it ends it stays on the map as the trip it became.
+    _liveDrive() {
+      const rec = this._hist[this._person], trips = rec && rec.trips ? rec.trips : [];
+      const live = trips.find((t) => t.live);
+      if (live) { this._liveFrom = live.t0; return live; }
+      return trips.find((t) => t.t1 > this._liveFrom) || null;
     }
 
     _zoneAt(lat, lon) {
@@ -5904,7 +5916,7 @@
       return html + this._timelineHtml(mergeTimeline(trips, cis), (t) => {
         const from = t.partial ? tr('Earlier') : this._place(t.from, t.t0, rec.geo);
         const to = t.live ? this._moveLabel(pid, t) : this._place(t.to, t.t1, rec.geo);
-        return `<button class="trip ${t.live ? 'live' : ''} ${this._trip === t.t0 || (this._followTrail && t.live) ? 'sel' : ''}" data-trip="${t.t0}">
+        return `<button class="trip ${t.live ? 'live' : ''} ${this._trip === t.t0 || (this._followTrail && t === this._liveDrive()) ? 'sel' : ''}" data-trip="${t.t0}">
           <div class="tt"><span>${fmtTime(t.t0)} – ${t.live ? tr('now') : fmtTime(t.t1)}</span>${t.live ? `<span class="lv">● ${tr('Live')}</span>` : ''}</div>
           <div class="route"><span>${esc(from)}</span><ha-icon icon="mdi:arrow-right"></ha-icon><span>${esc(to)}</span></div>
           <div class="chips">${t.live ? `<span class="chip follow-go"><ha-icon icon="mdi:crosshairs-gps"></ha-icon>${tr('Tap to see the route so far')}</span>` : ''}<span class="chip"><ha-icon icon="mdi:map-marker-distance"></ha-icon>${dist(t.dist)}</span><span class="chip"><ha-icon icon="mdi:timer-outline"></ha-icon>${fmtDur(t.t1 - t.t0)}</span>${t.avgMph >= 2 ? `<span class="chip"><ha-icon icon="mdi:speedometer"></ha-icon>${tr('avg {speed}', { speed: spd(t.avgMph) + ' ' + spdU() })}</span>` : ''}${t.maxMph >= 5 && spd(t.maxMph) > spd(t.avgMph) ? `<span class="chip"><ha-icon icon="mdi:speedometer-medium"></ha-icon>${tr('top {unit}', { unit: spd(t.maxMph) + ' ' + spdU() })}</span>` : ''}${t.pts.some((p) => p.bf) ? `<span class="chip dim"><ha-icon icon="mdi:signal-off"></ha-icon>${tr('Filled in after no signal')}</span>` : ''}</div>
