@@ -231,7 +231,10 @@ of the buttons as they appear in the card.
  `LEVEL` (and add `LEVEL_FROM`) when other homes must keep to new rules; raise `MIN_LEVEL` only when Jonathan decides.
  Jster42 picked shipping with `MIN_LEVEL` 2. Also `_mark_joined` once (`clan_level` 3): clans joined before 0.9.9b15
  weren't marked `joined`, so whoever pasted the link counted as their starter. A joined clan whose links all ended
- can't be told apart and stays as it is.
+ can't be told apart and stays as it is. It goes by the first link coming within 2 s of the clan: a person can't take an
+ invite that fast, a script can (the upgrade test waits 4 s). A sync with a new `app` drops the link's `roster`, so
+ the other side is answered at once instead of at the heartbeat. Tested live with clans made on 0.9.9b11 and two of
+ three homes updated (`bin/clans-test --three --upgrade-from 3f43d19 --install clan-min-level`, all phases pass).
 
 - 2026-12-22: 0.9.9b17 on branch member-photos-v0.9.9b12 (BETA-RELEASE b16 merged in): check-ins (`checkin.py`) and the card's alerts (`_ruleAutomation`, `sender`)
  are titled with the person's first name, not "Clan Radar". The iPhone app (2026.8.0+) turns a notification with
