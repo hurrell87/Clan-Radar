@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.17  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.18  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.17';
+  const CARD_VER = '2.30.18';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -25,7 +25,7 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.9b18';
+  const NEW_VERSION = '0.9.9b19';
   const NEW_IN = [
     'Roles: admins set each person as Admin, Adult (no admin) or Kid. Tap the person, then pick under Role. It decides what they can do in Clan Radar, also in clans.',
     'The name you typed in Clan Radar is now the one everyone sees, on the map, in check-ins and in OwnTracks. Change it in Phones \u2192 Rename.',
@@ -2293,6 +2293,7 @@
         for (const c of this._clans || []) for (const m of c.people || []) {
           if (!m.ok) out.push(['info', tr('{name} is waiting for your OK in {clan}', { name: esc(m.name), clan: esc(c.name) }), tr('Until you allow it, other homes in the clan don\u2019t see them, and they don\u2019t see the clan\u2019s people from other homes.') + `<div><button class="btn small" data-act="clan-approve" data-id="${esc(c.id)}" data-m="${esc(m.id)}">${tr('Allow')}</button></div>`]);
         }
+        for (const c of this._clans || []) for (const l of (c.links || []).filter((x) => x.paused)) out.push(['bad', ...this._pausedText(c, l)]);
       }
       for (const [b, s] of this._downNotes()) out.push(['bad', esc(b), esc(s)]);
       const u = this._update_info();
@@ -4110,7 +4111,7 @@
       const trigWho = "{{ ((state_attr(trigger.get('entity_id'), 'friendly_name') if trigger.get('entity_id') else '') or (trigger.get('to_state').name if trigger.get('to_state') else '') or '').split(' ')[0] or " + JSON.stringify(fallbackWho) + " }}";
       const itemWho = "{{ (state_attr(repeat.item, 'friendly_name') or repeat.item).split(' ')[0] }}";
       const who = one ? this._first(people[0]) : trigWho;
-      let triggers, msg, perPerson = null;
+      let triggers, msg, perPerson = null, sender = who;
       const conditions = [];
       let mode = 'single', tag = id;
       const vars = { cr_rule: r };
@@ -4123,6 +4124,7 @@
         const sp = (k) => U.metric ? `{{ ((${EVD}.get('${k}') or 0) * 1.609344) | round(0) | int }} km/h` : `{{ ${EVD}.get('${k}') or '?' }} mph`;
         const evWho = one ? who : "{{ ((" + EVD + ".get('name') or '').split(' ')[0]) or " + JSON.stringify(fallbackWho) + ' }}';
         msg = tr('{who} is speeding: {speed} (speeding is {limit} or faster)', { who: evWho, speed: sp('peak_mph'), limit: sp('threshold_mph') });
+        sender = evWho;
         mode = 'queued';
       } else if (r.zone === ANY_PLACE) {
         // Goes by the place Home Assistant shows for them (a place's name, home or not_home), so it needs no changes
@@ -4179,12 +4181,13 @@
       const icon = one ? picTpl(JSON.stringify(people[0]))
         : r.type === 'speeding' ? picTpl(evd + ".get('person')")
         : picTpl("trigger.get('entity_id')");
-      const send = (message, iconTpl) => phones.map((svc) => ({
+      // The title is the person's name: an iPhone shows it as the sender next to their photo.
+      const send = (message, iconTpl, title) => phones.map((svc) => ({
         action: 'notify.' + svc,
-        data: { title: 'Clan Radar', message, data: { tag, clickAction: open, url: open, priority: 'high', ttl: 0, channel: 'Clan Radar alerts', icon_url: iconTpl || icon } },
+        data: { title: title || sender, message, data: { tag, clickAction: open, url: open, priority: 'high', ttl: 0, channel: 'Clan Radar alerts', icon_url: iconTpl || icon } },
       }));
       const actions = perPerson
-        ? [{ repeat: { for_each: people, sequence: [{ condition: 'template', value_template: perPerson.there }, ...send(perPerson.msg, picTpl('repeat.item'))] } }]
+        ? [{ repeat: { for_each: people, sequence: [{ condition: 'template', value_template: perPerson.there }, ...send(perPerson.msg, picTpl('repeat.item'), itemWho)] } }]
         : send(msg);
       return {
         id,
@@ -5119,12 +5122,20 @@
     _clanNote() {
       const c = this._clanNow();
       if (!c) return '';
+      const old = c.links.find((l) => l.paused);
+      if (old) return `<div class="hint">${this._pausedHtml(c, old)}</div>`;
       if (c.seen && c.links.some((l) => l.waiting)) return this._clanWaitHtml();
       if (!c.seen && c.remote.length) return `<div class="hint">${tr("You're not in this clan, so its people from other homes aren't shown to you.")}</div>`;
       if (c.links.some((l) => !l.ok && Date.now() / 1000 - l.since > 600)) return `<div class="hint">${tr("Another home in this clan can't be reached right now. Its people show where they last were.")}</div>`;
       return '';
     }
     _clanWaitHtml() { return `<div class="hint clanwait" role="status">${tr('Connecting to the other home… Their people show here in a moment.')}</div>`; }
+    // A home on a Clan Radar too old for this one's clan rules (clan_wire.MIN_LEVEL): sharing with it waits.
+    _pausedText(c, l) {
+      return [tr('{home} needs a newer Clan Radar', { home: esc(homeName(l.home)) }),
+        tr('Sharing with that home in {clan} is paused until it updates to Clan Radar {need} or newer. Nothing is deleted.', { clan: esc(c.name), need: esc(l.need) })];
+    }
+    _pausedHtml(c, l) { const [b, s] = this._pausedText(c, l); return `<b>${b}</b> ${s}`; }
     _clansHtml() {
       const admin = this._realAdmin(), pick = this._clanPick || [], f = this._clanForm || {};
       const busy = this._clanBusy ? 'disabled' : '';
@@ -5155,9 +5166,11 @@
           const homes = [...new Set(here.map((r) => homeName(r.home)))];
           const lk = c.links.find((l) => l.id === lid);
           html += `<div class="clanrow"><span class="cn">${esc(names.join(', '))}</span>${homes.map((n) => `<span class="chip dim">${esc(n)}</span>`).join('')}`
+            + (lk && lk.app ? `<span class="chip dim">${esc(lk.app)}</span>` : '')
             + (!lk || !lk.can_remove ? '</div>' : `<button class="lnk" data-act="clan-unlink" data-id="${esc(c.id)}" data-l="${esc(lid)}" ${busy}>${conf('clanul:' + lid, tr('Remove their home'), tr('Tap again: everyone from that home leaves'))}</button></div>`);
         }
         if (c.links.some((l) => l.waiting)) html += this._clanWaitHtml();
+        for (const l of c.links.filter((x) => x.paused)) html += `<div class="hint">${this._pausedHtml(c, l)}</div>`;
         if (!c.people.length) html += `<div class="hint">${tr('Nobody from this home is in it yet.')}</div>`;
         if (c.people.some((m) => !m.ok)) html += `<div class="hint">${tr("Someone waiting is shared with other homes only once an admin taps Allow. Until then they don't see the clan's people from other homes either.")}</div>`;
         for (const inv of c.invites) {

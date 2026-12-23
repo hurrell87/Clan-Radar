@@ -250,3 +250,19 @@ c._rules = {'automation.a': {id: 'cr_a', cfg: """ + json.dumps(old) + """}, 'aut
 })();"""
     assert json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout) == ["automation.a"]
 
+
+
+# Titled with the person's name, like the old family circle alerts: an iPhone shows the title as the sender
+# next to their photo (icon_url), so "Clan Radar" put the wrong name beside their face.
+async def test_one_person_alert_is_titled_with_their_name(hass):
+    sent = await _home(hass, _automation("arrive", [SAM]))
+    await _go(hass, SAM, "not_home", "School")
+    assert [c.data["title"] for c in sent] == ["Sam"]
+
+
+async def test_several_people_alert_is_titled_with_whoever_moved(hass):
+    sent = await _home(hass, _automation("arrive", [SAM, JO]))
+    await _go(hass, JO, "not_home", "School")
+    await _go(hass, SAM, "not_home", "School")
+    assert [c.data["title"] for c in sent] == ["Jo", "Sam"]
+    assert all(c.data["data"]["icon_url"] for c in sent)

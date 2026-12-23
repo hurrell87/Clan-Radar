@@ -121,6 +121,18 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   data for the street, not made-up rows, and stand in every house on it (`tests/test_house_outline.py` uses a real street's shapes, moved and renamed). Never commit a real family's spot or address.
   Any change to how an address is picked also forgets what the card saved (`GEO` prefix) and re-downloads kept
   neighbourhoods (`AREA_VER`).
+- **After updating to 0.9.9b15, whoever had joined another home's clan with a link counted as having started it (found
+ before release, in 0.9.9b19).** b15 added `joined` for new joins only, and every clan test seeded fresh clans on the new
+ code. *Check:* a new field that a rule depends on gets a value for data that's already stored, and a test builds the
+ data the way the old version left it, then restarts.
+- **After one home of two updated to 0.9.9b19, the other showed its old version for up to 5 minutes (found by the
+ upgrade test before release).** A link sends only news or a heartbeat, and the updated home's first sync got no answer.
+ Unit tests checked what one message carries, never which side speaks next. *Check:* anything one home learns about
+ another (version, level, pause) is tested with both homes restarting in turn, looking at both sides. `bin/clans-test
+ --three --upgrade-from <old ref> --install <new>` builds clans on the old version and updates two homes of three.
+- **A refused clan start still left an empty clan (0.9.9b1 to b18, found by the live role tests in b19).** `async_create`
+ saved the clan before `_check_pick`. *Check:* every check that can refuse runs before anything is stored, and a test of
+ each refusal looks at what's stored afterwards, not only the error.
 - **Tapping a live trip drew the person's whole 1, 3 or 7 days (0.9.8.12 and older, found by a tester).** Show all movement took
   over the live view, and the dotted filled-in stretches of older drives showed even with it off. *Check:* every trip view (live,
   one trip, no trip picked) with Show all movement on and off, at 24 hours, 3 days and 7 days, with filled-in points in older
@@ -213,6 +225,28 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-23: 0.9.9b19 on branch clan-min-level (the name titles below and BETA-RELEASE b18 merged in):
+ clan levels. `WIRE` stays
+ how messages look (raising it deletes every clan at start and ignores syncs). `clan_wire.LEVEL` (3) and `MIN_LEVEL` (2)
+ say which clan rules a home keeps; hello, welcome and sync carry `lv` and `app` (the version), and homes from before
+ levels count as 2. Below `MIN_LEVEL`: 426 `update_needed` with `min` on join; an existing link gets `paused` (nothing
+ taken or sent, nothing deleted) until a sync says it's high enough, then `sent_ver` is cleared and `_new_way` re-signs.
+ The card shows the other home's version and a paused note in the clan, on the map and in Troubleshooting. Raise
+ `LEVEL` (and add `LEVEL_FROM`) when other homes must keep to new rules; raise `MIN_LEVEL` only when Jonathan decides.
+ Jster42 picked shipping with `MIN_LEVEL` 2. Also `_mark_joined` once (`clan_level` 3): clans joined before 0.9.9b15
+ weren't marked `joined`, so whoever pasted the link counted as their starter. A joined clan whose links all ended
+ can't be told apart and stays as it is. It goes by the first link coming within 2 s of the clan: a person can't take an
+ invite that fast, a script can (the upgrade test waits 4 s). A sync with a new `app` drops the link's `roster`, so
+ the other side is answered at once instead of at the heartbeat. Tested live with clans made on 0.9.9b11 and two of
+ three homes updated (`bin/clans-test --three --upgrade-from 3f43d19 --install clan-min-level`, all phases pass).
+
+- 2026-12-22: name titles, numbered 0.9.9b17 at first and shipped in 0.9.9b19 (b17 and b18 went to main's 0.9.8.12 and 0.9.8.13), on branch
+ member-photos-v0.9.9b12: check-ins (`checkin.py`) and the card's alerts (`_ruleAutomation`, `sender`)
+ are titled with the person's first name, not "Clan Radar". The iPhone app (2026.8.0+) turns a notification with
+ `icon_url` into a communication notification: the photo in a circle with the app's badge, and the title as the
+ sender, like the old family circle alerts. Android has no such style; the photo stays on the right. Crash and Find My
+ titles already name the person. Not seen on a real iPhone yet.
 
 - 2026-12-23: 0.9.9b18 on branch beta-takes-0.9.8.13: main's 0.9.8.13 (live trip shows only that drive) merged into BETA-RELEASE.
   Only versions, the changelog and this log conflicted; both sides kept. The live trip test also runs for someone from another home.

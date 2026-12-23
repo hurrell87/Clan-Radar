@@ -655,6 +655,8 @@
  "Waiting for an admin's OK": "Aguardando o OK de um admin",
  "Someone waiting is shared with other homes only once an admin taps Allow. Until then they don't see the clan's people from other homes either.": "Quem está aguardando só é compartilhado com outros lares depois que um admin toca em Permitir. Até lá, também não vê as pessoas do clã de outros lares.",
  "You join for yourself. An admin OKs it before the other homes see you.": "Você entra só por você. Um admin aprova antes que os outros lares vejam você.",
+ "{home} needs a newer Clan Radar": "{home} precisa de um Clan Radar mais recente",
+ "Sharing with that home in {clan} is paused until it updates to Clan Radar {need} or newer. Nothing is deleted.": "A partilha com essa casa em {clan} está em pausa até atualizar para o Clan Radar {need} ou mais recente. Nada é apagado.",
  "First add the tracker to Home Assistant with its own integration: Settings → Devices & services → Add integration, for example Tile or your car’s brand. Once Home Assistant shows it, pick it here to put it on the family map.": "Primeiro adicione o rastreador ao Home Assistant com a integração dele: Configurações → Dispositivos e serviços → Adicionar integração, por exemplo Tile ou a marca do seu carro. Quando o Home Assistant mostrar, escolha-o aqui para colocá-lo no mapa da família.",
  "No trackers to add yet. First add the tracker’s own integration in Home Assistant: Settings → Devices & services → Add integration (for example Tile, or your car’s brand). Then come back here.": "Ainda não há rastreadores para adicionar. Primeiro adicione a integração do rastreador no Home Assistant: Configurações → Dispositivos e serviços → Adicionar integração (por exemplo Tile ou a marca do seu carro). Depois volte aqui."
 }

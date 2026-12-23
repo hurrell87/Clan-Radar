@@ -470,7 +470,7 @@ async def test_subscriber_gets_the_message_and_tapping_opens_the_person(hass, fa
     await hass.async_block_till_done(wait_background_tasks=True)
     assert len(calls) == 1
     assert calls[0].data == {
-        "title": "Clan Radar",
+        "title": "Kid",
         "message": "Kid checked in at Football",
         "data": {"tag": f"cr_checkin_{out['id']}", "channel": "Clan Radar check-ins",
                  "icon_url": "/api/webhook/clan_radar_icon",
