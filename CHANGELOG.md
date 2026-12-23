@@ -10,6 +10,8 @@
   home that's too old is told to update when it joins. With a home that's already in the clan, sharing pauses until it
   updates, and nothing is deleted. Admins see it in Troubleshooting and in the clan. This version still shares with every
   home from 0.9.9b6 on.
+- **When a home in the clan updates, the others see its new version straight away**, and a pause lifts at once instead
+  of up to five minutes later.
 - **Fixed: after updating, someone who joined another home's clan with a link counted as having started it.** Clans
   joined on 0.9.9b14 or older now know they were joined, so only an admin renames, deletes or removes a home from them,
   and the clan no longer closes at your home when that person leaves.

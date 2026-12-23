@@ -110,6 +110,26 @@ async def test_sharing_with_a_home_below_the_minimum_pauses_until_it_updates(has
     assert out["t"] == "sync" and "sig" in out["homes"][0] and out["homes"][0]["ver"] > ver
 
 
+async def test_a_home_that_updated_hears_our_version_at_once(hass, hass_client_no_auth, home):
+    """Nothing new goes until the next heartbeat (5 minutes). A home that comes back updated sends at once, and is
+    answered at once: otherwise it showed the version from before, and a pause there lasted up to the heartbeat."""
+    fl, mom, dad, kid, sent = home
+    cid = await fl.clans.async_create(mom, "Cousins", "mom")
+    client, lid, path = await _link_other_home(hass, hass_client_no_auth, fl, cid, mom)
+    c = fl.clans.clans[cid]
+    assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann"}]) == 200
+    await fl.clans._send_one(cid, c, lid, c["links"][lid])
+    assert await _sync(client, path, 2, [{"rid": ANN, "name": "Ann"}]) == 200
+    n = len(sent)
+    await fl.clans._send_one(cid, c, lid, c["links"][lid])
+    assert len(sent) == n, "nothing new: nothing goes before the heartbeat"
+    _cid, other = LINKED[path]
+    msg = {**other.sync(cid, 3, [{"rid": ANN, "name": "Ann"}]), "lv": 3, "app": "0.9.9b18"}
+    assert (await client.post(path, json={"d": clan_wire.seal(KEY, msg)})).status == 200
+    await fl.clans._send_one(cid, c, lid, c["links"][lid])
+    assert len(sent) == n + 1 and sent[-1][1]["app"] == APP
+
+
 async def test_clans_joined_before_roles_are_marked_joined_on_update(hass, home, aioclient_mock):
     """0.9.9b14 and older didn't mark a clan joined with a link. After updating, whoever pasted the link counted as having
     started it: an Adult could rename or delete it for the whole home, and their leaving closed it here."""

@@ -819,6 +819,10 @@ class Clans:
                 await self._end_link(cid, lid, tell=False)
                 return web.json_response({"ok": True, "l": ACK})
             if msg.get("t") == "sync" and msg.get("v") == clan_wire.WIRE:
+                if clan_wire.app_of(msg) != link.get("app"):
+                    # Their home was updated: tell them ours now, not at the next heartbeat, so a pause there lifts.
+                    link.pop("roster", None)
+                    self.kick()
                 link["lv"], link["app"] = clan_wire.level_of(msg), clan_wire.app_of(msg)
                 if link["lv"] < clan_wire.MIN_LEVEL:
                     # Too old for the rules here: sharing pauses both ways, the link and everything else stay.
