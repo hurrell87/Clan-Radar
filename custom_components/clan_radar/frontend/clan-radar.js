@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.19  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.29.20  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.19';
+  const CARD_VER = '2.29.20';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -25,7 +25,7 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.8.10';
+  const NEW_VERSION = '0.9.8.11';
   const NEW_IN = [
     'The name you typed in Clan Radar is now the one everyone sees, on the map, in check-ins and in OwnTracks. Change it in Phones \u2192 Rename.',
     'Moved or zoomed the map? Leave it alone for a minute and it centers everyone again by itself. The target button still does it right away.',
@@ -95,6 +95,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8.11', ['Someone at a house could show the house next door\u2019s number when that house\u2019s address point was closer. The address now goes by the house they are in.']],
     ['0.9.8.9', ['Checking in while parked could name the place next door after a rough reading from the phone. It now goes by where the map shows them.']],
     ['0.9.8.7', ['All movement went back to the last 3 hours when you tapped Show this time. The dates you pick now stay.']],
     ['0.9.8.6', ['Someone parked at a restaurant or a store showed Driving for up to 15 minutes. Five minutes without the car moving now shows Stopped, from when they pulled in.', 'A phone lying still could flicker to Walking.']],
@@ -1017,9 +1018,16 @@
     }
   }
   const geoMem = new Map();
-  // Looked up before 0.9.0, when house numbers could be guesses: forget them.
-  try { Object.keys(localStorage).filter((k) => k.startsWith('fl.geo')).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* storage unavailable */ }
-  const geoKey = (lat, lon) => 'cr.geo2.' + (+lat).toFixed(4) + ',' + (+lon).toFixed(4);
+  // Looked up before 0.9.0 (house numbers could be guesses) or before 0.9.8.11 (the closest address point, not the
+  // house someone is in; and one saved answer covered 11 m, which can be two houses): forget them.
+  const GEO = 'cr.geo3.';
+  try {
+    const keys = Object.keys(localStorage);
+    keys.filter((k) => k.startsWith('fl.geo') || k.startsWith('cr.geo2.')).forEach((k) => localStorage.removeItem(k));
+    const mine = keys.filter((k) => k.startsWith(GEO));
+    if (mine.length > 3000) mine.forEach((k) => localStorage.removeItem(k));   // years of driving: start again
+  } catch (e) { /* storage unavailable */ }
+  const geoKey = (lat, lon) => GEO + (+lat).toFixed(5) + ',' + (+lon).toFixed(5);
   // Addresses an admin corrected (tap a person, Wrong address?). The closest one within 25 m wins over any lookup.
   let geoFixes = [];
   const setGeoFixes = (l) => { geoFixes = Array.isArray(l) ? l : []; };

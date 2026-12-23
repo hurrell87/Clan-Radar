@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.8.11
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: someone at a house could show the address of the house next door.** Clan Radar picked whichever official
+  address point was closest. Those points are often out by the street, so the one for the house next door can be closer
+  to someone sitting in their own house. Now Clan Radar looks at the outlines of the buildings around them, sees which
+  house they're in, and shows that house's address. You don't need to save the place, and phones don't use any more
+  battery: it works from the same readings as before.
+- The building outlines come from the same free map service as the addresses and are kept on your Home Assistant, so
+  only the neighbourhood is asked for, never a spot or a person. Places already looked up are downloaded again once,
+  the first time someone is there after the update. With **Private mode** on, nothing new is downloaded, so places you
+  already had keep their old addresses. Out in a yard or a field away from any building, it works as before.
+- Addresses saved on your phone or computer by the old way are forgotten, so the map looks them up again.
+
 ## 0.9.8.10
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

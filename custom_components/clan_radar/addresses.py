@@ -4,11 +4,17 @@ Home Assistant downloads a small neighbourhood map (about 1-2 km across) once, k
 So the services it comes from see which neighbourhood was asked for, never a spot, a person or a time of visit.
 
 Two free, open sources, no account or key:
-- Overture Maps addresses: official address points from governments in 41 countries (475 million of them).
+- Overture Maps addresses: official address points from governments in 41 countries (475 million of them), and
+  building outlines (OpenStreetMap, Microsoft, Google and Esri; nearly every house in the world).
 - OpenFreeMap (OpenStreetMap): street and business names, and house numbers where Overture has none.
 
 A house number is only shown when there's a real one on the map near the spot. Nothing is guessed along the street,
-which is what made numbers wrong before. Formats: PMTiles v3 and Mapbox Vector Tiles, read here without extra packages.
+which is what made numbers wrong before.
+
+Which house: the building someone is in decides it, not the closest address point. Address points sit wherever the
+county put them (often at the curb), so the point for the house next door can be closer to someone standing in their
+own house. Each address point belongs to the building it's nearest to, and someone in a building gets that building's
+address. Without an outline nearby, the closest address point is used, as before. Formats: PMTiles v3 and Mapbox Vector Tiles, read here without extra packages.
 
 No Home Assistant in this file: `fetch(url, start, length)` is passed in.
 """
@@ -29,7 +35,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 OVERTURE_CATALOG = "https://stac.overturemaps.org/catalog.json"
-OVERTURE_FILE = "https://tiles.overturemaps.org/{release}/addresses.pmtiles"
+OVERTURE_FILE = "https://tiles.overturemaps.org/{release}/{theme}.pmtiles"
 STREETS_INDEX = "https://tiles.openfreemap.org/planet"
 Z = 14
 
@@ -38,6 +44,11 @@ MAPPED_M = 35         # a house number from OpenStreetMap
 STREET_M = 150
 EDGE_M = 70           # this close to the edge of a neighbourhood, look in the next one too
 BUSINESS_M = 30
+IN_BUILDING_M = 8     # a spot this close to a house outline (the driveway, the porch, a rough fix) is at that house
+OWN_M = 40            # an address point further than this from a building isn't that building's
+GARAGE_M = 25         # a house can still have a point a garage is nearer to, when it's this close to the house
+HOUSE_M2 = 40         # smaller buildings (sheds, carports, most garages) don't get an address of their own
+AREA_VER = 2          # kept neighbourhoods from before building outlines are downloaded again
 KEEP_DAYS = 120       # then it's downloaded again; the old one stays in use until that works
 RETRY_S = 15 * 60
 MAX_TILES = 600
@@ -229,9 +240,22 @@ def street_line(number: str, street: str, country: str | None) -> str:
     return f"{number} {street}".strip() if (country or "").upper() in NUMBER_FIRST else f"{street} {number}".strip()
 
 
-def condense(addresses: bytes | None, streets: bytes | None, x: int, y: int) -> dict[str, list]:
+def _ring_m2(ring: list) -> float:
+    """A building outline's floor area in square metres."""
+    if len(ring) < 3:
+        return 0.0
+    k = 111_320 * math.cos(math.radians(ring[0][0]))
+    pts = [(b * k, a * 111_320) for a, b in ring]
+    return abs(sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1]))) / 2
+
+
+def condense(addresses: bytes | None, streets: bytes | None, x: int, y: int, buildings: bytes | None = None) -> dict[str, Any]:
     """Just what a lookup needs, small enough to keep."""
-    out: dict[str, list] = {"a": [], "n": [], "s": [], "b": [], "t": []}
+    out: dict[str, Any] = {"v": AREA_VER, "a": [], "n": [], "s": [], "b": [], "t": [], "h": []}
+    if buildings:
+        for _p, rings in read_tile(buildings, x, y, {"building": ("id",)}).get("building", []):
+            # Each ring separately: a building cut by the tile's edge, or one of several parts. Sheds are left out.
+            out["h"] += [[[round(a, 6), round(b, 6)] for a, b in r] for r in rings if len(r) >= 3 and _ring_m2(r) >= HOUSE_M2]
     if addresses:
         seen = set()
         for p, g in read_tile(addresses, x, y, {"address": ("number", "street", "postal_city", "address_levels", "country")}).get("address", []):
@@ -279,16 +303,75 @@ def _closest(rows: list, lat: float, lon: float, within: float) -> tuple[float, 
     return best
 
 
+def _flat(lat: float, lon: float, ring: list) -> list[tuple[float, float]]:
+    k = 111_320 * math.cos(math.radians(lat))
+    return [((b - lon) * k, (a - lat) * 111_320) for a, b in ring]
+
+
+def _ring_dist(lat: float, lon: float, ring: list) -> float:
+    """Metres from a spot to a building outline; 0 inside it."""
+    pts, inside, best = _flat(lat, lon, ring), False, math.inf
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1]):
+        if (y1 > 0) != (y2 > 0) and 0 < x1 + (0 - y1) * (x2 - x1) / (y2 - y1):
+            inside = not inside
+        dx, dy = x2 - x1, y2 - y1
+        t = max(0.0, min(1.0, -(x1 * dx + y1 * dy) / (dx * dx + dy * dy or 1)))
+        best = min(best, math.hypot(x1 + t * dx, y1 + t * dy))
+    return 0.0 if inside else best
+
+
+def _building_house(buildings: list, points: list, lat: float, lon: float) -> tuple[float, Any] | None:
+    """(metres, address row) for the house someone is in, by its outline; None when no outline settles it."""
+    near = []   # (outline, middle, metres from the middle to its furthest corner), so most can be skipped unmeasured
+    for r in buildings:
+        if _m(lat, lon, *r[0]) <= 200:
+            mid = (sum(p[0] for p in r) / len(r), sum(p[1] for p in r) / len(r))
+            near.append((r, mid, max(_m(mid[0], mid[1], *p) for p in r)))
+    here = [(_ring_dist(lat, lon, r), _ring_m2(r), i) for i, (r, mid, rad) in enumerate(near) if _m(lat, lon, *mid) - rad <= IN_BUILDING_M]
+    inside = [h for h in here if h[0] == 0]
+    if inside:
+        at = min(inside, key=lambda h: h[1])[2]           # inside two (a part of a bigger one): the smaller
+    else:
+        d, _a, at = min(here, default=(math.inf, 0, -1))
+        if d > IN_BUILDING_M:
+            return None
+    ring, mid, rad = near[at]
+    size = _ring_m2(ring)
+    owned, loose = [], []
+    for p in points:
+        if not p[2] or _m(p[0], p[1], *mid) - rad > OWN_M:
+            continue
+        mine = _ring_dist(p[0], p[1], ring)
+        if mine > OWN_M:
+            continue
+        # Is another building nearer this point? Only ones that could be are measured.
+        other = min(((_ring_dist(p[0], p[1], r), r) for i, (r, m2, rd) in enumerate(near)
+                     if i != at and _m(p[0], p[1], *m2) - rd < mine), default=None, key=lambda o: o[0])
+        if other is None or mine <= other[0]:
+            owned.append((mine, _m(lat, lon, p[0], p[1]), p))
+        elif mine <= GARAGE_M and _ring_m2(other[1]) < size * 0.6:
+            loose.append((mine, _m(lat, lon, p[0], p[1]), p))
+    if owned:   # its own address; several in one building (flats): one inside it, then the one nearest the spot
+        best = min(owned, key=lambda o: (o[0] > 0, o[1]))
+    elif loose:  # its point is nearer a smaller building, like a garage by the street: still this house's
+        best = min(loose, key=lambda o: o[0])
+    else:
+        return None
+    return best[1], best[2]
+
+
 def look(areas: list[dict[str, list]], lat: float, lon: float, country: str | None = None) -> dict[str, str] | None:
     """{name, addr, road, short}: what the card shows. None when the map has nothing here."""
     def rows(k: str) -> list:
-        return [r for a in areas for r in a[k]]
+        return [r for a in areas for r in a.get(k, [])]
 
     def road(la: float, lo: float) -> str:
         d, name = min(((min(_line_m(la, lo, ln) for ln in g), n) for n, g in rows("s")), default=(STREET_M + 1, ""))
         return name if d <= STREET_M else ""
 
     near = _closest(rows("a"), lat, lon, STREET_M)
+    if own := _building_house(rows("h"), rows("a"), lat, lon):
+        near = (min(own[0], HOUSE_M), own[1])
     number = street = town = ""
     house_m = HOUSE_M
     if near and near[1][5]:
@@ -342,7 +425,7 @@ class AddressBook:
         self._busy: dict[tuple[int, int], asyncio.Lock] = {}
         self._gate = asyncio.Semaphore(2)
         self._failed: dict[tuple[int, int], float] = {}
-        self._pm: dict[str, Any] = {}
+        self._pm: dict[str, dict[str, Any]] = {}   # per Overture file: addresses, buildings
         self._streets: tuple[float, str] | None = None
 
     # disk (runs in a thread)
@@ -363,8 +446,8 @@ class AddressBook:
             self._db().commit()
         return row[0], json.loads(gzip.decompress(row[1]))
 
-    def _keep(self, t: tuple[int, int], raw: tuple[bytes | None, bytes | None]) -> dict[str, list]:
-        area = condense(*raw, *t)
+    def _keep(self, t: tuple[int, int], raw: tuple[bytes | None, ...]) -> dict[str, list]:
+        area = condense(raw[0], raw[1], *t, raw[2] if len(raw) > 2 else None)
         now = int(time.time())
         with self._lock:
             c = self._db()
@@ -381,12 +464,18 @@ class AddressBook:
 
     # downloads
     async def _address_tile(self, x: int, y: int) -> bytes | None:
-        pm, now = self._pm, time.time()
+        return await self._overture_tile("addresses", x, y)
+
+    async def _building_tile(self, x: int, y: int) -> bytes | None:
+        return await self._overture_tile("buildings", x, y)
+
+    async def _overture_tile(self, theme: str, x: int, y: int) -> bytes | None:
+        pm, now = self._pm.get(theme, {}), time.time()
         if not pm or now - pm["at"] > 86_400:
             release = json.loads(await self._fetch(OVERTURE_CATALOG, None, None))["latest"]
             if not re.fullmatch(r"[0-9.\-]{8,20}", str(release)):
                 raise ValueError("unexpected release")
-            url = OVERTURE_FILE.format(release=release)
+            url = OVERTURE_FILE.format(release=release, theme=theme)
             if pm.get("url") == url:
                 pm["at"] = now
             else:
@@ -394,7 +483,7 @@ class AddressBook:
                 if h[:8] != b"PMTiles\x03" or h[97] not in (1, 2) or h[98] not in (1, 2) or h[101] != Z:
                     raise ValueError("unexpected file")
                 q = [int.from_bytes(h[8 + i * 8:16 + i * 8], "little") for i in range(8)]
-                pm = self._pm = {"url": url, "at": now, "leaf": q[4], "data": q[6], "dirs": {}, "root": _directory(_unzip(await self._fetch(url, q[0], q[1])))}
+                pm = self._pm[theme] = {"url": url, "at": now, "leaf": q[4], "data": q[6], "dirs": {}, "root": _directory(_unzip(await self._fetch(url, q[0], q[1])))}
         rows, tid = pm["root"], tile_id(Z, x, y)
         for _ in range(4):
             hit = _find(rows, tid)
@@ -428,10 +517,11 @@ class AddressBook:
                 return self._mem[t]
             kept = await loop.run_in_executor(None, self._load, t)
             area = kept[1] if kept else None
-            stale = not kept or time.time() - kept[0] > KEEP_DAYS * 86_400
+            # Kept before building outlines (0.9.8.10 and older): downloaded again, and used until that works.
+            stale = not kept or time.time() - kept[0] > KEEP_DAYS * 86_400 or kept[1].get("v") != AREA_VER
             if download and stale and time.time() - self._failed.get(t, 0) > RETRY_S:
                 async with self._gate:
-                    got = await asyncio.gather(self._address_tile(*t), self._street_tile(*t), return_exceptions=True)
+                    got = await asyncio.gather(self._address_tile(*t), self._street_tile(*t), self._building_tile(*t), return_exceptions=True)
                 if any(isinstance(g, asyncio.CancelledError) for g in got):
                     raise asyncio.CancelledError
                 raw = tuple(None if isinstance(g, BaseException) else g for g in got)
@@ -441,7 +531,7 @@ class AddressBook:
                     else:
                         self._failed[t] = time.time()
                         if area is None and any(raw):   # half of it is better than nothing, but isn't kept
-                            return await loop.run_in_executor(None, condense, *raw, *t)
+                            return await loop.run_in_executor(None, condense, raw[0], raw[1], *t, raw[2])
                 except (ValueError, IndexError, KeyError, zlib.error):
                     self._failed[t] = time.time()
             if area is not None:
