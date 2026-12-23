@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.9b20
+> [!NOTE]
+> **Test build, not released.**
+
+- **Fixed: alerts you set up before 0.9.9b19 still came from "Clan Radar".** They now get the person's name as the title
+  and their photo by themselves, the next time whoever set the alert up opens the map. Until then, **Edit** and **Save**
+  on an alert does the same.
+
 ## 0.9.9b19
 > [!NOTE]
 > **Test build, not released.**

@@ -137,6 +137,11 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   over the live view, and the dotted filled-in stretches of older drives showed even with it off. *Check:* every trip view (live,
   one trip, no trip picked) with Show all movement on and off, at 24 hours, 3 days and 7 days, with filled-in points in older
   drives, and with the drive ending while it's open. `tests/test_live_trip.py` fails without the fix.
+- **Alerts saved before 0.9.9b19 kept coming from "Clan Radar" with no photo after the update (found on a real iPhone).**
+ The name title and photo were only written on a new save, and `_upgradeRules` only rebuilt alerts with the #46 and #142
+ patterns. *Check:* when a change alters what the card writes into Home Assistant (automations, scripts, helpers), say
+ how ones written by older versions get it, and test with one saved the old way. `test_alerts_from_before_name_titles_and_photos_are_rebuilt`
+ and the live `tests/clans3/test_alert_rebuild.py` fail without the fix.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -225,6 +230,11 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-23: 0.9.9b20 on branch alert-titles, from BETA-RELEASE (b19): `_upgradeRules` also rebuilds alerts titled
+ "Clan Radar" or without `icon_url` (saved before b19 / b13), once per page load for their owner, so they get the name
+ title and photo. Only admins load rules, and only the owner's are rebuilt (their language): an alert whose owner never
+ opens the map stays old until someone does Edit → Save. Live test: `tests/clans3/test_alert_rebuild.py` in ha-deploy/suite.
 
 - 2026-12-23: 0.9.9b19 on branch clan-min-level (the name titles below and BETA-RELEASE b18 merged in):
  clan levels. `WIRE` stays
