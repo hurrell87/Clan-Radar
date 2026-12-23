@@ -654,5 +654,7 @@
  "Until you allow it, other homes in the clan don’t see them, and they don’t see the clan’s people from other homes.": "Sen izin verene kadar klandaki diğer evler onu göremez, o da klanın diğer evlerden gelen kişilerini göremez.",
  "Waiting for an admin's OK": "Bir adminin onayını bekliyor",
  "Someone waiting is shared with other homes only once an admin taps Allow. Until then they don't see the clan's people from other homes either.": "Bekleyen kişi, bir admin İzin ver'e dokunana kadar diğer evlerle paylaşılmaz. O zamana kadar klanın diğer evlerden gelen kişilerini de göremez.",
- "You join for yourself. An admin OKs it before the other homes see you.": "Yalnızca kendin için katılıyorsun. Diğer evler seni görmeden önce bir admin onaylar."
+ "You join for yourself. An admin OKs it before the other homes see you.": "Yalnızca kendin için katılıyorsun. Diğer evler seni görmeden önce bir admin onaylar.",
+ "{home} needs a newer Clan Radar": "{home} için daha yeni bir Clan Radar gerekiyor",
+ "Sharing with that home in {clan} is paused until it updates to Clan Radar {need} or newer. Nothing is deleted.": "{clan} içinde o evle paylaşım, Clan Radar {need} veya daha yenisine güncellenene kadar duraklatıldı. Hiçbir şey silinmez."
 }

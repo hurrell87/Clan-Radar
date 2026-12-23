@@ -654,5 +654,7 @@
  "Until you allow it, other homes in the clan don’t see them, and they don’t see the clan’s people from other homes.": "Dopóki nie zezwolisz, inne domy w klanie go nie widzą, a on nie widzi ludzi z klanu z innych domów.",
  "Waiting for an admin's OK": "Czeka na OK admina",
  "Someone waiting is shared with other homes only once an admin taps Allow. Until then they don't see the clan's people from other homes either.": "Osoba czekająca jest udostępniana innym domom dopiero, gdy admin stuknie Zezwól. Do tego czasu też nie widzi ludzi z klanu z innych domów.",
- "You join for yourself. An admin OKs it before the other homes see you.": "Dołączasz tylko jako Ty. Admin zatwierdza to, zanim zobaczą Cię inne domy."
+ "You join for yourself. An admin OKs it before the other homes see you.": "Dołączasz tylko jako Ty. Admin zatwierdza to, zanim zobaczą Cię inne domy.",
+ "{home} needs a newer Clan Radar": "{home} potrzebuje nowszego Clan Radar",
+ "Sharing with that home in {clan} is paused until it updates to Clan Radar {need} or newer. Nothing is deleted.": "Udostępnianie temu domowi w {clan} jest wstrzymane, dopóki nie zaktualizuje do Clan Radar {need} lub nowszego. Nic nie jest usuwane."
 }

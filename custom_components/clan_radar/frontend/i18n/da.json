@@ -654,5 +654,7 @@
  "Until you allow it, other homes in the clan don’t see them, and they don’t see the clan’s people from other homes.": "Indtil du tillader det, kan andre husstande i klanen ikke se dem, og de kan ikke se klanens folk fra andre husstande.",
  "Waiting for an admin's OK": "Venter på en admins OK",
  "Someone waiting is shared with other homes only once an admin taps Allow. Until then they don't see the clan's people from other homes either.": "Den, der venter, deles først med andre husstande, når en admin trykker på Tillad. Indtil da kan de heller ikke se klanens folk fra andre husstande.",
- "You join for yourself. An admin OKs it before the other homes see you.": "Du deltager kun for dig selv. En admin giver OK, før de andre husstande kan se dig."
+ "You join for yourself. An admin OKs it before the other homes see you.": "Du deltager kun for dig selv. En admin giver OK, før de andre husstande kan se dig.",
+ "{home} needs a newer Clan Radar": "{home} skal have en nyere Clan Radar",
+ "Sharing with that home in {clan} is paused until it updates to Clan Radar {need} or newer. Nothing is deleted.": "Deling med det hjem i {clan} er sat på pause, indtil det opdaterer til Clan Radar {need} eller nyere. Intet bliver slettet."
 }

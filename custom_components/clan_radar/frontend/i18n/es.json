@@ -654,5 +654,7 @@
  "Until you allow it, other homes in the clan don’t see them, and they don’t see the clan’s people from other homes.": "Hasta que lo permitas, los otros hogares del clan no lo ven, y él no ve a la gente del clan de otros hogares.",
  "Waiting for an admin's OK": "Esperando el OK de un admin",
  "Someone waiting is shared with other homes only once an admin taps Allow. Until then they don't see the clan's people from other homes either.": "Quien espera se comparte con otros hogares solo cuando un admin toca Permitir. Hasta entonces, tampoco ve a la gente del clan de otros hogares.",
- "You join for yourself. An admin OKs it before the other homes see you.": "Te unes solo tú. Un admin lo aprueba antes de que los otros hogares te vean."
+ "You join for yourself. An admin OKs it before the other homes see you.": "Te unes solo tú. Un admin lo aprueba antes de que los otros hogares te vean.",
+ "{home} needs a newer Clan Radar": "{home} necesita un Clan Radar más reciente",
+ "Sharing with that home in {clan} is paused until it updates to Clan Radar {need} or newer. Nothing is deleted.": "Compartir con ese hogar en {clan} está en pausa hasta que actualice a Clan Radar {need} o posterior. No se borra nada."
 }

@@ -654,5 +654,7 @@
  "Until you allow it, other homes in the clan don’t see them, and they don’t see the clan’s people from other homes.": "Ennen kuin sallit sen, klaanin muut kodit eivät näe häntä, eikä hän näe klaanin ihmisiä muista kodeista.",
  "Waiting for an admin's OK": "Odottaa adminin OK:ta",
  "Someone waiting is shared with other homes only once an admin taps Allow. Until then they don't see the clan's people from other homes either.": "Odottava jaetaan muille kodeille vasta, kun admin napauttaa Salli. Siihen asti hän ei myöskään näe klaanin ihmisiä muista kodeista.",
- "You join for yourself. An admin OKs it before the other homes see you.": "Liityt vain itse. Admin hyväksyy sen, ennen kuin muut kodit näkevät sinut."
+ "You join for yourself. An admin OKs it before the other homes see you.": "Liityt vain itse. Admin hyväksyy sen, ennen kuin muut kodit näkevät sinut.",
+ "{home} needs a newer Clan Radar": "{home} tarvitsee uudemman Clan Radarin",
+ "Sharing with that home in {clan} is paused until it updates to Clan Radar {need} or newer. Nothing is deleted.": "Jakaminen tämän kodin kanssa ryhmässä {clan} on tauolla, kunnes se päivittää Clan Radarin versioon {need} tai uudempaan. Mitään ei poisteta."
 }

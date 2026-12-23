@@ -654,5 +654,7 @@
  "Until you allow it, other homes in the clan don’t see them, and they don’t see the clan’s people from other homes.": "Tot je het toestaat, zien andere huishoudens in de clan hen niet, en zien zij de mensen van de clan uit andere huishoudens niet.",
  "Waiting for an admin's OK": "Wacht op het OK van een admin",
  "Someone waiting is shared with other homes only once an admin taps Allow. Until then they don't see the clan's people from other homes either.": "Wie wacht, wordt pas met andere huishoudens gedeeld als een admin op Toestaan tikt. Tot dan ziet die persoon ook de mensen van de clan uit andere huishoudens niet.",
- "You join for yourself. An admin OKs it before the other homes see you.": "Je doet alleen voor jezelf mee. Een admin geeft OK voordat de andere huishoudens je zien."
+ "You join for yourself. An admin OKs it before the other homes see you.": "Je doet alleen voor jezelf mee. Een admin geeft OK voordat de andere huishoudens je zien.",
+ "{home} needs a newer Clan Radar": "{home} heeft een nieuwere Clan Radar nodig",
+ "Sharing with that home in {clan} is paused until it updates to Clan Radar {need} or newer. Nothing is deleted.": "Delen met dat huishouden in {clan} is gepauzeerd tot het bijwerkt naar Clan Radar {need} of nieuwer. Er wordt niets verwijderd."
 }

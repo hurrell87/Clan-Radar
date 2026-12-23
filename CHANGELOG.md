@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.9b18
+> [!NOTE]
+> **Test build, not released.**
+
+- **Homes in a clan tell each other which Clan Radar they run.** ⋮ → Clans shows the other home's version next to its
+  name (from this version on).
+- **A clan rule that needs both homes on a newer Clan Radar no longer breaks the clan.** If a later version needs it, a
+  home that's too old is told to update when it joins. With a home that's already in the clan, sharing pauses until it
+  updates, and nothing is deleted. Admins see it in Troubleshooting and in the clan. This version still shares with every
+  home from 0.9.9b6 on.
+- **Fixed: after updating, someone who joined another home's clan with a link counted as having started it.** Clans
+  joined on 0.9.9b14 or older now know they were joined, so only an admin renames, deletes or removes a home from them,
+  and the clan no longer closes at your home when that person leaves.
+
 ## 0.9.9b17
 > [!NOTE]
 > **Test build, not released.**

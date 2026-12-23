@@ -121,6 +121,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   data for the street, not made-up rows, and stand in every house on it (`tests/test_house_outline.py` uses a real street's shapes, moved and renamed). Never commit a real family's spot or address.
   Any change to how an address is picked also forgets what the card saved (`GEO` prefix) and re-downloads kept
   neighbourhoods (`AREA_VER`).
+- **After updating to 0.9.9b15, whoever had joined another home's clan with a link counted as having started it (found
+ before release, in 0.9.9b18).** b15 added `joined` for new joins only, and every clan test seeded fresh clans on the new
+ code. *Check:* a new field that a rule depends on gets a value for data that's already stored, and a test builds the
+ data the way the old version left it, then restarts.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -209,6 +213,17 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-23: 0.9.9b18 on branch clan-min-level (on top of 0.9.9b17, member-photos-v0.9.9b12): clan levels. `WIRE` stays
+ how messages look (raising it deletes every clan at start and ignores syncs). `clan_wire.LEVEL` (3) and `MIN_LEVEL` (2)
+ say which clan rules a home keeps; hello, welcome and sync carry `lv` and `app` (the version), and homes from before
+ levels count as 2. Below `MIN_LEVEL`: 426 `update_needed` with `min` on join; an existing link gets `paused` (nothing
+ taken or sent, nothing deleted) until a sync says it's high enough, then `sent_ver` is cleared and `_new_way` re-signs.
+ The card shows the other home's version and a paused note in the clan, on the map and in Troubleshooting. Raise
+ `LEVEL` (and add `LEVEL_FROM`) when other homes must keep to new rules; raise `MIN_LEVEL` only when Jonathan decides.
+ Jster42 picked shipping with `MIN_LEVEL` 2. Also `_mark_joined` once (`clan_level` 3): clans joined before 0.9.9b15
+ weren't marked `joined`, so whoever pasted the link counted as their starter. A joined clan whose links all ended
+ can't be told apart and stays as it is.
 
 - 2026-12-22: 0.9.9b17 on branch member-photos-v0.9.9b12 (BETA-RELEASE b16 merged in): check-ins (`checkin.py`) and the card's alerts (`_ruleAutomation`, `sender`)
  are titled with the person's first name, not "Clan Radar". The iPhone app (2026.8.0+) turns a notification with

@@ -43,6 +43,7 @@ from homeassistant.components import webhook
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.loader import async_get_integration
 
 from . import access, checkin, clan_wire
 from .const import DOMAIN
@@ -97,6 +98,7 @@ class Clans:
         self._busy: set[str] = set()       # links being sent to right now
         self._unsub = None
         self._locks: dict[str, asyncio.Lock] = {}
+        self.app = ""                      # this Clan Radar's version, told to other homes (async_load)
 
     # ---------- stored data ----------
     @property
@@ -171,6 +173,14 @@ class Clans:
                 await self.hass.async_add_executor_job(self.fl.db.delete_member, pid)
             self.fl.data["clans"], self.fl.data["clan_people"] = {}, {}
             self.fl.data["clan_wire"] = clan_wire.WIRE
+            await self.fl.async_save()
+        try:
+            self.app = str((await async_get_integration(self.hass, DOMAIN)).version or "")
+        except Exception:  # noqa: BLE001 - no integration loader (a bare start): the version just isn't told
+            self.app = ""
+        if self.fl.data.get("clan_level", 2) < 3:
+            self._mark_joined()
+            self.fl.data["clan_level"] = 3
             await self.fl.async_save()
         _ = self.home
         for cid, c in self.clans.items():
@@ -263,6 +273,16 @@ class Clans:
         """An admin of this home: their person's role is Admin (access.role_of)."""
         return access.is_admin(self.fl, user)
 
+    def _mark_joined(self) -> None:
+        """Clans joined with a link before 0.9.9b15 weren't marked, so whoever pasted the link counted as having started
+        them. Joining makes the clan and its first link in the same moment, by the same login; a clan started here gets
+        its first link only once another home takes an invite. A joined clan whose links all ended can't be told apart."""
+        for c in self.clans.values():
+            if "joined" in c or not c.get("by"):
+                continue
+            first = min(c.get("links", {}).values(), key=lambda k: k.get("at", 0), default=None)
+            c["joined"] = bool(first and first.get("by") == c["by"] and abs(first.get("at", 0) - c.get("at", 0)) <= 2)
+
     @staticmethod
     def _started(user: User | None, c: dict[str, Any]) -> bool:
         """This login started the clan here. A clan joined from another home's link was started there."""
@@ -321,6 +341,9 @@ class Clans:
                     # Just joined: nothing has come from their home yet, so their people aren't here either.
                     "waiting": not link.get("heard_at") and now - link.get("at", 0) < CONNECTING_S,
                     "since": int(link.get("at", 0)), "last_ok": int(link["ok_at"]) if link.get("ok_at") else None,
+                    # Its home's Clan Radar, and whether sharing with it waits until it updates to `need` or newer.
+                    "home": c["homes"].get(link.get("home"), {}).get("label", ""), "app": link.get("app", ""),
+                    "paused": bool(link.get("paused")), "need": clan_wire.LEVEL_FROM[clan_wire.MIN_LEVEL],
                 } for lid, link in links.items()],
                 "invites": [{"link": inv["link"], "expires": int(inv["expires"])}
                             for inv in c.get("invites", {}).values() if inv["expires"] > now and (admin or mine)],
@@ -648,8 +671,9 @@ class Clans:
             hello = clan_wire.unseal(inv["secret"], body.get("d"))
         except Exception:  # noqa: BLE001 - not from someone with the link
             return web.json_response({"error": "bad"}, status=400)
-        if hello.get("t") == "hello" and hello.get("v") != clan_wire.WIRE:
-            return web.json_response({"error": "update_needed"}, status=426)  # the invite stays: they can update and try again
+        if hello.get("t") == "hello" and (hello.get("v") != clan_wire.WIRE or clan_wire.level_of(hello) < clan_wire.MIN_LEVEL):
+            # The invite stays: they can update and try again.
+            return web.json_response({"error": "update_needed", "min": clan_wire.LEVEL_FROM[clan_wire.MIN_LEVEL]}, status=426)
         url, key, their_home = hello.get("url"), hello.get("key"), hello.get("home")
         if hello.get("t") != "hello" or not isinstance(their_home, str) or not clan_wire.HOME_RE.fullmatch(their_home) or not isinstance(url, str) or not url.startswith(("https://", "http://")) or len(url) > 500 \
                 or not isinstance(key, str) or len(key) != 32 or not key.isalnum():
@@ -659,7 +683,8 @@ class Clans:
         webhook.async_unregister(self.hass, hook)
         lid, my_hook = secrets.token_hex(8), clan_wire.new_hook_id()
         link = {"hook": my_hook, "url": url, "key": key, "at": int(time.time()), "by": inv["by"], "seq_out": 0, "seq_in": 0,
-                "home": their_home, "sent": {}, "sent_ver": {}, "next": 0, "fail": 0}
+                "home": their_home, "sent": {}, "sent_ver": {}, "next": 0, "fail": 0,
+                "lv": clan_wire.level_of(hello), "app": clan_wire.app_of(hello)}
         c["links"][lid] = link
         self._new_way(c)
         self._register_link(lid, link)
@@ -668,7 +693,11 @@ class Clans:
         self.hass.async_create_task(self.fl._delete_cloudhook(hook))  # noqa: SLF001
         self.kick()
         return web.json_response({"d": clan_wire.seal(inv["secret"], {
-            "t": "welcome", "v": clan_wire.WIRE, "home": self.home["id"], "cid": cid, "name": c["name"], "url": my_url})})
+            "t": "welcome", **self._hi(), "home": self.home["id"], "cid": cid, "name": c["name"], "url": my_url})})
+
+    def _hi(self) -> dict[str, Any]:
+        """What hello, welcome and every sync say about this home's version."""
+        return {"v": clan_wire.WIRE, "lv": clan_wire.LEVEL, "app": self.app}
 
     def _invite_page(self, valid: bool, lang: str) -> str:
         from .i18n import tr  # noqa: PLC0415
@@ -696,7 +725,7 @@ class Clans:
         my_url = await self.fl.async_public_url(my_hook)
         try:
             async with async_get_clientsession(self.hass).post(
-                url, json={"d": clan_wire.seal(secret, {"t": "hello", "v": clan_wire.WIRE, "home": self.home["id"], "url": my_url, "key": key})},
+                url, json={"d": clan_wire.seal(secret, {"t": "hello", **self._hi(), "home": self.home["id"], "url": my_url, "key": key})},
                 timeout=aiohttp.ClientTimeout(total=25),
             ) as r:
                 if r.status == 410:
@@ -723,7 +752,8 @@ class Clans:
                 or not name or not isinstance(their_url, str) or not their_url.startswith(("https://", "http://")):
             raise Refused("unreachable")
         their_home = welcome.get("home")
-        if welcome.get("v") != clan_wire.WIRE or not isinstance(their_home, str) or not clan_wire.HOME_RE.fullmatch(their_home):
+        if welcome.get("v") != clan_wire.WIRE or clan_wire.level_of(welcome) < clan_wire.MIN_LEVEL \
+                or not isinstance(their_home, str) or not clan_wire.HOME_RE.fullmatch(their_home):
             # Their home has made the link already: tell it to drop it.
             await self._post({"url": their_url, "key": key, "seq_out": 0}, {"t": "bye"}, quiet=True)
             raise Refused("update_needed")
@@ -747,7 +777,8 @@ class Clans:
                 c["people"][mid] = self._entry(user, mid, by_link=True)
             lid = secrets.token_hex(8)
             link = {"hook": my_hook, "url": their_url, "key": key, "at": int(time.time()), "by": user.id, "seq_out": 0,
-                    "seq_in": 0, "home": their_home, "sent": {}, "sent_ver": {}, "next": 0, "fail": 0}
+                    "seq_in": 0, "home": their_home, "sent": {}, "sent_ver": {}, "next": 0, "fail": 0,
+                    "lv": clan_wire.level_of(welcome), "app": clan_wire.app_of(welcome)}
             c["links"][lid] = link
             self._new_way(c)
             self._register_link(lid, link)
@@ -787,7 +818,15 @@ class Clans:
                 await self._end_link(cid, lid, tell=False)
                 return web.json_response({"ok": True, "l": ACK})
             if msg.get("t") == "sync" and msg.get("v") == clan_wire.WIRE:
-                need = await self._take_sync(cid, c, lid, msg)
+                link["lv"], link["app"] = clan_wire.level_of(msg), clan_wire.app_of(msg)
+                if link["lv"] < clan_wire.MIN_LEVEL:
+                    # Too old for the rules here: sharing pauses both ways, the link and everything else stay.
+                    link["paused"] = True
+                else:
+                    if link.pop("paused", None):
+                        link["sent_ver"] = {}   # updated: everything goes again, under a new version of our list
+                        self._new_way(c)
+                    need = await self._take_sync(cid, c, lid, msg)
         return web.json_response({"ok": True, "l": ACK, **({"need": need} if need else {})})
 
     async def _take_sync(self, cid: str, c: dict[str, Any], lid: str, msg: dict[str, Any]) -> list[str]:
@@ -947,6 +986,8 @@ class Clans:
 
     async def _send_one(self, cid: str, c: dict[str, Any], lid: str, link: dict[str, Any]) -> None:
         try:
+            if link.get("paused"):
+                return  # their home is too old for the rules here: nothing goes until it updates
             now = time.time()
             peer = link.get("home")
             sent_ver = link.setdefault("sent_ver", {})
@@ -986,7 +1027,7 @@ class Clans:
             roster = repr(sorted((d["home"], d["ver"]) for d in docs + quiet)) + c["name"]
             if not changed and roster == link.get("roster") and now - link.get("ok_at", 0) < HEARTBEAT_S:
                 return
-            ok = await self._post(link, {"t": "sync", "v": clan_wire.WIRE, "home": self.home["id"], "name": c["name"],
+            ok = await self._post(link, {"t": "sync", **self._hi(), "home": self.home["id"], "name": c["name"],
                                          "named_at": c.get("named_at", c.get("at", 0)), "homes": out, "points": points})
             if lid not in c["links"]:
                 return
