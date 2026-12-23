@@ -186,6 +186,13 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-22: on member-photos-v0.9.9b12: check-ins (`checkin.py`) and the card's alerts (`_ruleAutomation`, `sender`)
+ are titled with the person's first name, not "Clan Radar". The iPhone app (2026.8.0+) turns a notification with
+ `icon_url` into a communication notification: the photo in a circle with the app's badge, and the title as the
+ sender, like the old family circle alerts. Android has no such style; the photo stays on the right. Crash and Find My
+ titles already name the person. Not seen on a real iPhone yet. BETA-RELEASE is at 0.9.9b16, so this branch's
+ version numbers need redoing when it goes in.
+
 - 2026-12-21: Smart-alert automations the card writes now carry the alert person's photo as an `icon_url`
  template (falls back to `/api/webhook/clan_radar_icon`), and the member tracker exposes the resolved photo as
  `entity_picture` so the automation can read it off the entity that fires. A linked member's photo is written

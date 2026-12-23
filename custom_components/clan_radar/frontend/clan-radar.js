@@ -3939,7 +3939,7 @@
       const trigWho = "{{ ((state_attr(trigger.get('entity_id'), 'friendly_name') if trigger.get('entity_id') else '') or (trigger.get('to_state').name if trigger.get('to_state') else '') or '').split(' ')[0] or " + JSON.stringify(fallbackWho) + " }}";
       const itemWho = "{{ (state_attr(repeat.item, 'friendly_name') or repeat.item).split(' ')[0] }}";
       const who = one ? this._first(people[0]) : trigWho;
-      let triggers, msg, perPerson = null;
+      let triggers, msg, perPerson = null, sender = who;
       const conditions = [];
       let mode = 'single', tag = id;
       const vars = { cr_rule: r };
@@ -3952,6 +3952,7 @@
         const sp = (k) => U.metric ? `{{ ((${EVD}.get('${k}') or 0) * 1.609344) | round(0) | int }} km/h` : `{{ ${EVD}.get('${k}') or '?' }} mph`;
         const evWho = one ? who : "{{ ((" + EVD + ".get('name') or '').split(' ')[0]) or " + JSON.stringify(fallbackWho) + ' }}';
         msg = tr('{who} is speeding: {speed} (speeding is {limit} or faster)', { who: evWho, speed: sp('peak_mph'), limit: sp('threshold_mph') });
+        sender = evWho;
         mode = 'queued';
       } else if (r.zone === ANY_PLACE) {
         // Goes by the place Home Assistant shows for them (a place's name, home or not_home), so it needs no changes
@@ -4008,12 +4009,13 @@
       const icon = one ? picTpl(JSON.stringify(people[0]))
         : r.type === 'speeding' ? picTpl(evd + ".get('person')")
         : picTpl("trigger.get('entity_id')");
-      const send = (message, iconTpl) => phones.map((svc) => ({
+      // The title is the person's name: an iPhone shows it as the sender next to their photo.
+      const send = (message, iconTpl, title) => phones.map((svc) => ({
         action: 'notify.' + svc,
-        data: { title: 'Clan Radar', message, data: { tag, clickAction: open, url: open, priority: 'high', ttl: 0, channel: 'Clan Radar alerts', icon_url: iconTpl || icon } },
+        data: { title: title || sender, message, data: { tag, clickAction: open, url: open, priority: 'high', ttl: 0, channel: 'Clan Radar alerts', icon_url: iconTpl || icon } },
       }));
       const actions = perPerson
-        ? [{ repeat: { for_each: people, sequence: [{ condition: 'template', value_template: perPerson.there }, ...send(perPerson.msg, picTpl('repeat.item'))] } }]
+        ? [{ repeat: { for_each: people, sequence: [{ condition: 'template', value_template: perPerson.there }, ...send(perPerson.msg, picTpl('repeat.item'), itemWho)] } }]
         : send(msg);
       return {
         id,

@@ -8,6 +8,8 @@
   check-ins and alerts your family gets about you. The middle of the photo is used, cropped square. Admins can
   also set a photo for anyone in the family — tap the person, then Photo — handy for someone with no login of
   their own. Alerts about a person show their photo; everything else shows the Clan Radar icon.
+- **Check-ins and alerts are titled with the person's name.** On an iPhone their photo shows in a circle with their
+  name beside it, like a message from them, the way the old family circle alerts looked.
 
 ## 0.9.9b12
 > [!NOTE]

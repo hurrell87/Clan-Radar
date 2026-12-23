@@ -284,7 +284,8 @@ async def _async_deliver(fl: ClanRadar, mid: str, row: dict[str, Any], sender: s
         owned = {p["svc"] for p in owned_phones(fl, uid, by_hook)}
         url = f"{sub.get('page') or '/'}?member={mid}"
         payload = {
-            "title": "Clan Radar",
+            # Their name, not "Clan Radar": an iPhone shows the title as the sender next to their photo.
+            "title": display_name(fl, mid).split(" ")[0],
             "message": text,
             "data": {"tag": f"cr_checkin_{row['id']}", "channel": "Clan Radar check-ins",
                      "icon_url": fl.photo_url(mid) or fl.icon_url(),
