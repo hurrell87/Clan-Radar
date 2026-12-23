@@ -641,5 +641,18 @@
  "Rename {name}": "Renomear {name}",
  "This is the name everyone sees on the map and in OwnTracks. It doesn’t change their Home Assistant person.": "É o nome que todos veem no mapa e no OwnTracks. A pessoa no Home Assistant não muda.",
  "Type a name.": "Digite um nome.",
- "Couldn’t save. Try again.": "Não foi possível salvar. Tente de novo."
+ "Couldn’t save. Try again.": "Não foi possível salvar. Tente de novo.",
+ "Role": "Papel",
+ "Admin": "Admin",
+ "Adult (no admin)": "Adulto (sem admin)",
+ "Kid": "Criança",
+ "{name} is now an Admin.": "{name} agora é Admin.",
+ "{name} is now a Kid.": "{name} agora é Criança.",
+ "{name} is now an Adult (no admin).": "{name} agora é Adulto (sem admin).",
+ "The home needs at least one Admin. Make someone else an Admin first.": "O lar precisa ter pelo menos um Admin. Primeiro, torne outra pessoa Admin.",
+ "{name} is waiting for your OK in {clan}": "{name} está esperando seu OK em {clan}",
+ "Until you allow it, other homes in the clan don’t see them, and they don’t see the clan’s people from other homes.": "Até você permitir, os outros lares do clã não veem essa pessoa, e ela não vê as pessoas do clã de outros lares.",
+ "Waiting for an admin's OK": "Aguardando o OK de um admin",
+ "Someone waiting is shared with other homes only once an admin taps Allow. Until then they don't see the clan's people from other homes either.": "Quem está aguardando só é compartilhado com outros lares depois que um admin toca em Permitir. Até lá, também não vê as pessoas do clã de outros lares.",
+ "You join for yourself. An admin OKs it before the other homes see you.": "Você entra só por você. Um admin aprova antes que os outros lares vejam você."
 }

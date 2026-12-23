@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.9.9b15
+> [!NOTE]
+> **Test build, not released.**
+
+- **Roles: Admin, Adult (no admin) and Kid.** Admins tap a person on the map and pick their **Role**. Only admins see it.
+  The role decides what that person's login can do everywhere in Clan Radar, not Home Assistant's own admin setting.
+  After updating, everyone starts where they were: Home Assistant admins are Admins, kids are Kids, everyone else is an
+  Adult. Someone who stops being an Admin keeps seeing what they saw, until you change their Permissions.
+- **A home always keeps an Admin.** The last Admin can't make themselves an Adult or a Kid.
+- **Who can do what in a clan:**
+  - **Start a clan:** Admins for anyone; Adults and Kids with themselves in it. A Kid waits for an Admin's OK.
+  - **Add someone:** Admins anyone; Adults anyone in the home, to a clan they're in; Kids only themselves, and they wait.
+  - **Allow someone waiting, remove someone else, invite another home, cancel invites, name this home:** Admins only.
+  - **Rename, delete the clan, or remove another home:** Admins, or whoever started the clan.
+  - **Join another home's clan with a link:** Admins for anyone in the home; Adults and Kids only themselves, and they
+    wait for an Admin's OK before the other homes see them.
+  - **Leave:** anyone.
+- **When whoever started a clan leaves it, the whole clan closes**, for everyone in it.
+- **Waiting for an Admin's OK shows in Troubleshooting**, with an Allow button, besides the clan itself.
+
 ## 0.9.9b14
 > [!NOTE]
 > **Test build, not released.**

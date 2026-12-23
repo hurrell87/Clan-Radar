@@ -641,5 +641,18 @@
  "Rename {name}": "Přejmenovat: {name}",
  "This is the name everyone sees on the map and in OwnTracks. It doesn’t change their Home Assistant person.": "Toto jméno všichni uvidí na mapě a v OwnTracks. Osoba v Home Assistantu se nezmění.",
  "Type a name.": "Napiš jméno.",
- "Couldn’t save. Try again.": "Uložení se nepovedlo. Zkus to znovu."
+ "Couldn’t save. Try again.": "Uložení se nepovedlo. Zkus to znovu.",
+ "Role": "Role",
+ "Admin": "Admin",
+ "Adult (no admin)": "Dospělý (bez admina)",
+ "Kid": "Dítě",
+ "{name} is now an Admin.": "{name} je teď Admin.",
+ "{name} is now a Kid.": "{name} je teď Dítě.",
+ "{name} is now an Adult (no admin).": "{name} je teď Dospělý (bez admina).",
+ "The home needs at least one Admin. Make someone else an Admin first.": "Domácnost potřebuje aspoň jednoho Admina. Nejdřív udělej Adminem někoho jiného.",
+ "{name} is waiting for your OK in {clan}": "{name} čeká na tvůj souhlas v klanu {clan}",
+ "Until you allow it, other homes in the clan don’t see them, and they don’t see the clan’s people from other homes.": "Dokud to nepovolíš, ostatní domácnosti v klanu je nevidí a oni nevidí lidi z klanu z jiných domácností.",
+ "Waiting for an admin's OK": "Čeká na souhlas admina",
+ "Someone waiting is shared with other homes only once an admin taps Allow. Until then they don't see the clan's people from other homes either.": "Kdo čeká, se s ostatními domácnostmi sdílí, až admin klepne na Povolit. Do té doby nevidí ani lidi z klanu z jiných domácností.",
+ "You join for yourself. An admin OKs it before the other homes see you.": "Připojuješ se jen za sebe. Admin to schválí, než tě uvidí ostatní domácnosti."
 }

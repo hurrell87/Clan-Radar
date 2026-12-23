@@ -304,7 +304,7 @@ class ClanRadar:
         data = {"tag": f"cr_down_{what}", "channel": "Clan Radar notices", "icon_url": self.icon_url(), **self.open_card()}
         told: list[str] = []
         for user in await self.hass.auth.async_get_users():
-            if not user.is_admin or not user.is_active or user.system_generated or user.id in kids:
+            if not access.is_admin(self, user) or user.system_generated or user.id in kids:
                 continue
             for svc in self.notify_services_for(user.id):
                 await self.hass.services.async_call(
@@ -1196,6 +1196,13 @@ class ClanRadar:
         return {"home": home if self._zone_ok(home) else None, "home_zone": self.home_of(who), "travel": self.travel_of(who)}
 
     def is_kid(self, mid: str) -> bool:
+        """Their role is Kid. Before an admin sets a role: marked as a kid here, or the Kid label on their person."""
+        role = (self.members.get(mid) or {}).get("role")
+        if role in access.ROLES:
+            return role == "kid"
+        return self.kid_marked(mid)
+
+    def kid_marked(self, mid: str) -> bool:
         """Marked as a kid here, or their Home Assistant person carries the Kid label (what the card's button sets)."""
         if (self.members.get(mid) or {}).get("kid"):
             return True

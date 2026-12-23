@@ -641,5 +641,18 @@
  "Rename {name}": "Yeniden adlandır: {name}",
  "This is the name everyone sees on the map and in OwnTracks. It doesn’t change their Home Assistant person.": "Bu, herkesin haritada ve OwnTracks'te gördüğü isimdir. Home Assistant'taki kişi değişmez.",
  "Type a name.": "Bir isim yaz.",
- "Couldn’t save. Try again.": "Kaydedilemedi. Tekrar dene."
+ "Couldn’t save. Try again.": "Kaydedilemedi. Tekrar dene.",
+ "Role": "Rol",
+ "Admin": "Admin",
+ "Adult (no admin)": "Yetişkin (admin değil)",
+ "Kid": "Çocuk",
+ "{name} is now an Admin.": "{name} artık Admin.",
+ "{name} is now a Kid.": "{name} artık Çocuk.",
+ "{name} is now an Adult (no admin).": "{name} artık Yetişkin (admin değil).",
+ "The home needs at least one Admin. Make someone else an Admin first.": "Evde en az bir Admin olmalı. Önce başka birini Admin yap.",
+ "{name} is waiting for your OK in {clan}": "{name}, {clan} klanında senin onayını bekliyor",
+ "Until you allow it, other homes in the clan don’t see them, and they don’t see the clan’s people from other homes.": "Sen izin verene kadar klandaki diğer evler onu göremez, o da klanın diğer evlerden gelen kişilerini göremez.",
+ "Waiting for an admin's OK": "Bir adminin onayını bekliyor",
+ "Someone waiting is shared with other homes only once an admin taps Allow. Until then they don't see the clan's people from other homes either.": "Bekleyen kişi, bir admin İzin ver'e dokunana kadar diğer evlerle paylaşılmaz. O zamana kadar klanın diğer evlerden gelen kişilerini de göremez.",
+ "You join for yourself. An admin OKs it before the other homes see you.": "Yalnızca kendin için katılıyorsun. Diğer evler seni görmeden önce bir admin onaylar."
 }

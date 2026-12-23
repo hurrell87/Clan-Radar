@@ -15,7 +15,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
-from custom_components.clan_radar import clan_wire
+from custom_components.clan_radar import access, clan_wire
 from custom_components.clan_radar.clans import FORGET_S, STALE_S, Refused, person_id
 from custom_components.clan_radar.const import DOMAIN
 
@@ -176,6 +176,9 @@ async def _link_other_home(hass, hass_client_no_auth, fl, cid, user, other=None)
     """What the other home does with an invite: say hello with its own address, a new key and its home id."""
     other = other or Other()
     before = set(fl.clans.clans[cid]["links"])
+    if not access.is_admin(fl, user):
+        # Only an admin invites another home (roles, 0.9.9b15): tests that start from someone else's clan have Mom do it.
+        user = next(u for u in await hass.auth.async_get_users() if u.is_admin and not u.system_generated and access.is_admin(fl, u))
     inv = await fl.clans.async_invite(user, cid)
     url, secret = clan_wire.parse_invite_link(inv["link"])
     client = await hass_client_no_auth()
@@ -220,7 +223,10 @@ async def test_nothing_about_clans_until_one_is_made(hass, hass_ws_client, home)
     ws = await _ws(hass, hass_ws_client, dad)
     r = (await _call(ws, type="clan_radar/members"))["result"]
     assert r["clans"] == [] and r["clan_states"] == []
-    assert [p["id"] for p in r["clan_pick"]] == ["dad"]  # only themselves
+    # An Adult may put anyone in the home in a clan he's in (roles, 0.9.9b15); a kid only themselves.
+    assert {p["id"] for p in r["clan_pick"]} == {"mom", "dad", "kid", "grandpa"}
+    kr = (await _call(await _ws(hass, hass_ws_client, kid), type="clan_radar/members"))["result"]
+    assert [p["id"] for p in kr["clan_pick"]] == ["kid"]
 
 
 async def test_who_can_make_join_and_leave(hass, hass_ws_client, home):
@@ -230,16 +236,17 @@ async def test_who_can_make_join_and_leave(hass, hass_ws_client, home):
     cid = made["result"]["clan"]
     c = fl.clans.clans[cid]
     assert c["name"] == "Cousins" and set(c["people"]) == {"dad"} and c["people"]["dad"]["ok"]
-    # Dad can't put Grandpa in; the kid can't take Dad out; nobody can do anything with an empty name.
-    assert (await _call(dws, type="clan_radar/clans", action="add", clan=cid, member="grandpa"))["error"]["code"] == "not_allowed"
+    # The kid can't take Dad out; nobody can do anything with an empty name. Dad, an Adult, may put anyone in the home
+    # in a clan he's in (roles, 0.9.9b15): Grandpa, already OK.
     assert (await _call(kws, type="clan_radar/clans", action="remove", clan=cid, member="dad"))["error"]["code"] == "not_allowed"
     assert (await _call(dws, type="clan_radar/clans", action="rename", clan=cid, name="   "))["error"]["code"] == "name"
-    # The kid joins themselves and waits for a parent; an admin adds Grandpa, already OK.
+    assert (await _call(dws, type="clan_radar/clans", action="add", clan=cid, member="grandpa"))["success"]
+    assert c["people"]["grandpa"]["ok"] is True
+    # The kid joins themselves and waits for an admin.
     assert (await _call(kws, type="clan_radar/clans", action="add", clan=cid, member="kid"))["success"]
     assert c["people"]["kid"]["ok"] is False
     assert (await _call(kws, type="clan_radar/clans", action="approve", clan=cid, member="kid"))["error"]["code"] == "not_allowed"
-    assert (await _call(mws, type="clan_radar/clans", action="add", clan=cid, member="grandpa"))["success"]
-    assert c["people"]["grandpa"]["ok"] is True
+    assert (await _call(dws, type="clan_radar/clans", action="approve", clan=cid, member="kid"))["error"]["code"] == "not_allowed"
     # Mom (admin, not in it) sees it to manage; the kid sees it too, as waiting; Dad can't delete what's not... he made it.
     info = {x["id"]: x for x in fl.clans.card_info(mom)["clans"]}
     assert info[cid]["mine"] is False and info[cid]["can_delete"] is True
@@ -248,8 +255,9 @@ async def test_who_can_make_join_and_leave(hass, hass_ws_client, home):
     assert (await _call(kws, type="clan_radar/clans", action="delete", clan=cid))["error"]["code"] == "not_allowed"
     assert (await _call(mws, type="clan_radar/clans", action="approve", clan=cid, member="kid"))["success"]
     assert c["people"]["kid"]["ok"] is True
-    # Renaming, then leaving.
-    assert (await _call(kws, type="clan_radar/clans", action="rename", clan=cid, name="Fam"))["success"] and c["name"] == "Fam"
+    # Renaming: only whoever started it (Dad) or an admin; then the kid leaves.
+    assert (await _call(kws, type="clan_radar/clans", action="rename", clan=cid, name="Fam"))["error"]["code"] == "not_allowed"
+    assert (await _call(dws, type="clan_radar/clans", action="rename", clan=cid, name="Fam"))["success"] and c["name"] == "Fam"
     assert (await _call(kws, type="clan_radar/clans", action="remove", clan=cid, member="kid"))["success"]
     assert "kid" not in c["people"]
     assert (await _call(dws, type="clan_radar/clans", action="delete", clan=cid))["success"]
@@ -487,7 +495,7 @@ async def test_clans_come_back_after_a_restart(hass, hass_client_no_auth, home):
 async def test_relay_passes_clan_hooks(hass, hass_client_no_auth, home):
     fl, mom, dad, kid, sent = home
     cid = await fl.clans.async_create(dad, "Cousins", None)
-    inv = await fl.clans.async_invite(dad, cid)
+    inv = await fl.clans.async_invite(mom, cid)
     hook = clan_wire.parse_invite_link(inv["link"])[0].rsplit("/", 1)[1]
     assert hook in fl.clans.hooks() and fl.clans.hook_kind(hook) == "invite"
     from custom_components.clan_radar.trailvyu_relay import RelayClient
@@ -502,7 +510,7 @@ async def test_joining_with_a_bad_or_own_link(hass, home):
         await fl.clans.async_join(dad, "hello there", None)
     assert err.value.code == "not_a_clan_link"
     cid = await fl.clans.async_create(dad, "Cousins", None)
-    inv = await fl.clans.async_invite(dad, cid)
+    inv = await fl.clans.async_invite(mom, cid)
     with pytest.raises(Refused) as err:
         await fl.clans.async_join(dad, inv["link"], None)
     assert err.value.code == "own_link"
@@ -582,15 +590,16 @@ async def test_a_spot_saved_just_after_the_first_message_still_goes(hass, home):
 
 
 async def test_a_kid_cant_bring_in_or_remove_another_home(hass, hass_ws_client, hass_client_no_auth, home):
-    """Another home sees everyone the clan shares: a kid can't invite one, and only an admin, the clan's maker or whoever
-    brought a home in can remove it for everyone."""
+    """Another home sees everyone the clan shares: only an admin invites one (roles, 0.9.9b15), and only an admin or whoever
+    started the clan can remove it for everyone."""
     fl, mom, dad, kid, sent = home
     cid = await fl.clans.async_create(dad, "Cousins")
     await fl.clans.async_add(kid, cid, "kid")
     kws = await _ws(hass, hass_ws_client, kid)
     assert (await _call(kws, type="clan_radar/clans", action="invite", clan=cid))["error"]["code"] == "not_allowed"
     assert fl.clans.card_info(kid)["clans"][0]["can_invite"] is False
-    assert fl.clans.card_info(dad)["clans"][0]["can_invite"] is True
+    assert fl.clans.card_info(dad)["clans"][0]["can_invite"] is False   # an Adult doesn't invite another home
+    assert fl.clans.card_info(mom)["clans"][0]["can_invite"] is True
     client, lid, path = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
     assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann"}]) == 200
     assert (await _call(kws, type="clan_radar/clans", action="end_link", clan=cid, link=lid))["error"]["code"] == "not_allowed"
@@ -740,7 +749,7 @@ async def test_a_home_not_heard_of_goes_quiet_then_goes(hass, hass_client_no_aut
 async def test_a_home_on_another_version_is_told_to_update(hass, hass_client_no_auth, home, aioclient_mock):
     fl, mom, dad, kid, sent = home
     cid = await fl.clans.async_create(dad, "Cousins", None)
-    inv = await fl.clans.async_invite(dad, cid)
+    inv = await fl.clans.async_invite(mom, cid)
     url, secret = clan_wire.parse_invite_link(inv["link"])
     client = await hass_client_no_auth()
     old_hello = {"t": "hello", "url": "https://home-b.example/api/webhook/" + "b" * 48, "key": KEY}
@@ -783,7 +792,7 @@ async def test_a_home_cut_off_from_its_clan_can_join_it_again(hass, hass_client_
     await fl.clans.async_add(kid, cid, "kid")
     await fl.clans.async_approve(mom, cid, "kid")
     client, lid, _path = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
-    inv = await fl.clans.async_invite(dad, cid)
+    inv = await fl.clans.async_invite(mom, cid)
     hook = clan_wire.parse_invite_link(inv["link"])[0].rsplit("/", 1)[1]
     await fl.clans.async_end_link(None, cid, lid)
     before = fl.clans.clans[cid]

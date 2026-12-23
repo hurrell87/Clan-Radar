@@ -130,7 +130,7 @@ class Clans:
 
     async def async_home_name(self, user: User, name: str) -> None:
         """An admin names this home for the other homes in its clans. Empty goes back to Home Assistant's name."""
-        if not user.is_admin:
+        if not self._admin(user):
             raise Refused("not_allowed")
         label = clan_wire.clean_name(name) if name and name.strip() else ""
         if name and name.strip() and not label:
@@ -259,6 +259,15 @@ class Clans:
     def _own(self, user: User | None) -> list[str]:
         return checkin.owned_members(self.fl, user)
 
+    def _admin(self, user: User | None) -> bool:
+        """An admin of this home: their person's role is Admin (access.role_of)."""
+        return access.is_admin(self.fl, user)
+
+    @staticmethod
+    def _started(user: User | None, c: dict[str, Any]) -> bool:
+        """This login started the clan here. A clan joined from another home's link was started there."""
+        return user is not None and c.get("by") == user.id and not c.get("joined")
+
     def _in(self, user: User | None, c: dict[str, Any], shared_only: bool = True) -> bool:
         """This login's own person is in the clan (and, with shared_only, not still waiting for a parent's OK)."""
         return any(mid in c["people"] and (c["people"][mid].get("ok") or not shared_only) for mid in self._own(user))
@@ -281,7 +290,8 @@ class Clans:
 
     # ---------- what the card gets ----------
     def card_info(self, user: User | None) -> dict[str, Any]:
-        admin = bool(user and user.is_admin)
+        admin = self._admin(user)
+        adult = self._adult(user)
         own = set(self._own(user))
         now = time.time()
         out = []
@@ -293,7 +303,9 @@ class Clans:
             links = c["links"]
             out.append({
                 "id": cid, "name": c["name"], "mine": mine, "seen": seen,
-                "can_delete": admin or c.get("by") == (user.id if user else None),
+                "can_delete": admin or self._started(user, c),
+                "can_rename": admin or self._started(user, c),
+                "started": self._started(user, c),
                 "can_invite": self._can_invite(user, c),
                 "people": [{
                     "id": mid, "name": self.fl.members[mid]["name"], "ok": bool(e.get("ok")), "own": mid in own,
@@ -319,7 +331,8 @@ class Clans:
             # Who this login may put in a clan: anyone for an admin, otherwise their own person.
             "home_name": self.home_label() if admin else None,
             "home_name_ha": (clan_wire.clean_name(self.hass.config.location_name) or "") if admin else None,
-            "clan_pick": [{"id": mid, "name": m["name"]} for mid, m in self.fl.members.items() if admin or mid in own],
+            # Whom this login may put in a clan: an admin or an adult anyone in the home, a kid only themselves.
+            "clan_pick": [{"id": mid, "name": m["name"]} for mid, m in self.fl.members.items() if admin or adult or mid in own],
             "clan_states": [self._state(pid, p) for pid, p in self.people.items() if self.can_view(user, pid)],
         }
 
@@ -366,7 +379,7 @@ class Clans:
             raise Refused("name")
         if len(self.clans) >= MAX_CLANS:
             raise Refused("too_many")
-        if nobody and not user.is_admin:
+        if nobody and not self._admin(user):
             raise Refused("not_allowed")
         if mid is None and not nobody:
             own = self._own(user)
@@ -385,18 +398,32 @@ class Clans:
             raise Refused("not_found")
         return self.clans[cid]
 
-    def _check_pick(self, user: User, mid: str) -> None:
+    def _check_pick(self, user: User, mid: str, others: bool = False) -> None:
+        """Whom this login may put in a clan: an admin anyone, an adult also others in the home when adding them to a clan
+        (others=True), everyone else only themselves."""
         if mid not in self.fl.members:
             raise Refused("not_found")
-        if not user.is_admin and mid not in self._own(user):
-            raise Refused("not_allowed")
+        if self._admin(user) or mid in self._own(user):
+            return
+        if others and self._adult(user):
+            return
+        raise Refused("not_allowed")
 
-    def _entry(self, user: User, mid: str) -> dict[str, Any]:
-        # A kid added by an admin is already OK'd; one who joined by themselves waits for a parent.
-        return {"ok": bool(user.is_admin or not self.fl.is_kid(mid)), "by": user.id, "at": int(time.time())}
+    def _adult(self, user: User | None) -> bool:
+        """An Adult (no admin): their own person's role."""
+        own = self._own(user)
+        return bool(own) and all(access.role_of(self.fl, mid, user) == "adult" for mid in own)
+
+    def _entry(self, user: User, mid: str, by_link: bool = False) -> dict[str, Any]:
+        """Their place in the clan. A kid waits for an admin's OK unless an admin put them in; anyone who joins another
+        home's clan with a link waits too, unless an admin did it."""
+        admin = self._admin(user)
+        ok = admin or not (self.fl.is_kid(mid) or by_link)
+        return {"ok": bool(ok), "by": user.id, "at": int(time.time())}
 
     def _manage(self, user: User, c: dict[str, Any]) -> None:
-        if not (user.is_admin or self._in(user, c, shared_only=False)):
+        """Changing the clan itself (its name): an admin, or whoever started it here."""
+        if not (self._admin(user) or self._started(user, c)):
             raise Refused("not_allowed")
 
     async def async_rename(self, user: User, cid: str, name: str) -> None:
@@ -411,19 +438,22 @@ class Clans:
 
     async def async_add(self, user: User, cid: str, mid: str) -> None:
         c = self._get(cid)
-        self._check_pick(user, mid)
-        if not user.is_admin and not c["people"] and c.get("by") != user.id:
+        admin = self._admin(user)
+        self._check_pick(user, mid, others=True)
+        if not admin and not c["people"] and not self._started(user, c):
             raise Refused("not_allowed")  # an empty clan someone else started: only they or an admin fill it
+        if not admin and mid not in self._own(user) and not self._in(user, c, shared_only=False):
+            raise Refused("not_allowed")  # an adult adds others only to a clan they're in
         if mid not in c["people"]:
             self._room(c)
             c["people"][mid] = self._entry(user, mid)
-        elif user.is_admin:
+        elif admin:
             c["people"][mid]["ok"] = True
         await self.fl.async_save()
         self.kick()
 
     async def async_approve(self, user: User, cid: str, mid: str) -> None:
-        if not user.is_admin:
+        if not self._admin(user):
             raise Refused("not_allowed")
         c = self._get(cid)
         if mid not in c["people"]:
@@ -435,13 +465,24 @@ class Clans:
     async def async_remove(self, user: User, cid: str, mid: str) -> None:
         """Take one of our people out. Other homes drop them (and their history) when our next list comes."""
         c = self._get(cid)
-        if not (user.is_admin or mid in self._own(user)):
+        if not (self._admin(user) or mid in self._own(user)):
             raise Refused("not_allowed")
         async with self._lock(cid):
             c["people"].pop(mid, None)
-            await self._leave_if_empty(cid, c)
+            if self._starter_left(c, mid):
+                await self._leave(cid, c)  # whoever started it left: the whole clan closes
+            else:
+                await self._leave_if_empty(cid, c)
         await self.fl.async_save()
         self.kick()
+
+    def _starter_left(self, c: dict[str, Any], mid: str) -> bool:
+        """The person who started the clan here is the one who left (their own person, by the login that started it)."""
+        if c.get("joined") or not c.get("by"):
+            return False
+        from .checkin import owner_user_id  # noqa: PLC0415
+
+        return owner_user_id(self.fl, mid) == c["by"]
 
     async def _leave_if_empty(self, cid: str, c: dict[str, Any]) -> None:
         """Nobody here is in a clan with other homes any more: this home leaves it, so they stop sending."""
@@ -492,7 +533,7 @@ class Clans:
 
     async def async_delete(self, user: User, cid: str) -> None:
         c = self._get(cid)
-        if not (user.is_admin or c.get("by") == user.id):
+        if not (self._admin(user) or self._started(user, c)):
             raise Refused("not_allowed")
         async with self._lock(cid):
             if cid in self.clans:
@@ -505,9 +546,13 @@ class Clans:
         changed = False
         for cid, c in list(self.clans.items()):
             async with self._lock(cid):
+                starter = self._starter_left(c, mid)
                 if c["people"].pop(mid, None) is not None:
                     changed = True
-                    await self._leave_if_empty(cid, c)
+                    if starter:
+                        await self._leave(cid, c)
+                    else:
+                        await self._leave_if_empty(cid, c)
         self.fl.data.get("clan_rids", {}).pop(mid, None)
         if changed:
             await self.fl.async_save()
@@ -554,17 +599,12 @@ class Clans:
 
     # ---------- inviting another home ----------
     def _can_invite(self, user: User | None, c: dict[str, Any]) -> bool:
-        """Another home sees everyone the clan shares, so a kid can't bring one in: an adult in the clan or an admin can."""
-        if not user:
-            return False
-        return user.is_admin or any(mid in c["people"] and not self.fl.is_kid(mid) for mid in self._own(user))
+        """Another home sees everyone the clan shares: only an admin brings one in."""
+        return self._admin(user)
 
     def _can_unlink(self, user: User | None, c: dict[str, Any], lid: str | None = None) -> bool:
-        """Removing a home removes it for everyone here: an admin, whoever made the clan here, or whoever brought that home in."""
-        if not user:
-            return False
-        by = c["links"].get(lid, {}).get("by") if lid else None
-        return user.is_admin or c.get("by") == user.id or (by is not None and by == user.id)
+        """Removing a home removes it for everyone here: an admin, or whoever started the clan here."""
+        return self._admin(user) or self._started(user, c)
 
     async def async_invite(self, user: User, cid: str) -> dict[str, Any]:
         c = self._get(cid)
@@ -583,7 +623,8 @@ class Clans:
 
     async def async_cancel_invites(self, user: User, cid: str) -> None:
         c = self._get(cid)
-        self._manage(user, c)
+        if not self._admin(user):
+            raise Refused("not_allowed")
         for hook in list(c.get("invites", {})):
             c["invites"].pop(hook)
             await self._drop_hook(hook)
@@ -697,13 +738,13 @@ class Clans:
                 await self._post({"url": their_url, "key": key, "seq_out": 0}, {"t": "bye"}, quiet=True)
                 raise Refused("too_many")
             c = self.clans[cid] = {"name": name, "by": user.id, "at": int(time.time()), "people": {}, "links": {}, "invites": {},
-                                   "homes": {}}
+                                   "homes": {}, "joined": True}
         async with self._lock(cid):
             if mid not in c["people"]:
                 if len(c["people"]) >= clan_wire.MAX_PEOPLE:
                     await self._post({"url": their_url, "key": key, "seq_out": 0}, {"t": "bye"}, quiet=True)
                     raise Refused("too_many_people")
-                c["people"][mid] = self._entry(user, mid)
+                c["people"][mid] = self._entry(user, mid, by_link=True)
             lid = secrets.token_hex(8)
             link = {"hook": my_hook, "url": their_url, "key": key, "at": int(time.time()), "by": user.id, "seq_out": 0,
                     "seq_in": 0, "home": their_home, "sent": {}, "sent_ver": {}, "next": 0, "fail": 0}
