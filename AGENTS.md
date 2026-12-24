@@ -102,6 +102,9 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   The Home Assistant app saw the arrival, then OwnTracks sent the drive's last minutes late, 150-270 m out, and
   `_overtaken` only held the tracker for positions over `APART_M` (200 m) apart. *Check:* a rule about two trackers is
   tested at a zone's edge, with late points just outside it, not only far apart. `test_arriving_isnt_undone_by_the_drive_sent_late` fails without the fix.
+- **One report with `"lat": "Infinity"` was saved, then Clan Radar couldn't start (0.9.8.13 and older, #190, found by a
+  contributor).** `float()` takes "Infinity", and the stays replay on start hit it. *Check:* numbers from a phone are
+  tested with Infinity, NaN and out-of-range values, through a restart with the bad one already stored. `tests/test_bad_point.py` fails without the fix.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
