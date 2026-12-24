@@ -142,6 +142,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
  patterns. *Check:* when a change alters what the card writes into Home Assistant (automations, scripts, helpers), say
  how ones written by older versions get it, and test with one saved the old way. `test_alerts_from_before_name_titles_and_photos_are_rebuilt`
  and the live `tests/clans3/test_alert_rebuild.py` fail without the fix.
+- **Coming home marked someone as left for up to 3 minutes, every time (0.9.9b20 and older, found on a family's own home).**
+ The Home Assistant app saw the arrival, then OwnTracks sent the drive's last minutes late, 150-270 m out, and
+ `_overtaken` only held the tracker for positions over `APART_M` (200 m) apart. *Check:* a rule about two trackers is
+ tested at a zone's edge, with late points just outside it, not only far apart. `test_arriving_isnt_undone_by_the_drive_sent_late` fails without the fix.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -230,6 +234,11 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-24: 0.9.9b21 on branch late-point-zone, from BETA-RELEASE (b20): `_overtaken` also holds the tracker while
+ another GPS tracker on the person has a newer position in a different zone (`_zone_at`, both from coordinates with
+ `zone.async_active_zone`, ours from `pin`). On a live HA every arrival this week went app home, then OwnTracks' queued
+ points 1-5 minutes late (not marked backfilled) wrote not_home, then home. Card unchanged except the version numbers.
 
 - 2026-12-23: 0.9.9b20 on branch alert-titles, from BETA-RELEASE (b19): `_upgradeRules` also rebuilds alerts titled
  "Clan Radar" or without `icon_url` (saved before b19 / b13), once per page load for their owner, so they get the name
