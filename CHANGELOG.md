@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.9b21
+> [!NOTE]
+> **Test build, not released.**
+
+- **Fixed: coming home could mark someone as left for a moment.** When their phone also has the Home Assistant app, the
+  app saw them arrive, then OwnTracks sent the last minutes of the drive a little late and put them just outside Home
+  again, so arrive and leave alerts could fire. Late readings no longer undo where the newer one put them.
+- **Fixed: one broken location from a phone could stop Clan Radar from starting (#190).** A position that isn't a real
+  place on Earth is now refused, and one saved by an older version is cleared at the next start.
+- **Fixed: playing a trip started hours before it (#191).** After a quiet night, ▶ began at the evening's last reading
+  and the drive itself went by in a blink. It now starts when they left.
+
 ## 0.9.9b20
 > [!NOTE]
 > **Test build, not released.**

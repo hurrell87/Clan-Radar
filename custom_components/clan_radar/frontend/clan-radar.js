@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.19  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.20  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.19';
+  const CARD_VER = '2.30.20';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -25,7 +25,7 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.9b20';
+  const NEW_VERSION = '0.9.9b21';
   const NEW_IN = [
     'Roles: admins set each person as Admin, Adult (no admin) or Kid. Tap the person, then pick under Role. It decides what they can do in Clan Radar, also in clans.',
     'The name you typed in Clan Radar is now the one everyone sees, on the map, in check-ins and in OwnTracks. Change it in Phones \u2192 Rename.',
@@ -1760,6 +1760,9 @@
       try { rate = +localStorage.getItem('cr.play.rate') || 30; } catch (_) {}
       if (!PLAY_RATES.includes(rate)) rate = 30;
       pts.sort((a, b) => a.t - b.t);
+      // A trip begins with the last reading of the stop before it, which can be the evening before they left (#191).
+      const t0 = Math.max(pts[0].t, Math.min(trip.t0 || 0, pts[pts.length - 1].t));
+      for (let i = 0; i < pts.length && pts[i].t < t0; i++) pts[i] = { ...pts[i], t: t0 };
       this._play = { key, pts, t0: pts[0].t, dur: Math.max(1, pts[pts.length - 1].t - pts[0].t), pos: 0, rate, playing: false, raf: null, last: 0, mark: null };
       pb.innerHTML = `<button class="pp" data-pa="pp" title="${esc(tr('Play the trip'))}"><ha-icon icon="mdi:play"></ha-icon></button>
         <input type="range" name="seek" min="0" max="1000" step="1" value="0" aria-label="${esc(tr('Trip position'))}">

@@ -142,6 +142,19 @@ turns out to be our bug, add a line here in the same pull request, with a test t
  patterns. *Check:* when a change alters what the card writes into Home Assistant (automations, scripts, helpers), say
  how ones written by older versions get it, and test with one saved the old way. `test_alerts_from_before_name_titles_and_photos_are_rebuilt`
  and the live `tests/clans3/test_alert_rebuild.py` fail without the fix.
+- **Coming home marked someone as left for up to 3 minutes, every time (0.9.9b20 and older, found on a family's own home).**
+ The Home Assistant app saw the arrival, then OwnTracks sent the drive's last minutes late, 150-270 m out, and
+ `_overtaken` only held the tracker for positions over `APART_M` (200 m) apart. *Check:* a rule about two trackers is
+ tested at a zone's edge, with late points just outside it, not only far apart. `test_arriving_isnt_undone_by_the_drive_sent_late` fails without the fix; live: the sandbox's
+ `tests/sandbox/test_owntracks.py` (Companion app and OwnTracks on one person).
+- **One report with `"lat": "Infinity"` was saved, then Clan Radar couldn't start (0.9.9b20 and older, #190, found by a
+ contributor).** `float()` takes "Infinity", and the stays replay on start hit it. *Check:* numbers from a phone are
+ tested with Infinity, NaN and out-of-range values, through a restart with the bad one already stored. `tests/test_bad_point.py` fails without the fix; live: the sandbox refuses it, and the upgrade test saves one
+ on the old version and restarts into the new.
+- **Playing a morning drive started at 21:47 the night before (0.8.0 to 0.9.9b20, #191, found by a tester).** A trip's
+ points begin with the stop's last reading, and playback ran from that point's time, not the trip's `t0`. *Check:*
+ anything that uses a trip's points for time is tested with a stop before it that went quiet for hours.
+ `tests/playback-start.cjs` fails without the fix; live: `tests/clans3/test_playback.py`.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -230,6 +243,15 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-24: 0.9.9b21 on branch late-point-zone, from BETA-RELEASE (b20): `_overtaken` also holds the tracker while
+ another GPS tracker on the person has a newer position in a different zone (`_zone_at`, both from coordinates with
+ `zone.async_active_zone`, ours from `pin`). On a live HA every arrival this week went app home, then OwnTracks' queued
+ points 1-5 minutes late (not marked backfilled) wrote not_home, then home. Card unchanged except the version numbers.
+ Also #190: `_add_point_locked` refuses lat/lon outside -90..90 / -180..180 (also inf and NaN), `_num` drops
+ non-finite values, and `PointDB._db` deletes such rows on open so a home that already saved one starts again.
+ Also #191: `_playSync` starts at the trip's `t0` (earlier points moved up to it). main has the same bug: it could go
+ to main as a 0.9.8.x too.
 
 - 2026-12-23: 0.9.9b20 on branch alert-titles, from BETA-RELEASE (b19): `_upgradeRules` also rebuilds alerts titled
  "Clan Radar" or without `icon_url` (saved before b19 / b13), once per page load for their owner, so they get the name
