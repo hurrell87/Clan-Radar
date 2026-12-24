@@ -145,14 +145,16 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **Coming home marked someone as left for up to 3 minutes, every time (0.9.9b20 and older, found on a family's own home).**
  The Home Assistant app saw the arrival, then OwnTracks sent the drive's last minutes late, 150-270 m out, and
  `_overtaken` only held the tracker for positions over `APART_M` (200 m) apart. *Check:* a rule about two trackers is
- tested at a zone's edge, with late points just outside it, not only far apart. `test_arriving_isnt_undone_by_the_drive_sent_late` fails without the fix.
+ tested at a zone's edge, with late points just outside it, not only far apart. `test_arriving_isnt_undone_by_the_drive_sent_late` fails without the fix; live: the sandbox's
+ `tests/sandbox/test_owntracks.py` (Companion app and OwnTracks on one person).
 - **One report with `"lat": "Infinity"` was saved, then Clan Radar couldn't start (0.9.9b20 and older, #190, found by a
  contributor).** `float()` takes "Infinity", and the stays replay on start hit it. *Check:* numbers from a phone are
- tested with Infinity, NaN and out-of-range values, through a restart with the bad one already stored. `tests/test_bad_point.py` fails without the fix.
+ tested with Infinity, NaN and out-of-range values, through a restart with the bad one already stored. `tests/test_bad_point.py` fails without the fix; live: the sandbox refuses it, and the upgrade test saves one
+ on the old version and restarts into the new.
 - **Playing a morning drive started at 21:47 the night before (0.8.0 to 0.9.9b20, #191, found by a tester).** A trip's
  points begin with the stop's last reading, and playback ran from that point's time, not the trip's `t0`. *Check:*
  anything that uses a trip's points for time is tested with a stop before it that went quiet for hours.
- `tests/playback-start.cjs` fails without the fix.
+ `tests/playback-start.cjs` fails without the fix; live: `tests/clans3/test_playback.py`.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
