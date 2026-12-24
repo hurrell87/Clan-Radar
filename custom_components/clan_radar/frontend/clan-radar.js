@@ -1678,6 +1678,9 @@
       try { rate = +localStorage.getItem('cr.play.rate') || 30; } catch (_) {}
       if (!PLAY_RATES.includes(rate)) rate = 30;
       pts.sort((a, b) => a.t - b.t);
+      // A trip begins with the last reading of the stop before it, which can be the evening before they left (#191).
+      const t0 = Math.max(pts[0].t, Math.min(trip.t0 || 0, pts[pts.length - 1].t));
+      for (let i = 0; i < pts.length && pts[i].t < t0; i++) pts[i] = { ...pts[i], t: t0 };
       this._play = { key, pts, t0: pts[0].t, dur: Math.max(1, pts[pts.length - 1].t - pts[0].t), pos: 0, rate, playing: false, raf: null, last: 0, mark: null };
       pb.innerHTML = `<button class="pp" data-pa="pp" title="${esc(tr('Play the trip'))}"><ha-icon icon="mdi:play"></ha-icon></button>
         <input type="range" name="seek" min="0" max="1000" step="1" value="0" aria-label="${esc(tr('Trip position'))}">

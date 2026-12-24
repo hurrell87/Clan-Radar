@@ -105,6 +105,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **One report with `"lat": "Infinity"` was saved, then Clan Radar couldn't start (0.9.8.13 and older, #190, found by a
   contributor).** `float()` takes "Infinity", and the stays replay on start hit it. *Check:* numbers from a phone are
   tested with Infinity, NaN and out-of-range values, through a restart with the bad one already stored. `tests/test_bad_point.py` fails without the fix.
+- **Playing a morning drive started at 21:47 the night before (0.8.0 to 0.9.8.13, #191, found by a tester).** A trip's
+  points begin with the stop's last reading, and playback ran from that point's time, not the trip's `t0`. *Check:*
+  anything that uses a trip's points for time is tested with a stop before it that went quiet for hours.
+  `tests/playback-start.cjs` fails without the fix.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
