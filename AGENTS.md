@@ -98,6 +98,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   over the live view, and the dotted filled-in stretches of older drives showed even with it off. *Check:* every trip view (live,
   one trip, no trip picked) with Show all movement on and off, at 24 hours, 3 days and 7 days, with filled-in points in older
   drives, and with the drive ending while it's open. `tests/test_live_trip.py` fails without the fix.
+- **Coming home marked someone as left for up to 3 minutes, every time (0.9.8.13 and older, found on a family's own home).**
+  The Home Assistant app saw the arrival, then OwnTracks sent the drive's last minutes late, 150-270 m out, and
+  `_overtaken` only held the tracker for positions over `APART_M` (200 m) apart. *Check:* a rule about two trackers is
+  tested at a zone's edge, with late points just outside it, not only far apart. `test_arriving_isnt_undone_by_the_drive_sent_late` fails without the fix.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
