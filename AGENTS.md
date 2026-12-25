@@ -183,9 +183,14 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-25: 0.9.8.14 on branch claude/release-0.9.8.14-xjrlbi, from main: Jster42's three fixes from 0.9.9b21, picked onto main
+  on their own (`git cherry-pick -x`), nothing else from the beta. `_overtaken` also holds the tracker while another GPS tracker
+  on the person has a newer position in a different zone (`_zone_at`). #190: `_add_point_locked` refuses positions that aren't on
+  Earth, `_num` drops inf and NaN, and `PointDB._db` deletes such rows on open. #191: `_playSync` starts at the trip's `t0`.
+  BETA-RELEASE already has all three, so it needs only the version line and this entry when main is next merged into it.
+
 - 2026-12-23: 0.9.8.13 on branch live-trip-only, from main, card only: a tapped live trip (`_followTrail`) draws only `_liveDrive()`,
-  which stays the same drive once it ends. Show all movement never applies while following. Not on BETA-RELEASE yet: it goes there
-  after this is merged.
+  which stays the same drive once it ends. Show all movement never applies while following. On BETA-RELEASE since 0.9.9b18.
 
 - 2026-12-23: 0.9.8.12 on branch tag-wording, from main: the tag form, the empty-list note and the README say a tracker
   must first come into Home Assistant through its own integration, and that AirTags can't (Clan Radar has no Bluetooth or

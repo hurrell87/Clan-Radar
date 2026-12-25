@@ -58,7 +58,7 @@ class PointDB:
                 )"""
             )
             conn.execute("CREATE INDEX IF NOT EXISTS checkins_member_tst ON checkins(member, tst, id)")
-            # Saved before 0.9.9b21 refused them, an infinite position kept Clan Radar from starting (#190).
+            # Saved before 0.9.8.14 refused them, an infinite position kept Clan Radar from starting (#190).
             conn.execute("DELETE FROM points WHERE NOT (lat BETWEEN -90 AND 90 AND lon BETWEEN -180 AND 180)")
             conn.commit()
             self._conn = conn
