@@ -98,6 +98,17 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   over the live view, and the dotted filled-in stretches of older drives showed even with it off. *Check:* every trip view (live,
   one trip, no trip picked) with Show all movement on and off, at 24 hours, 3 days and 7 days, with filled-in points in older
   drives, and with the drive ending while it's open. `tests/test_live_trip.py` fails without the fix.
+- **Coming home marked someone as left for up to 3 minutes, every time (0.9.8.13 and older, found on a family's own home).**
+  The Home Assistant app saw the arrival, then OwnTracks sent the drive's last minutes late, 150-270 m out, and
+  `_overtaken` only held the tracker for positions over `APART_M` (200 m) apart. *Check:* a rule about two trackers is
+  tested at a zone's edge, with late points just outside it, not only far apart. `test_arriving_isnt_undone_by_the_drive_sent_late` fails without the fix.
+- **One report with `"lat": "Infinity"` was saved, then Clan Radar couldn't start (0.9.8.13 and older, #190, found by a
+  contributor).** `float()` takes "Infinity", and the stays replay on start hit it. *Check:* numbers from a phone are
+  tested with Infinity, NaN and out-of-range values, through a restart with the bad one already stored. `tests/test_bad_point.py` fails without the fix.
+- **Playing a morning drive started at 21:47 the night before (0.8.0 to 0.9.8.13, #191, found by a tester).** A trip's
+  points begin with the stop's last reading, and playback ran from that point's time, not the trip's `t0`. *Check:*
+  anything that uses a trip's points for time is tested with a stop before it that went quiet for hours.
+  `tests/playback-start.cjs` fails without the fix.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -172,9 +183,14 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-25: 0.9.8.14 on branch claude/release-0.9.8.14-xjrlbi, from main: Jster42's three fixes from 0.9.9b21, picked onto main
+  on their own (`git cherry-pick -x`), nothing else from the beta. `_overtaken` also holds the tracker while another GPS tracker
+  on the person has a newer position in a different zone (`_zone_at`). #190: `_add_point_locked` refuses positions that aren't on
+  Earth, `_num` drops inf and NaN, and `PointDB._db` deletes such rows on open. #191: `_playSync` starts at the trip's `t0`.
+  BETA-RELEASE already has all three, so it needs only the version line and this entry when main is next merged into it.
+
 - 2026-12-23: 0.9.8.13 on branch live-trip-only, from main, card only: a tapped live trip (`_followTrail`) draws only `_liveDrive()`,
-  which stays the same drive once it ends. Show all movement never applies while following. Not on BETA-RELEASE yet: it goes there
-  after this is merged.
+  which stays the same drive once it ends. Show all movement never applies while following. On BETA-RELEASE since 0.9.9b18.
 
 - 2026-12-23: 0.9.8.12 on branch tag-wording, from main: the tag form, the empty-list note and the README say a tracker
   must first come into Home Assistant through its own integration, and that AirTags can't (Clan Radar has no Bluetooth or

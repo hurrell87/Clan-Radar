@@ -1641,7 +1641,10 @@ class ClanRadar:
                 "received": now,
                 "backfilled": 1 if now - tst > BACKFILL_SECONDS else 0,
             }
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
+            return False
+        # float() takes "Infinity", and one saved kept Clan Radar from starting (#190). NaN fails both tests too.
+        if not (-90 <= p["lat"] <= 90 and -180 <= p["lon"] <= 180):
             return False
         if not await self.hass.async_add_executor_job(self.db.add, mid, p):
             return False
@@ -2137,9 +2140,10 @@ def _seen(st: State) -> float | None:
 
 def _num(v: Any) -> float | None:
     try:
-        return None if v is None else float(v)
-    except (TypeError, ValueError):
+        n = None if v is None else float(v)
+    except (TypeError, ValueError, OverflowError):
         return None
+    return n if n is not None and math.isfinite(n) else None
 
 
 def _kmh_between(recent: Any, tst: float, lat: float | None, lon: float | None) -> float | None:

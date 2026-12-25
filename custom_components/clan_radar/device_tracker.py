@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
+from homeassistant.components import zone
 from homeassistant.components.device_tracker import SourceType, TrackerEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -166,6 +167,16 @@ class MemberTracker(TrackerEntity):
                 if p is None or seen[2] <= p["tst"]:
                     continue
                 apart = distance(p["lat"], p["lon"], lat, lon)
-                slack = APART_M + float(p.get("acc") or 0) + float(st.attributes.get("gps_accuracy") or 0)
+                other_acc = float(st.attributes.get("gps_accuracy") or 0)
+                slack = APART_M + float(p.get("acc") or 0) + other_acc
                 moved = moved or (apart is not None and apart > slack)
+                # Arriving, OwnTracks often sends the last minutes of the drive after the app saw the arrival: just
+                # outside the zone, well within APART_M. Both zones come from coordinates, so naming can't differ.
+                if not moved:
+                    here = self._fl.pin(self._mid) or p
+                    moved = self._zone_at(here["lat"], here["lon"], float(here.get("acc") or 0)) != self._zone_at(lat, lon, other_acc)
         return moved
+
+    def _zone_at(self, lat: float, lon: float, acc: float) -> str | None:
+        z = zone.async_active_zone(self.hass, lat, lon, acc)
+        return z.entity_id if z else None

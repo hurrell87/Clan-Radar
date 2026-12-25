@@ -75,6 +75,25 @@ async def test_late_points_dont_undo_it_either(hass, family):
         assert hass.states.get(PERSON).state == "not_home"
 
 
+async def test_arriving_isnt_undone_by_the_drive_sent_late(hass, family):
+    """OwnTracks sends the last minutes of a drive after the app saw the arrival: just outside Home, within APART_M."""
+    fl, mid, trk = family
+    now = time.time()
+    _app(hass, AWAY, "not_home")
+    await _point(hass, fl, mid, AWAY, now - 600)
+    assert hass.states.get(PERSON).state == "not_home"
+    _app(hass, (HOME[0] + 0.0001, HOME[1]), "home")  # the app arrives
+    await hass.async_block_till_done()
+    assert hass.states.get(PERSON).state == "home"
+    for i, m in enumerate((260, 200, 150)):  # recorded before the app's arrival, Home's radius is 100 m
+        await _point(hass, fl, mid, (HOME[0] + m / 111_000, HOME[1]), now - 90 + i * 2)
+        assert hass.states.get(PERSON).state == "home"
+    assert fl.member_info(mid)["held"] is True
+    await _point(hass, fl, mid, (HOME[0] + 40 / 111_000, HOME[1]), now - 80)  # inside Home: they agree again
+    assert fl.member_info(mid)["held"] is False
+    assert hass.states.get(trk).state == "home" and hass.states.get(PERSON).state == "home"
+
+
 async def test_everything_else_is_written_as_before(hass, family):
     """Same attributes on the tracker, and still a write every refresh, while the two trackers agree."""
     fl, mid, trk = family
